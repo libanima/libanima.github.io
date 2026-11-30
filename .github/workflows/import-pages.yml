@@ -1,0 +1,48 @@
+name: Import libanima website files
+on: workflow_dispatch
+
+permissions:
+  contents: write
+
+concurrency:
+  group: import-libanima-pages
+  cancel-in-progress: false
+
+jobs:
+  import:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and publish only the website files to a new branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          ref="$(git ls-remote --heads origin refs/heads/gh-pages)"
+          if [[ -n "$ref" ]]; then
+            echo "The gh-pages branch already exists. No files were changed."
+            exit 1
+          fi
+          sha256sum -c - <<'EXPECTED'
+          7b625f5b32af4d01b3bb26bc599db6f0dd2817573db3d2d3c2b655f3499a416a  libanima-site-part-01.zip
+          67d95af798f377dfa369737577d14c382837f6d7f1daf94acac2f65c1fdcde9f  libanima-site-part-02.zip
+          80010513fc27743e3f33804c5a0a2bbe9b2a4018a09c1fbab007cee3839c767b  libanima-site-part-03.zip
+          d1554ee8662db449773c4effa1119eb90f3caa1ff5ddf8340652f5e7a43af981  libanima-site-part-04.zip
+          EXPECTED
+          shopt -s nullglob
+          archives=(libanima-site-part-*.zip)
+          [[ "${#archives[@]}" -eq 4 ]]
+          site="$(mktemp -d "$RUNNER_TEMP/libanima-site-XXXXXXXX")"
+          for archive in "${archives[@]}"; do
+            unzip -oq "$archive" -d "$site"
+          done
+          test -s "$site/index.html"
+          test -f "$site/.nojekyll"
+          git switch --orphan gh-pages
+          cp -a "$site/." .
+          git add --all
+          test "$(git ls-files | wc -l)" -eq 2401
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Publish libanima documentation"
+          git push origin HEAD:refs/heads/gh-pages
