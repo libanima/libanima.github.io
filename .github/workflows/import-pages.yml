@@ -23,6 +23,7 @@ jobs:
             echo "The gh-pages branch already exists. No files were changed."
             exit 1
           fi
+          cat archive-02-a.bin archive-02-b.bin archive-02-c.bin > libanima-site-part-02.zip
           sha256sum -c - <<'EXPECTED'
           7b625f5b32af4d01b3bb26bc599db6f0dd2817573db3d2d3c2b655f3499a416a  libanima-site-part-01.zip
           67d95af798f377dfa369737577d14c382837f6d7f1daf94acac2f65c1fdcde9f  libanima-site-part-02.zip
@@ -36,6 +37,7 @@ jobs:
           for archive in "${archives[@]}"; do
             unzip -oq "$archive" -d "$site"
           done
+          rm libanima-site-part-02.zip
           test -s "$site/index.html"
           test -f "$site/.nojekyll"
           git switch --orphan gh-pages
