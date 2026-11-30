@@ -1,0 +1,35 @@
+name: Publish verified site tree
+on:
+  push:
+    branches: [publish-0.1.0]
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'libanima/libanima.github.io'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+      - name: Verify and publish
+        shell: bash
+        env:
+          TREE: b1cd5e209902b844ffc817523fe7635a11a43c69
+          ZIP: libanima-site-tree.zip
+        run: |
+          set -euo pipefail
+          printf '%s  %s\n' 1ea63062a0e6a29906e52d4d53516dd6205203db3e5f69f83160b38e5b18ba45 "$ZIP" | sha256sum --check --strict -
+          git fetch --no-tags origin refs/heads/gh-pages
+          base=$(git rev-parse FETCH_HEAD)
+          unzip -p "$ZIP" tree.pack | git index-pack --fix-thin --stdin
+          git fsck --strict --connectivity-only --no-dangling "$TREE"
+          test "$(git ls-tree -r --name-only "$TREE" | wc -l)" -eq 2401
+          if test "$(git rev-parse "$base^{tree}")" = "$TREE"; then
+            commit=$base
+          else
+            test "$base" = '34afed1e395e7489a4b249159744eb661a22bb77'
+            commit=$(git -c 'user.name=github-actions[bot]' -c 'user.email=41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$TREE" -p "$base" -m 'Document libanima source installation and reproducible comparisons')
+          fi
+          git push --atomic origin "$commit:refs/heads/gh-pages"
+          printf '%s\n' "$commit" >> "$GITHUB_STEP_SUMMARY"
