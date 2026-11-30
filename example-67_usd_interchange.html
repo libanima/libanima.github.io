@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Import, edit, and export a UsdSkel character while checking transforms, skinning, blend shapes, units, and timing."><title>67_usd_interchange.cpp · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="true" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources"><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a class="active" aria-current="location" href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="resources.html">Resources</a><span aria-hidden="true">/</span><a href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><span aria-hidden="true">/</span><a href="source-examples.html">Example source catalog</a><span aria-hidden="true">/</span><span aria-current="page">67_usd_interchange.cpp</span></nav><h1>67_usd_interchange.cpp</h1><p>Import, edit, and export a UsdSkel character while checking transforms, skinning, blend shapes, units, and timing.</p><p>For build instructions and usage, see <a href="tutorial-usd-interchange.html">Exchange USD characters and motion</a>.</p><a href="source/67_usd_interchange.cpp" download>Download source</a><pre><code>// SPDX-License-Identifier: MPL-2.0
+#include &quot;binding_scene.h&quot;
+#include &quot;workflow_common.h&quot;
+#include &lt;anima/skin_binding.h&gt;
+#include &lt;anima/usd.h&gt;
+#include &lt;fstream&gt;
+using namespace anima;
+int main(int argc, char **argv) {
+  try {
+    workflows::Args args(argc, argv);
+    auto source = examples::binding_scene();
+    auto &amp;mesh = source.meshes[0];
+    mesh = bind_skin(mesh, rest_pose(source.skeleton));
+    MorphTargetT&lt;double&gt; shape;
+    shape.positions = Matrix&lt;double&gt;::Zero(mesh.positions.rows(), 3);
+    for (Eigen::Index i = 0; i &lt; mesh.positions.rows(); ++i) {
+      const double u = std::sin(std::acos(-1.) * mesh.positions(i, 1) / 2.4);
+      shape.positions(i, 0) = .35 * u * mesh.positions(i, 0);
+      shape.positions(i, 2) = .35 * u * mesh.positions(i, 2);
+    }
+    mesh.morph_targets.push_back(shape);
+    mesh.morph_defaults = {0};
+    auto motion = examples::binding_motion(source.skeleton);
+    motion.name = &quot;Twist, bend, and combined deformation&quot;;
+    motion.events = {{&quot;twist&quot;, 0, 4}, {&quot;bend&quot;, 4, 8}, {&quot;combined&quot;, 8, 12}};
+    auto &amp;weights = motion.morph_weights[mesh.mesh_node];
+    weights.resize(motion.frames(), 1);
+    for (std::size_t f = 0; f &lt; motion.frames(); ++f)
+      weights(f, 0) = .5 - .5 * std::cos(2 * std::acos(-1.) * f * motion.interval / 4);
+    source.clips = {to_clip(motion)};
+    std::filesystem::create_directories(args.output);
+    UsdWriteOptions writing;
+    writing.fps = 15;
+    writing.meters_per_unit = .01;
+    writing.up_axis = &quot;Z&quot;;
+    const auto written = save_usd(args.output / &quot;character.usdc&quot;, source, writing);
+    save_usd(args.output / &quot;character.usda&quot;, source, writing);
+    UsdOptions reading;
+    reading.fps = 15;
+    UsdReadReport report;
+    const auto restored = load_usd(args.output / &quot;character.usdc&quot;, reading, &amp;report);
+    workflows::require(restored.meshes.size() == 1 &amp;&amp; restored.clips.size() == 1,
+                       &quot;USD mesh/clip count changed&quot;);
+    const auto &amp;copy = restored.meshes.front();
+    workflows::require(mesh.triangles.rows() == copy.triangles.rows(), &quot;Triangle count changed&quot;);
+    double maximum_error = 0;
+    for (std::size_t f = 0; f &lt; motion.frames(); ++f) {
+      const double t = motion.start + f * motion.interval;
+      const auto a = deform_mesh(mesh, sample(motion, t));
+      const auto b = deform_mesh(copy, sample(restored.clips[0], t));
+      // USD corner expansion can change vertex indices; compare corresponding faces.
+      for (Eigen::Index face = 0; face &lt; mesh.triangles.rows(); ++face)
+        for (int corner = 0; corner &lt; 3; ++corner)
+          maximum_error = std::max(maximum_error, (a.positions.row(mesh.triangles(face, corner)) -
+                                                   b.positions.row(copy.triangles(face, corner)))
+                                                      .norm());
+    }
+    workflows::require(maximum_error &lt; 1e-5, &quot;USD sampled surface preservation failed&quot;);
+    std::cout &lt;&lt; motion.frames() &lt;&lt; &quot; poses, &quot; &lt;&lt; motion.duration()
+              &lt;&lt; &quot; seconds; maximum sampled surface error &quot; &lt;&lt; maximum_error &lt;&lt; &quot; m\n&quot;;
+    std::cout &lt;&lt; &quot;Source convention: &quot; &lt;&lt; report.up_axis &lt;&lt; &quot; up, &quot; &lt;&lt; report.meters_per_unit
+              &lt;&lt; &quot; metres per unit; imported as Y-up metres\n&quot;;
+    for (const auto &amp;warning : written.warnings)
+      std::cout &lt;&lt; warning &lt;&lt; &#x27;\n&#x27;;
+    for (const auto &amp;warning : report.warnings)
+      std::cout &lt;&lt; warning &lt;&lt; &#x27;\n&#x27;;
+#ifdef ANIMA_WORKFLOW_VIEWER
+    if (args.visual()) {
+      Viewer viewer;
+      viewer.add_character(source, motion, &quot;Source&quot;);
+      viewer.add_character(restored, 0, 15, &quot;USD import&quot;);
+      viewer.set_mesh_visible(true);
+      viewer.set_skeleton_visible(false);
+      workflows::style(viewer);
+      viewer.set_root_trails_visible(false);
+      workflows::show(viewer, args, 6);
+    }
+#endif
+  } catch (const std::exception &amp;e) {
+    std::cerr &lt;&lt; e.what() &lt;&lt; &#x27;\n&#x27;;
+    return 1;
+  }
+}
+</code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

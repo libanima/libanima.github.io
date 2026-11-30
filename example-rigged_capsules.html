@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Build a character from skinned capsules of adjustable thickness around a supplied skeleton."><title>rigged_capsules.h · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="true" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources"><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a class="active" aria-current="location" href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="resources.html">Resources</a><span aria-hidden="true">/</span><a href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><span aria-hidden="true">/</span><a href="source-examples.html">Example source catalog</a><span aria-hidden="true">/</span><span aria-current="page">rigged_capsules.h</span></nav><h1>rigged_capsules.h</h1><p>Build a character from skinned capsules of adjustable thickness around a supplied skeleton.</p><p>See the <a href="build.html">build guide</a> for build options and dependencies.</p><a href="source/rigged_capsules.h" download>Download source</a><pre><code>// SPDX-License-Identifier: MPL-2.0
+#pragma once
+#include &lt;anima/anima.h&gt;
+// Original simple mesh fixture for surface algorithms. This does not change
+// the viewer&#x27;s default stick representation or infer geometry for imported rigs.
+namespace examples {
+inline anima::Character rigged_capsules(std::shared_ptr&lt;const anima::Skeleton&gt; skeleton,
+                                        double thickness = 1, int slices = 24) {
+  using namespace anima;
+  Character result;
+  result.skeleton = skeleton;
+  auto pose = rest_pose(skeleton);
+  auto x = joint_positions(pose);
+  auto g = forward_kinematics(pose);
+  auto style = stick_geometry(*skeleton);
+  for (int j : skeleton-&gt;traversal()) {
+    int parent = skeleton-&gt;joints()[j].parent;
+    if (parent &lt; 0)
+      continue;
+    Eigen::Vector3d axis = x[j] - x[parent];
+    double length = axis.norm();
+    if (length &lt; 1e-8)
+      continue;
+    axis /= length;
+    auto rotation = Eigen::Quaterniond::FromTwoVectors(Eigen::Vector3d::UnitY(), axis);
+    double radius = style.bone_radii[j] * thickness;
+    std::vector&lt;Eigen::Vector3d&gt; vertices;
+    std::vector&lt;Eigen::Vector3i&gt; faces;
+    auto vertex = [&amp;](const Eigen::Vector3d &amp;v) {
+      vertices.push_back(x[parent] + rotation * v);
+      return int(vertices.size()) - 1;
+    };
+    int bottom = vertex({0, -radius, 0});
+    const double pi = std::acos(-1.);
+    std::vector&lt;std::pair&lt;double, double&gt;&gt; rings;
+    for (int k = 1; k &lt;= 5; ++k) {
+      double a = -pi / 2 + pi * k / 10;
+      rings.push_back({radius * std::sin(a), radius * std::cos(a)});
+    }
+    for (int k = 0; k &lt; 5; ++k) {
+      double a = pi * k / 10;
+      rings.push_back({length + radius * std::sin(a), radius * std::cos(a)});
+    }
+    for (auto ring : rings)
+      for (int k = 0; k &lt; slices; ++k) {
+        double a = 2 * pi * k / slices;
+        vertex({ring.second * std::cos(a), ring.first, ring.second * std::sin(a)});
+      }
+    int top = vertex({0, length + radius, 0});
+    for (int k = 0; k &lt; slices; ++k) {
+      int next = (k + 1) % slices;
+      faces.push_back({bottom, 1 + k, 1 + next});
+      int last = 1 + int(rings.size() - 1) * slices;
+      faces.push_back({last + k, top, last + next});
+      for (int r = 0; r &lt; int(rings.size()) - 1; ++r) {
+        int a = 1 + r * slices + k, b = 1 + r * slices + next;
+        faces.push_back({a, a + slices, b});
+        faces.push_back({b, a + slices, b + slices});
+      }
+    }
+    SkinnedMesh m;
+    m.name = skeleton-&gt;joints()[j].name + &quot; surface&quot;;
+    m.mesh_node = parent;
+    m.positions.resize(vertices.size(), 3);
+    m.triangles.resize(faces.size(), 3);
+    for (std::size_t k = 0; k &lt; vertices.size(); ++k)
+      m.positions.row(k) = vertices[k];
+    for (std::size_t k = 0; k &lt; faces.size(); ++k)
+      m.triangles.row(k) = faces[k];
+    m.normals = vertex_normals(m.positions, m.triangles);
+    m.joint_nodes = {parent};
+    m.inverse_bind = {g[parent].inverse()};
+    m.weights = Matrix&lt;double&gt;::Ones(vertices.size(), 1);
+    m.material.base_color = {.48, .55, .62, 1};
+    m.material.metallic = 0;
+    m.material.roughness = .8;
+    result.meshes.push_back(std::move(m));
+  }
+  validate(result);
+  return result;
+}
+} // namespace examples
+</code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

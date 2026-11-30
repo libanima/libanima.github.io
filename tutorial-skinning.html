@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Deform a mesh with linear or dual-quaternion skinning and compare the results."><title>Meshes and skinning · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"><script defer src="math-config.js?v=22bd75ea6894"></script><script defer src="vendor/mathjax/mml-chtml-nofont.js"></script></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="true" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials"><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a class="active" aria-current="location" href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="false" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources" hidden><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="tutorials.html">Tutorials</a><span aria-hidden="true">/</span><a href="tutorials.html#character-adaptation">Character adaptation</a><span aria-hidden="true">/</span><span aria-current="page">Meshes and skinning</span></nav><div class="eyebrow"><a href="tutorials.html#character-adaptation">Character adaptation</a> · Core library</div><h1>Meshes and skinning</h1><p class="lead">Deform a mesh with linear or dual-quaternion skinning and compare the results.</p><details class="page-contents"><summary>On this page</summary><nav aria-label="On this page"><a href="#build-and-run" class="toc-level-2">Build and run</a><a href="#deform-one-frame" class="toc-level-2">Deform one frame</a><a href="#deform-a-known-mesh" class="toc-level-2">Deform a known mesh</a><a href="#compare-methods-and-backends" class="toc-level-2">Compare methods and backends</a><a href="#use-your-own-character" class="toc-level-2">Use your own character</a><a href="#try-a-change" class="toc-level-2">Try a change</a><a href="#expected-result" class="toc-level-2">Expected result</a><a href="#mathematics-behind-the-operation" class="toc-level-2">Mathematics behind the operation</a><a href="#inspect-an-imported-mesh" class="toc-level-2">Inspect an imported mesh</a><a href="#generate-weights-or-use-another-deformation-method" class="toc-level-2">Generate weights or use another deformation method</a><a href="#facial-poses-and-timing" class="toc-level-2">Facial poses and timing</a><a href="#example-program" class="toc-level-2">Example program</a><a href="#api-used-here" class="toc-level-2">API used here</a><a href="#continue-from-here" class="toc-level-2">Continue from here</a></nav></details><div class="lesson-context"><span>Useful background</span><div><a href="tutorial-skeletons.html">Skeletons, poses, and hierarchies</a></div></div><figure class="tutorial-image"><a href="assets/tutorial-deformation.png"><img src="assets/tutorial-deformation.png?v=82508d35bb0c" alt="The same twisted cylinder deformed with linear blend skinning on the CPU (left) and dual quaternion skinning on the GPU (right)."></a><figcaption>The same twisted cylinder deformed with linear blend skinning on the CPU (left) and dual quaternion skinning on the GPU (right). <a href="assets/tutorial-deformation.png">Open full-size image</a>.</figcaption></figure><h2 id="build-and-run">Build and run</h2>
+<p>Run these commands from the libanima source directory. Optional dependency details are in <a href="modules.html">Modules</a>.</p>
+<pre><code>cmake -S . -B build-core -DCMAKE_BUILD_TYPE=Release
+cmake --build build-core --target anima_deformation --parallel</code></pre><pre><code>./build-core/anima_deformation</code></pre><details class="viewer-build"><summary>Enable interactive viewing</summary><p>To inspect the motion in the viewer, build and run the example with these settings.</p><pre><code>cmake -S . -B build-viewer -DCMAKE_BUILD_TYPE=Release -DANIMA_BUILD_VIEWER=ON
+cmake --build build-viewer --target anima_deformation anima_character --parallel
+./build-viewer/anima_deformation --view</code></pre></details><h2 id="deform-one-frame">Deform one frame</h2>
+<p>With a skinned mesh and a pose for its skeleton, compute the deformed surface:</p>
+<pre><code>auto deformed = anima::deform_mesh(mesh, pose);</code></pre>
+<h2 id="deform-a-known-mesh">Deform a known mesh</h2>
+<p><code>deformation_scene.h</code> builds a closed tube with skeletal weights and a twist animation. The example samples every pose and calls <code>deform_mesh()</code> using both methods. Positions, normals, and tangent frames are returned for your renderer. Morph targets are applied before skinning when present.</p>
+<h2 id="compare-methods-and-backends">Compare methods and backends</h2>
+<p>In a viewer build, append <code>--view</code> to display linear CPU deformation beside dual-quaternion GPU deformation. Append <code>--backends</code> to compare linear CPU and GPU results instead. This changes what is being compared, so keep method and backend labels clear. GPU computation uses float and has explicit palette and influence limits.</p>
+<h2 id="use-your-own-character">Use your own character</h2>
+<p>Build the viewer and glTF adapter, then open a skinned GLB file:</p>
+<pre><code>cmake -S . -B build-viewer -DCMAKE_BUILD_TYPE=Release -DANIMA_BUILD_VIEWER=ON -DANIMA_BUILD_GLTF=ON
+cmake --build build-viewer --target anima_character --parallel
+./build-viewer/anima_character your_character.glb --mesh</code></pre>
+<p>See the <a href="load-a-character.html">character guide</a> for file and clip selection. The imported character retains meshes, skin weights, inverse binds, and keyed clips. The viewer supplies a diffuse preview rather than a full physically based renderer.</p>
+<h2 id="try-a-change">Try a change</h2>
+<p>Adjust a twist key in the procedural scene or switch to linear skinning for a pose with nonrigid skin transforms. Linear skinning retains scale, reflection, and inherited shear from the affine hierarchy. Dual-quaternion deformation requires proper rigid skin matrices; a quaternion orientation from <code>forward_rotations()</code> must not replace an affine skin matrix and silently discard those effects. Normal transformation also needs an invertible blended linear transform. <code>prune_weights()</code> is an explicit preprocessing choice; inspect its removed-mass report before accepting a reduced influence count.</p>
+<h2 id="expected-result">Expected result</h2>
+<p>The headless program reports the largest vertex-position difference across the sampled poses. That difference describes the two deformation methods; it is not itself a quality ranking.</p>
+<h2 id="mathematics-behind-the-operation">Mathematics behind the operation</h2>
+<p>Linear blend skinning transforms a homogeneous bind-space vertex v by the inverse bind Bⱼ⁻¹ and current world joint transform Gⱼ, then combines the results:</p>
+<div class="equation"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block" aria-label="Linear blend skinning with inverse bind matrices"><mrow><mi>x</mi><mo>=</mo><munder><mo>∑</mo><mi>j</mi></munder><msub><mi>w</mi><mi>j</mi></msub><msub><mi>G</mi><mi>j</mi></msub><msup><msub><mi>B</mi><mi>j</mi></msub><mrow><mo>−</mo><mn>1</mn></mrow></msup><mi>v</mi></mrow></math></div>
+<p>The nonnegative skin weights wⱼ sum to one. <code>deform_mesh()</code> constructs these skin matrices and includes morph deformation before skinning. Direct <code>linear_blend_skinning()</code> calls receive the already composed matrices. Matrix averaging can shrink a heavily twisted surface, as the left cylinder shows. Dual quaternion skinning blends rigid transformations instead; the right cylinder uses that backend on the same pose and weights.</p>
+<h2 id="inspect-an-imported-mesh">Inspect an imported mesh</h2>
+<p><code>inspect_meshes(character, pose)</code> reports per-mesh vertex/triangle counts, skin influences, unused skin joints, maximum weight-sum error, morphs, available attributes, and topology. The viewer&#x27;s <strong>Mesh diagnostics</strong> panel exposes these reports for the selected character. Open boundary edges can be intentional. Use <code>mesh_collisions()</code> or <code>self_mesh_collisions()</code> for intersection checks; topology counts alone do not test embeddedness or deformation quality.</p>
+<h2 id="generate-weights-or-use-another-deformation-method">Generate weights or use another deformation method</h2>
+<p><a href="tutorial-skin-binding.html">Bind and transfer skin weights</a> covers automatic setup for a supplied skeleton and smoothing with locked edits. <a href="tutorial-delta-mush.html">Direct Delta Mush</a> provides prepared surface-aware deformation and a matched comparison with linear and dual-quaternion skinning.</p>
+<h2 id="facial-poses-and-timing">Facial poses and timing</h2>
+<p>Apply <a href="facial-animation.html">timed visemes and expressions</a> on top of the same character’s morph tracks.</p><h2 id="example-program">Example program</h2><p><a href="source/09_deformation.cpp" download>Download 09_deformation.cpp</a>. This is the source used by the build target above.</p><details class="declaration"><summary>Read the C++ source</summary><pre><code>// SPDX-License-Identifier: MPL-2.0
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+#include &quot;deformation_scene.h&quot;
+#include &lt;iostream&gt;
+#ifdef ANIMA_DEFORMATION_VIEWER
+#include &lt;anima/viewer.h&gt;
+#endif
+int main(int argc, char **argv) {
+  try {
+    const auto scene = deformation_scene();
+    double maximum_difference = 0;
+    for (std::size_t f = 0; f &lt; scene.second.frames(); ++f) {
+      const auto pose = anima::sample(scene.second, f * scene.second.interval);
+      const auto linear = anima::deform_mesh(scene.first.meshes[0], pose);
+      const auto dual =
+          anima::deform_mesh(scene.first.meshes[0], pose, anima::SkinningMethod::DualQuaternion);
+      maximum_difference = std::max(
+          maximum_difference, (linear.positions - dual.positions).rowwise().norm().maxCoeff());
+    }
+    std::cout &lt;&lt; scene.second.frames() &lt;&lt; &quot; poses; max LBS/DQ vertex difference &quot;
+              &lt;&lt; maximum_difference &lt;&lt; &quot; m\n&quot;;
+    if (argc &gt; 1) {
+#ifdef ANIMA_DEFORMATION_VIEWER
+      anima::ViewerOptions options;
+      options.title = &quot;libanima | Deformation comparison&quot;;
+      options.throw_on_render_error = true;
+      double time = 1;
+      bool backends = false;
+      for (int i = 1; i &lt; argc; ++i) {
+        const std::string a = argv[i];
+        if (a == &quot;--view&quot;) {
+        } else if (a == &quot;--backends&quot;)
+          backends = true;
+        else if (a == &quot;--capture&quot; &amp;&amp; i + 2 &lt; argc) {
+          options.visible = false;
+          options.frame_limit = 1;
+          options.capture = argv[++i];
+          time = std::stod(argv[++i]);
+        } else
+          throw std::invalid_argument(
+              &quot;Usage: anima_deformation [--view | --capture image.ppm seconds] [--backends]&quot;);
+      }
+      anima::Viewer viewer;
+      const auto a = viewer.add_character(scene.first, scene.second, &quot;Linear | CPU&quot;);
+      const auto b = viewer.add_character(scene.first, scene.second,
+                                          backends ? &quot;Linear | GPU&quot; : &quot;Dual quaternion | GPU&quot;);
+      viewer.set_deformation(a, anima::SkinningMethod::LinearBlend);
+      viewer.set_deformation(
+          b, backends ? anima::SkinningMethod::LinearBlend : anima::SkinningMethod::DualQuaternion,
+          anima::SkinningBackend::GPU);
+      viewer.set_mesh_visible(true);
+      viewer.set_skeleton_visible(false);
+      viewer.set_time(time);
+      if (!options.visible)
+        viewer.set_playing(false);
+      viewer.launch(options);
+#else
+      throw std::invalid_argument(&quot;Enable ANIMA_BUILD_VIEWER for rendering&quot;);
+#endif
+    }
+  } catch (const std::exception &amp;e) {
+    std::cerr &lt;&lt; e.what() &lt;&lt; &#x27;\n&#x27;;
+    return 1;
+  }
+}
+</code></pre></details><p>Shared example helpers: <a href="source/deformation_scene.h" download><code>deformation_scene.h</code></a>. Build the example from the source checkout using the commands above.</p><h2 id="api-used-here">API used here</h2><div class="api-links"><a href="function-deform-mesh.html"><code>deform_mesh</code></a><a href="type-skinningmethod.html"><code>SkinningMethod</code></a><a href="function-prune-weights.html"><code>prune_weights</code></a><a href="type-gpuskinner.html"><code>GpuSkinner</code></a><a href="function-load-gltf.html"><code>load_gltf</code></a><a href="function-viewer-set-deformation.html"><code>Viewer::set_deformation</code></a><a href="function-inspect-meshes.html"><code>inspect_meshes</code></a><a href="type-facialperformance.html"><code>FacialPerformance</code></a><a href="function-facial-neutral.html"><code>facial_neutral</code></a></div><section class="next-reading"><h2 id="continue-from-here">Continue from here</h2><p>These workflows use this operation.</p><ul><li><a href="tutorial-imported-character.html">Animate an imported character</a></li></ul><p>Related operations: <a href="tutorial-pose-space.html">Add pose space deformation</a> · <a href="tutorial-mesh-collision.html">Detect and correct mesh collisions</a> · <a href="tutorial-geometry-motion.html">Adapt motion around moving geometry</a> · <a href="tutorial-skin-binding.html">Bind meshes and transfer skin weights</a> · <a href="tutorial-delta-mush.html">Compare Direct Delta Mush deformation</a> · <a href="tutorial-usd-interchange.html">Exchange USD characters and motion</a> · <a href="tutorial-compression-quality.html">Character-space compression accuracy</a>.</p></section><nav class="lesson-nav" aria-label="Related learning pages"><span>Previous in this topic<br><a href="tutorial-character-setup.html">Prepare an imported character</a></span><a href="tutorials.html#character-adaptation">All character adaptation tutorials</a><span>Next in this topic<br><a href="tutorial-skin-binding.html">Bind meshes and transfer skin weights</a></span></nav><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

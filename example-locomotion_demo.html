@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Build a controller that transitions among walking, running, sidestepping, backward walking, and jumping."><title>locomotion_demo.h · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="true" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources"><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a class="active" aria-current="location" href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="resources.html">Resources</a><span aria-hidden="true">/</span><a href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><span aria-hidden="true">/</span><a href="source-examples.html">Example source catalog</a><span aria-hidden="true">/</span><span aria-current="page">locomotion_demo.h</span></nav><h1>locomotion_demo.h</h1><p>Build a controller that transitions among walking, running, sidestepping, backward walking, and jumping.</p><p>See the <a href="build.html">build guide</a> for build options and dependencies.</p><a href="source/locomotion_demo.h" download>Download source</a><pre><code>// SPDX-License-Identifier: MPL-2.0
+#pragma once
+#include &quot;workflow_common.h&quot;
+#include &lt;array&gt;
+#include &lt;fstream&gt;
+
+// Original kinematic clips for a controller demonstration. The jump trajectory is
+// authored; no dynamics engine, captured animation, or learned model is involved.
+namespace locomotion_demo {
+using namespace anima;
+constexpr double pi = 3.14159265358979323846;
+enum Mode { Idle, Walk, Run, Left, Right, Back, ModeCount };
+inline const char *name(int mode) {
+  static const char *names[] = {&quot;Idle&quot;,          &quot;Walk&quot;,           &quot;Run&quot;,
+                                &quot;Sidestep left&quot;, &quot;Sidestep right&quot;, &quot;Walk backward&quot;};
+  return names[mode];
+}
+inline double smooth(double x) {
+  x = std::clamp(x, 0., 1.);
+  return x * x * (3 - 2 * x);
+}
+inline double period(int mode) {
+  return mode == Run ? .72 : 1.1;
+}
+inline Eigen::Vector3d velocity(int mode) {
+  switch (mode) {
+  case Walk:
+    return {0, 0, .65};
+  case Run:
+    return {0, 0, 1.45};
+  case Left:
+    return {.22, 0, 0};
+  case Right:
+    return {-.22, 0, 0};
+  case Back:
+    return {0, 0, -.45};
+  default:
+    return Eigen::Vector3d::Zero();
+  }
+}
+inline std::vector&lt;double&gt; stance_centers(const examples::ProceduralMotion &amp;rig) {
+  const auto calibration = rest_pose(rig.motion.skeleton);
+  const auto points = joint_positions(calibration);
+  std::vector&lt;double&gt; heights;
+  for (int foot : rig.feet)
+    heights.push_back(points[foot].y() - examples::stick_foot_bottom(calibration, foot));
+  return heights;
+}
+inline void foot(Pose &amp;pose, const std::array&lt;int, 3&gt; &amp;leg, const Eigen::Vector3d &amp;target,
+                 const Quat&lt;double&gt; &amp;orientation, const Eigen::Vector3d &amp;forward) {
+  IKTarget goal;
+  goal.joint = leg[2];
+  goal.position = target;
+  goal.orientation = orientation;
+  IKOptions options;
+  options.method = IKMethod::TwoBone;
+  options.chain = {leg[0], leg[1], leg[2]};
+  options.pole_target = joint_positions(pose)[leg[0]] + forward;
+  auto solved = solve_ik(pose, {goal}, options);
+  workflows::require(solved.status == SolverStatus::Converged,
+                     &quot;Foot target exceeds fixed-length leg reach&quot;);
+  pose = std::move(solved.pose);
+}
+inline SampledMotion clip(const examples::ProceduralMotion &amp;rig, int mode) {
+  auto out = workflows::recording(rig.motion.skeleton, 60);
+  out.name = name(mode);
+  const bool running = mode == Run;
+  const double stance = running ? .38 : .65;
+  const auto displacement = velocity(mode) * period(mode);
+  const auto heights = stance_centers(rig);
+  for (int f = 0; f &lt;= 60; ++f) {
+    const double phase = f / 60.;
+    auto pose = workflows::standing(rig);
+    pose.local[0].translation += displacement * phase;
+    if (mode != Idle) {
+      // A running cycle has two short aerial intervals; its pelvis rises during them.
+      double half = std::fmod(phase, .5);
+      double flight = running &amp;&amp; half &gt; stance ? std::sin(pi * (half - stance) / (.5 - stance)) : 0;
+      pose.local[0].translation.y() = running ? .79 + .08 * flight : .86;
+      int spine = pose.skeleton-&gt;find_joint(&quot;Spine&quot;);
+      pose.local[spine].rotation =
+          Quat&lt;double&gt;(Eigen::AngleAxisd(running ? .12 : .025, Eigen::Vector3d::UnitX()));
+      for (int side : {-1, 1}) {
+        std::string prefix = side &lt; 0 ? &quot;Right&quot; : &quot;Left&quot;;
+        int shoulder = pose.skeleton-&gt;find_joint(prefix + &quot;Shoulder&quot;);
+        int elbow = pose.skeleton-&gt;find_joint(prefix + &quot;Elbow&quot;);
+        const double swing = side * (running ? .62 : .29) * std::sin(2 * pi * phase);
+        Eigen::Vector3d direction(side * .12, -1, swing);
+        pose.local[shoulder].rotation =
+            Quat&lt;double&gt;::FromTwoVectors(Eigen::Vector3d(side, 0, 0), direction.normalized());
+        // Local arm X is the bone axis. Rotating about local Y bends the elbow forward.
+        pose.local[elbow].rotation = Quat&lt;double&gt;(
+            Eigen::AngleAxisd(-side * (running ? 1.0 : .18), Eigen::Vector3d::UnitY()));
+      }
+      for (std::size_t leg = 0; leg &lt; rig.legs.size(); ++leg) {
+        const double offset = leg == 0 ? 0 : .5;
+        const double cycle = std::floor(phase + offset);
+        const double u = phase + offset - cycle;
+        Eigen::Vector3d target = displacement * (cycle - offset + stance / 2);
+        target.x() += leg == 0 ? -.13 : .13;
+        target.y() = heights[leg];
+        if (u &gt; stance) {
+          double a = (u - stance) / (1 - stance);
+          target += displacement * smooth(a);
+          target.y() += (running ? .24 : .105) * std::pow(std::sin(pi * a), 2);
+        }
+        foot(pose, rig.legs[leg], target, Quat&lt;double&gt;::Identity(), Eigen::Vector3d::UnitZ());
+      }
+    }
+    workflows::append(out, pose);
+  }
+  if (mode != Idle) {
+    out.events = {{&quot;right support&quot;, 0, stance}, {&quot;left support&quot;, .5, std::min(1., .5 + stance)}};
+  }
+  validate(out);
+  return out;
+}
+struct Input {
+  int mode = Idle;
+  double turn = 0, action = 0;
+  bool jump = false;
+};
+inline Input showcase_input(double t) {
+  Input i;
+  if (t &lt; 1.5)
+    i.mode = Idle;
+  else if (t &lt; 6) {
+    i.mode = Walk;
+    i.turn = t &gt; 4 ? -.25 : 0;
+  } else if (t &lt; 10) {
+    i.mode = Run;
+    i.turn = .28;
+  } else if (t &lt; 11.5)
+    i.mode = Idle;
+  else if (t &lt; 14.5)
+    i.mode = Left;
+  else if (t &lt; 17.5)
+    i.mode = Right;
+  else if (t &lt; 21.5)
+    i.mode = Back;
+  else if (t &lt; 25.5) {
+    i.mode = Idle;
+    i.jump = t &gt;= 22.5 &amp;&amp; t &lt; 22.6;
+  } else if (t &lt; 29.5) {
+    i.mode = Walk;
+    i.turn = -.2;
+    i.action = .65;
+  }
+  return i;
+}
+struct Controller {
+  examples::ProceduralMotion rig = examples::locomotion(&quot;humanoid&quot;, .45, 1.1, 30);
+  std::vector&lt;double&gt; heights = stance_centers(rig);
+  BlendTree tree;
+  BlendTreeState state;
+  Transform placement;
+  std::array&lt;double, ModeCount&gt; weights{{1, 0, 0, 0, 0, 0}};
+  std::array&lt;bool, 2&gt; planted{{false, false}};
+  std::array&lt;Eigen::Vector3d, 2&gt; anchors;
+  std::array&lt;Quat&lt;double&gt;, 2&gt; foot_orientations;
+  double jump_time = -1, clock = 0, max_anchor_error = 0;
+  bool jump_down = false;
+  std::optional&lt;Pose&gt; previous, jump_start;
+  Controller() {
+    for (int mode = 0; mode &lt; ModeCount; ++mode) {
+      tree.compressed_clips.push_back(compress_motion(clip(rig, mode)));
+      BlendNode node;
+      node.kind = BlendNodeKind::CompressedClip;
+      node.clip = mode;
+      node.playback.extract_root = true;
+      tree.nodes.push_back(node);
+    }
+    BlendNode mix;
+    mix.kind = BlendNodeKind::Weighted;
+    for (int mode = 0; mode &lt; ModeCount; ++mode) {
+      mix.children.push_back(mode);
+      mix.weight_parameters.push_back(name(mode));
+    }
+    tree.nodes.push_back(mix);
+    tree.root = ModeCount;
+  }
+  void reset() {
+    state.reset();
+    placement = {};
+    weights = {{1, 0, 0, 0, 0, 0}};
+    planted = {{false, false}};
+    jump_time = -1;
+    clock = max_anchor_error = 0;
+    previous.reset();
+    jump_start.reset();
+    jump_down = false;
+  }
+  Pose jump_pose(double t) {
+    auto pose = place_pose(workflows::standing(rig), placement);
+    // Settle, crouch, take off, tuck, land, and recover with continuous height.
+    double root_height = .86, lift = 0, tuck = 0, arms = 0;
+    if (t &lt; .35)
+      root_height = .925 - .235 * smooth(t / .35);
+    else if (t &lt; .55) {
+      root_height = .69 + .17 * smooth((t - .35) / .2);
+      arms = smooth((t - .35) / .2);
+    } else if (t &lt; 1.25) {
+      const double u = (t - .55) / .7;
+      lift = .42 * 4 * u * (1 - u);
+      tuck = .11 * std::pow(std::sin(pi * u), 2);
+      root_height += lift;
+      arms = 1 - .5 * smooth(u);
+    } else if (t &lt; 1.5) {
+      root_height -= .16 * smooth((t - 1.25) / .25);
+      arms = .5 * (1 - smooth((t - 1.25) / .25));
+    } else
+      root_height = .70 + .225 * smooth((t - 1.5) / .55);
+    pose.local[0].translation.y() = root_height;
+    for (int side : {-1, 1}) {
+      const std::string prefix = side &lt; 0 ? &quot;Right&quot; : &quot;Left&quot;;
+      int shoulder = pose.skeleton-&gt;find_joint(prefix + &quot;Shoulder&quot;);
+      int elbow = pose.skeleton-&gt;find_joint(prefix + &quot;Elbow&quot;);
+      Eigen::Vector3d direction(side * .15, -1 + 1.1 * arms, .9 * arms);
+      pose.local[shoulder].rotation =
+          Quat&lt;double&gt;::FromTwoVectors(Eigen::Vector3d(side, 0, 0), direction.normalized());
+      pose.local[elbow].rotation =
+          Quat&lt;double&gt;(Eigen::AngleAxisd(-side * .25 * arms, Eigen::Vector3d::UnitY()));
+    }
+    // Blend the body first, then solve the same world-space foot goals. Blending
+    // already-solved leg rotations can move planted feet below the floor.
+    if (t &lt; .2 &amp;&amp; jump_start)
+      pose = blend(*jump_start, pose, smooth(t / .2));
+    for (std::size_t leg = 0; leg &lt; rig.legs.size(); ++leg) {
+      Eigen::Vector3d target =
+          placement.translation +
+          placement.rotation *
+              Eigen::Vector3d(leg == 0 ? -.13 : .13, heights[leg] + lift + tuck,
+                              .025 * std::sin(pi * std::clamp((t - .55) / .7, 0., 1.)));
+      foot(pose, rig.legs[leg], target, placement.rotation,
+           placement.rotation * Eigen::Vector3d::UnitZ());
+    }
+    return pose;
+  }
+  Pose step(double dt, const Input &amp;input) {
+    workflows::require(std::isfinite(dt) &amp;&amp; dt &gt;= 0 &amp;&amp; dt &lt;= .1,
+                       &quot;Controller timestep must be in [0, 0.1]&quot;);
+    workflows::require(input.mode &gt;= 0 &amp;&amp; input.mode &lt; ModeCount, &quot;Unknown locomotion mode&quot;);
+    if (input.jump &amp;&amp; !jump_down &amp;&amp; jump_time &lt; 0) {
+      jump_time = 0;
+      jump_start = previous;
+      planted = {{false, false}};
+    }
+    jump_down = input.jump;
+    clock += dt;
+    if (jump_time &gt;= 0) {
+      jump_time += dt;
+      auto pose = jump_pose(jump_time);
+      if (jump_time &gt;= 2.1) {
+        jump_time = -1;
+        state.reset();
+        weights = {{1, 0, 0, 0, 0, 0}};
+      }
+      previous = pose;
+      return pose;
+    }
+    RuntimeInput runtime;
+    double cycle_period = 0;
+    const double response = 1 - std::exp(-dt * 8);
+    for (int mode = 0; mode &lt; ModeCount; ++mode) {
+      weights[mode] += response * ((input.mode == mode ? 1. : 0.) - weights[mode]);
+      runtime.parameters[name(mode)] = weights[mode];
+      cycle_period += weights[mode] * period(mode);
+    }
+    for (int mode = 0; mode &lt; ModeCount; ++mode)
+      tree.nodes[mode].playback.speed = 1 / cycle_period;
+    auto frame = update_blend_tree(tree, state, runtime, dt);
+    placement.rotation =
+        (placement.rotation *
+         Quat&lt;double&gt;(Eigen::AngleAxisd(input.turn * dt, Eigen::Vector3d::UnitY())))
+            .normalized();
+    placement.translation += placement.rotation * frame.root_delta.translation;
+    auto pose = place_pose(frame.pose, placement);
+    if (input.action &gt; 0) {
+      int shoulder = pose.skeleton-&gt;find_joint(&quot;LeftShoulder&quot;),
+          elbow = pose.skeleton-&gt;find_joint(&quot;LeftElbow&quot;);
+      auto reference = pose, gesture = pose;
+      gesture.local[shoulder].rotation =
+          Quat&lt;double&gt;(Eigen::AngleAxisd(-.25, Eigen::Vector3d::UnitZ()));
+      gesture.local[elbow].rotation =
+          Quat&lt;double&gt;(Eigen::AngleAxisd(.3 + .3 * std::sin(clock * 5), Eigen::Vector3d::UnitZ()));
+      std::vector&lt;double&gt; mask(pose.local.size(), 0);
+      mask[shoulder] = mask[elbow] = 1;
+      pose = blend(pose, gesture, input.action, mask);
+    }
+    auto positions = joint_positions(pose);
+    for (std::size_t leg = 0; leg &lt; rig.legs.size(); ++leg) {
+      const auto foot_position = positions[rig.feet[leg]];
+      if (foot_position.y() &gt; heights[leg] + .020 || weights[Idle] &gt; .9)
+        planted[leg] = false;
+      if (!planted[leg] &amp;&amp; foot_position.y() &lt; heights[leg] + .004 &amp;&amp; weights[Idle] &lt; .9) {
+        planted[leg] = true;
+        anchors[leg] = foot_position;
+        anchors[leg].y() = heights[leg];
+        foot_orientations[leg] = placement.rotation;
+      }
+      if (planted[leg]) {
+        const auto hip = joint_positions(pose)[rig.legs[leg][0]];
+        // Release before full extension during direction or gait transitions.
+        if ((anchors[leg] - hip).norm() &gt; .85)
+          planted[leg] = false;
+        else {
+          foot(pose, rig.legs[leg], anchors[leg], foot_orientations[leg],
+               placement.rotation * Eigen::Vector3d::UnitZ());
+          max_anchor_error = std::max(max_anchor_error,
+                                      (joint_positions(pose)[rig.feet[leg]] - anchors[leg]).norm());
+        }
+      }
+    }
+    // Quaternion blending can lower a swing foot even when both input clips are clear.
+    // Correct the final pose, not just the inputs or the contact metric.
+    for (std::size_t leg = 0; leg &lt; rig.legs.size(); ++leg) {
+      Eigen::Vector3d target = joint_positions(pose)[rig.feet[leg]];
+      if (target.y() &lt; heights[leg]) {
+        target.y() = heights[leg];
+        foot(pose, rig.legs[leg], target, placement.rotation,
+             placement.rotation * Eigen::Vector3d::UnitZ());
+      }
+    }
+    validate(pose);
+    previous = pose;
+    return pose;
+  }
+};
+} // namespace locomotion_demo
+</code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

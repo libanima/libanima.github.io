@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Describe method parameters, their units, ranges, and values. Include &lt;anima/parameters.h&gt;."><title>parameters.h · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a class="active" aria-current="location" href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="false" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources" hidden><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="api.html">API reference</a><span aria-hidden="true">/</span><span aria-current="page">parameters.h</span></nav><h1>parameters.h</h1><p>Describe method parameters, their units, ranges, and values. Include <code>&lt;anima/parameters.h&gt;</code>.</p><a href="source/parameters.h" download>Download header</a><pre class="source"><code><span id="L1" class="source-line"><a class="line-no" href="#L1">1</a>// SPDX-License-Identifier: MPL-2.0</span>
+<span id="L2" class="source-line"><a class="line-no" href="#L2">2</a>#pragma once</span>
+<span id="L3" class="source-line"><a class="line-no" href="#L3">3</a>#include &quot;ik.h&quot;</span>
+<span id="L4" class="source-line"><a class="line-no" href="#L4">4</a>#include &quot;retarget_constraints.h&quot;</span>
+<span id="L5" class="source-line"><a class="line-no" href="#L5">5</a>#include &quot;temporal.h&quot;</span>
+<span id="L6" class="source-line"><a class="line-no" href="#L6">6</a>#include &lt;algorithm&gt;</span>
+<span id="L7" class="source-line"><a class="line-no" href="#L7">7</a>#include &lt;cmath&gt;</span>
+<span id="L8" class="source-line"><a class="line-no" href="#L8">8</a>#include &lt;functional&gt;</span>
+<span id="L9" class="source-line"><a class="line-no" href="#L9">9</a>#include &lt;map&gt;</span>
+<span id="L10" class="source-line"><a class="line-no" href="#L10">10</a>#include &lt;set&gt;</span>
+<span id="L11" class="source-line"><a class="line-no" href="#L11">11</a>#include &lt;variant&gt;</span>
+<span id="L12" class="source-line"><a class="line-no" href="#L12">12</a>namespace anima {</span>
+<span id="L13" class="source-line"><a class="line-no" href="#L13">13</a>using ParameterValue = std::variant&lt;bool, int, double&gt;;</span>
+<span id="L14" class="source-line"><a class="line-no" href="#L14">14</a>using ParameterValues = std::map&lt;std::string, ParameterValue&gt;;</span>
+<span id="L15" class="source-line"><a class="line-no" href="#L15">15</a>struct ParameterDescriptor {</span>
+<span id="L16" class="source-line"><a class="line-no" href="#L16">16</a>  std::string name, label, description, unit, frame;</span>
+<span id="L17" class="source-line"><a class="line-no" href="#L17">17</a>  ParameterValue default_value;</span>
+<span id="L18" class="source-line"><a class="line-no" href="#L18">18</a>  std::optional&lt;double&gt; minimum, maximum;</span>
+<span id="L19" class="source-line"><a class="line-no" href="#L19">19</a>  bool minimum_inclusive = true, maximum_inclusive = true;</span>
+<span id="L20" class="source-line"><a class="line-no" href="#L20">20</a>  std::vector&lt;std::string&gt; affects; // Derived results to recompute, not authored constraints.</span>
+<span id="L21" class="source-line"><a class="line-no" href="#L21">21</a>};</span>
+<span id="L22" class="source-line"><a class="line-no" href="#L22">22</a>void validate_parameter(const ParameterDescriptor &amp;descriptor, const ParameterValue &amp;value);</span>
+<span id="L23" class="source-line"><a class="line-no" href="#L23">23</a>struct ParameterChanges {</span>
+<span id="L24" class="source-line"><a class="line-no" href="#L24">24</a>  std::vector&lt;std::string&gt; names, affects;</span>
+<span id="L25" class="source-line"><a class="line-no" href="#L25">25</a>  bool empty() const { return names.empty(); }</span>
+<span id="L26" class="source-line"><a class="line-no" href="#L26">26</a>};</span>
+<span id="L27" class="source-line"><a class="line-no" href="#L27">27</a>template &lt;class T&gt; struct ParameterBinding {</span>
+<span id="L28" class="source-line"><a class="line-no" href="#L28">28</a>  ParameterDescriptor descriptor;</span>
+<span id="L29" class="source-line"><a class="line-no" href="#L29">29</a>  std::function&lt;ParameterValue(const T &amp;)&gt; read;</span>
+<span id="L30" class="source-line"><a class="line-no" href="#L30">30</a>  std::function&lt;void(T &amp;, const ParameterValue &amp;)&gt; write;</span>
+<span id="L31" class="source-line"><a class="line-no" href="#L31">31</a>};</span>
+<span id="L32" class="source-line"><a class="line-no" href="#L32">32</a>/// Value semantics: the schema owns no option references. apply() validates a</span>
+<span id="L33" class="source-line"><a class="line-no" href="#L33">33</a>/// candidate copy before assignment. Unknown names and wrong types are errors.</span>
+<span id="L34" class="source-line"><a class="line-no" href="#L34">34</a>/// Only changed fields contribute to affects; the application owns recomputation.</span>
+<span id="L35" class="source-line"><a class="line-no" href="#L35">35</a>template &lt;class T&gt; class ParameterSchema {</span>
+<span id="L36" class="source-line"><a class="line-no" href="#L36">36</a>public:</span>
+<span id="L37" class="source-line"><a class="line-no" href="#L37">37</a>  explicit ParameterSchema(std::vector&lt;ParameterBinding&lt;T&gt;&gt; bindings,</span>
+<span id="L38" class="source-line"><a class="line-no" href="#L38">38</a>                           std::function&lt;void(const T &amp;)&gt; check = {})</span>
+<span id="L39" class="source-line"><a class="line-no" href="#L39">39</a>      : bindings_(std::move(bindings)), check_(std::move(check)) {</span>
+<span id="L40" class="source-line"><a class="line-no" href="#L40">40</a>    std::set&lt;std::string&gt; names;</span>
+<span id="L41" class="source-line"><a class="line-no" href="#L41">41</a>    for (const auto &amp;b : bindings_) {</span>
+<span id="L42" class="source-line"><a class="line-no" href="#L42">42</a>      if (b.descriptor.name.empty() || !names.insert(b.descriptor.name).second || !b.read ||</span>
+<span id="L43" class="source-line"><a class="line-no" href="#L43">43</a>          !b.write)</span>
+<span id="L44" class="source-line"><a class="line-no" href="#L44">44</a>        throw std::invalid_argument(&quot;Invalid parameter schema&quot;);</span>
+<span id="L45" class="source-line"><a class="line-no" href="#L45">45</a>      validate_parameter(b.descriptor, b.descriptor.default_value);</span>
+<span id="L46" class="source-line"><a class="line-no" href="#L46">46</a>    }</span>
+<span id="L47" class="source-line"><a class="line-no" href="#L47">47</a>  }</span>
+<span id="L48" class="source-line"><a class="line-no" href="#L48">48</a>  std::vector&lt;ParameterDescriptor&gt; descriptors() const {</span>
+<span id="L49" class="source-line"><a class="line-no" href="#L49">49</a>    std::vector&lt;ParameterDescriptor&gt; out;</span>
+<span id="L50" class="source-line"><a class="line-no" href="#L50">50</a>    for (const auto &amp;b : bindings_)</span>
+<span id="L51" class="source-line"><a class="line-no" href="#L51">51</a>      out.push_back(b.descriptor);</span>
+<span id="L52" class="source-line"><a class="line-no" href="#L52">52</a>    return out;</span>
+<span id="L53" class="source-line"><a class="line-no" href="#L53">53</a>  }</span>
+<span id="L54" class="source-line"><a class="line-no" href="#L54">54</a>  ParameterValues values(const T &amp;options) const {</span>
+<span id="L55" class="source-line"><a class="line-no" href="#L55">55</a>    ParameterValues out;</span>
+<span id="L56" class="source-line"><a class="line-no" href="#L56">56</a>    for (const auto &amp;b : bindings_)</span>
+<span id="L57" class="source-line"><a class="line-no" href="#L57">57</a>      out.emplace(b.descriptor.name, b.read(options));</span>
+<span id="L58" class="source-line"><a class="line-no" href="#L58">58</a>    return out;</span>
+<span id="L59" class="source-line"><a class="line-no" href="#L59">59</a>  }</span>
+<span id="L60" class="source-line"><a class="line-no" href="#L60">60</a>  ParameterChanges apply(T &amp;options, const ParameterValues &amp;changes) const {</span>
+<span id="L61" class="source-line"><a class="line-no" href="#L61">61</a>    T next = options;</span>
+<span id="L62" class="source-line"><a class="line-no" href="#L62">62</a>    ParameterChanges out;</span>
+<span id="L63" class="source-line"><a class="line-no" href="#L63">63</a>    std::set&lt;std::string&gt; affects;</span>
+<span id="L64" class="source-line"><a class="line-no" href="#L64">64</a>    for (const auto &amp;entry : changes) {</span>
+<span id="L65" class="source-line"><a class="line-no" href="#L65">65</a>      const auto &amp;name = entry.first;</span>
+<span id="L66" class="source-line"><a class="line-no" href="#L66">66</a>      const auto &amp;value = entry.second;</span>
+<span id="L67" class="source-line"><a class="line-no" href="#L67">67</a>      auto it = std::find_if(bindings_.begin(), bindings_.end(),</span>
+<span id="L68" class="source-line"><a class="line-no" href="#L68">68</a>                             [&amp;](const auto &amp;b) { return b.descriptor.name == name; });</span>
+<span id="L69" class="source-line"><a class="line-no" href="#L69">69</a>      if (it == bindings_.end())</span>
+<span id="L70" class="source-line"><a class="line-no" href="#L70">70</a>        throw std::invalid_argument(&quot;Unknown parameter: &quot; + name);</span>
+<span id="L71" class="source-line"><a class="line-no" href="#L71">71</a>      validate_parameter(it-&gt;descriptor, value);</span>
+<span id="L72" class="source-line"><a class="line-no" href="#L72">72</a>      if (it-&gt;read(next) == value)</span>
+<span id="L73" class="source-line"><a class="line-no" href="#L73">73</a>        continue;</span>
+<span id="L74" class="source-line"><a class="line-no" href="#L74">74</a>      it-&gt;write(next, value);</span>
+<span id="L75" class="source-line"><a class="line-no" href="#L75">75</a>      out.names.push_back(name);</span>
+<span id="L76" class="source-line"><a class="line-no" href="#L76">76</a>      affects.insert(it-&gt;descriptor.affects.begin(), it-&gt;descriptor.affects.end());</span>
+<span id="L77" class="source-line"><a class="line-no" href="#L77">77</a>    }</span>
+<span id="L78" class="source-line"><a class="line-no" href="#L78">78</a>    if (check_)</span>
+<span id="L79" class="source-line"><a class="line-no" href="#L79">79</a>      check_(next);</span>
+<span id="L80" class="source-line"><a class="line-no" href="#L80">80</a>    options = std::move(next);</span>
+<span id="L81" class="source-line"><a class="line-no" href="#L81">81</a>    out.affects.assign(affects.begin(), affects.end());</span>
+<span id="L82" class="source-line"><a class="line-no" href="#L82">82</a>    return out;</span>
+<span id="L83" class="source-line"><a class="line-no" href="#L83">83</a>  }</span>
+<span id="L84" class="source-line"><a class="line-no" href="#L84">84</a></span>
+<span id="L85" class="source-line"><a class="line-no" href="#L85">85</a>private:</span>
+<span id="L86" class="source-line"><a class="line-no" href="#L86">86</a>  std::vector&lt;ParameterBinding&lt;T&gt;&gt; bindings_;</span>
+<span id="L87" class="source-line"><a class="line-no" href="#L87">87</a>  std::function&lt;void(const T &amp;)&gt; check_;</span>
+<span id="L88" class="source-line"><a class="line-no" href="#L88">88</a>};</span>
+<span id="L89" class="source-line"><a class="line-no" href="#L89">89</a>/// Bind a bool, int, or double member. Typed structs remain usable directly.</span>
+<span id="L90" class="source-line"><a class="line-no" href="#L90">90</a>template &lt;class T, class V&gt;</span>
+<span id="L91" class="source-line"><a class="line-no" href="#L91">91</a>ParameterBinding&lt;T&gt; parameter_member(ParameterDescriptor d, V T::*member) {</span>
+<span id="L92" class="source-line"><a class="line-no" href="#L92">92</a>  return {std::move(d), [member](const T &amp;o) -&gt; ParameterValue { return o.*member; },</span>
+<span id="L93" class="source-line"><a class="line-no" href="#L93">93</a>          [member](T &amp;o, const ParameterValue &amp;v) { o.*member = std::get&lt;V&gt;(v); }};</span>
+<span id="L94" class="source-line"><a class="line-no" href="#L94">94</a>}</span>
+<span id="L95" class="source-line"><a class="line-no" href="#L95">95</a>/// Scalar numerical settings. Structured joint lists, targets, maps, and solver</span>
+<span id="L96" class="source-line"><a class="line-no" href="#L96">96</a>/// selection retain their typed APIs and are deliberately not string-converted.</span>
+<span id="L97" class="source-line"><a class="line-no" href="#L97">97</a>const ParameterSchema&lt;IKOptions&gt; &amp;ik_parameters();</span>
+<span id="L98" class="source-line"><a class="line-no" href="#L98">98</a>const ParameterSchema&lt;TemporalOptions&gt; &amp;temporal_parameters();</span>
+<span id="L99" class="source-line"><a class="line-no" href="#L99">99</a>const ParameterSchema&lt;ConstrainedRetargetOptions&gt; &amp;retarget_parameters();</span>
+<span id="L100" class="source-line"><a class="line-no" href="#L100">100</a>} // namespace anima</span></code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

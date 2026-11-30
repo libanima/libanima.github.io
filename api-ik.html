@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Solve inverse kinematics targets and inspect residuals and solver state. Include &lt;anima/ik.h&gt;."><title>ik.h · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a class="active" aria-current="location" href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="false" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources" hidden><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="api.html">API reference</a><span aria-hidden="true">/</span><span aria-current="page">ik.h</span></nav><h1>ik.h</h1><p>Solve inverse kinematics targets and inspect residuals and solver state. Include <code>&lt;anima/ik.h&gt;</code>.</p><a href="source/ik.h" download>Download header</a><pre class="source"><code><span id="L1" class="source-line"><a class="line-no" href="#L1">1</a>// SPDX-License-Identifier: MPL-2.0</span>
+<span id="L2" class="source-line"><a class="line-no" href="#L2">2</a>// This Source Code Form is subject to the terms of the Mozilla Public</span>
+<span id="L3" class="source-line"><a class="line-no" href="#L3">3</a>// License, v. 2.0. If a copy of the MPL was not distributed with this</span>
+<span id="L4" class="source-line"><a class="line-no" href="#L4">4</a>// file, You can obtain one at https://mozilla.org/MPL/2.0/.</span>
+<span id="L5" class="source-line"><a class="line-no" href="#L5">5</a></span>
+<span id="L6" class="source-line"><a class="line-no" href="#L6">6</a>#pragma once</span>
+<span id="L7" class="source-line"><a class="line-no" href="#L7">7</a>#include &quot;constraints.h&quot;</span>
+<span id="L8" class="source-line"><a class="line-no" href="#L8">8</a>#include &quot;ik_terms.h&quot;</span>
+<span id="L9" class="source-line"><a class="line-no" href="#L9">9</a>#include &lt;Eigen/Cholesky&gt;</span>
+<span id="L10" class="source-line"><a class="line-no" href="#L10">10</a>#include &lt;optional&gt;</span>
+<span id="L11" class="source-line"><a class="line-no" href="#L11">11</a>namespace anima {</span>
+<span id="L12" class="source-line"><a class="line-no" href="#L12">12</a>template &lt;class S&gt; struct IKTargetT {</span>
+<span id="L13" class="source-line"><a class="line-no" href="#L13">13</a>  int joint = -1;</span>
+<span id="L14" class="source-line"><a class="line-no" href="#L14">14</a>  std::optional&lt;Vec3&lt;S&gt;&gt; position;    // World metres.</span>
+<span id="L15" class="source-line"><a class="line-no" href="#L15">15</a>  std::optional&lt;Quat&lt;S&gt;&gt; orientation; // World rotation-channel product, independent of scales.</span>
+<span id="L16" class="source-line"><a class="line-no" href="#L16">16</a>  // Positive squared-error coefficients. Chain methods update position then</span>
+<span id="L17" class="source-line"><a class="line-no" href="#L17">17</a>  // tip orientation; weights set their objective and iterative best-pose selection.</span>
+<span id="L18" class="source-line"><a class="line-no" href="#L18">18</a>  S position_weight = 1, orientation_weight = 1;</span>
+<span id="L19" class="source-line"><a class="line-no" href="#L19">19</a>};</span>
+<span id="L20" class="source-line"><a class="line-no" href="#L20">20</a>enum class IKMethod { DampedLeastSquares, CCD, FABRIK, TwoBone };</span>
+<span id="L21" class="source-line"><a class="line-no" href="#L21">21</a>struct IKCapabilities {</span>
+<span id="L22" class="source-line"><a class="line-no" href="#L22">22</a>  const char *name;</span>
+<span id="L23" class="source-line"><a class="line-no" href="#L23">23</a>  bool multiple_targets, position, orientation, pole, limits, joint_weights, pose_preference,</span>
+<span id="L24" class="source-line"><a class="line-no" href="#L24">24</a>      active_joints;</span>
+<span id="L25" class="source-line"><a class="line-no" href="#L25">25</a>};</span>
+<span id="L26" class="source-line"><a class="line-no" href="#L26">26</a>IKCapabilities ik_capabilities(IKMethod method);</span>
+<span id="L27" class="source-line"><a class="line-no" href="#L27">27</a>struct IKOptions {</span>
+<span id="L28" class="source-line"><a class="line-no" href="#L28">28</a>  int max_iterations = 80;</span>
+<span id="L29" class="source-line"><a class="line-no" href="#L29">29</a>  double damping = .05, position_tolerance = 1e-4, orientation_tolerance = 1e-4,</span>
+<span id="L30" class="source-line"><a class="line-no" href="#L30">30</a>         max_step_radians = .25;</span>
+<span id="L31" class="source-line"><a class="line-no" href="#L31">31</a>  std::vector&lt;JointLimit&gt; limits;</span>
+<span id="L32" class="source-line"><a class="line-no" href="#L32">32</a>  std::vector&lt;int&gt; active_joints; // DLS/CCD; empty uses supported rotational joints.</span>
+<span id="L33" class="source-line"><a class="line-no" href="#L33">33</a>  IKMethod method = IKMethod::DampedLeastSquares;</span>
+<span id="L34" class="source-line"><a class="line-no" href="#L34">34</a>  std::vector&lt;int&gt;</span>
+<span id="L35" class="source-line"><a class="line-no" href="#L35">35</a>      chain; // CCD/FABRIK: consecutive root-to-tip joints; TwoBone: three ancestor-ordered joints.</span>
+<span id="L36" class="source-line"><a class="line-no" href="#L36">36</a>  std::optional&lt;Eigen::Vector3d&gt; pole_target; // World point; TwoBone only.</span>
+<span id="L37" class="source-line"><a class="line-no" href="#L37">37</a>  std::vector&lt;double&gt; joint_weights; // Skeleton-size mobility factors [0,1]; zero locks rotation.</span>
+<span id="L38" class="source-line"><a class="line-no" href="#L38">38</a>  std::vector&lt;Eigen::Quaterniond&gt; reference_rotations; // Local rotation preferences; DLS only.</span>
+<span id="L39" class="source-line"><a class="line-no" href="#L39">39</a>  double reference_weight = 0; // Soft squared angular penalty; may trade target accuracy for pose.</span>
+<span id="L40" class="source-line"><a class="line-no" href="#L40">40</a>  // TwoBone only: soften_ratio=1 preserves hard reach. Smaller values start an</span>
+<span id="L41" class="source-line"><a class="line-no" href="#L41">41</a>  // exponential approach to full extension at ratio * total limb length.</span>
+<span id="L42" class="source-line"><a class="line-no" href="#L42">42</a>  double soften_ratio = 1, twist_angle = 0, two_bone_weight = 1;</span>
+<span id="L43" class="source-line"><a class="line-no" href="#L43">43</a>  bool warm_start = false; // Reuse active, mobile rotations on compatible skeletons.</span>
+<span id="L44" class="source-line"><a class="line-no" href="#L44">44</a>  bool record_trace = false; // Opt-in full pose snapshots; memory grows with iterations * joints.</span>
+<span id="L45" class="source-line"><a class="line-no" href="#L45">45</a>};</span>
+<span id="L46" class="source-line"><a class="line-no" href="#L46">46</a>template &lt;class S&gt;</span>
+<span id="L47" class="source-line"><a class="line-no" href="#L47">47</a>void set_reference_pose(IKOptions &amp;options, const PoseT&lt;S&gt; &amp;pose, double weight) {</span>
+<span id="L48" class="source-line"><a class="line-no" href="#L48">48</a>  validate(pose);</span>
+<span id="L49" class="source-line"><a class="line-no" href="#L49">49</a>  options.reference_rotations.clear();</span>
+<span id="L50" class="source-line"><a class="line-no" href="#L50">50</a>  for (const auto &amp;t : pose.local)</span>
+<span id="L51" class="source-line"><a class="line-no" href="#L51">51</a>    options.reference_rotations.push_back(t.rotation.template cast&lt;double&gt;());</span>
+<span id="L52" class="source-line"><a class="line-no" href="#L52">52</a>  options.reference_weight = weight;</span>
+<span id="L53" class="source-line"><a class="line-no" href="#L53">53</a>}</span>
+<span id="L54" class="source-line"><a class="line-no" href="#L54">54</a>enum class SolverStatus { Converged, IterationLimit, Stalled };</span>
+<span id="L55" class="source-line"><a class="line-no" href="#L55">55</a>template&lt;class S&gt; struct IKIterationT {</span>
+<span id="L56" class="source-line"><a class="line-no" href="#L56">56</a>  int iteration = 0;</span>
+<span id="L57" class="source-line"><a class="line-no" href="#L57">57</a>  bool final = false; // The final record is exactly the returned pose, including best-pose rollback.</span>
+<span id="L58" class="source-line"><a class="line-no" href="#L58">58</a>  PoseT&lt;S&gt; pose;</span>
+<span id="L59" class="source-line"><a class="line-no" href="#L59">59</a>  double objective = 0;</span>
+<span id="L60" class="source-line"><a class="line-no" href="#L60">60</a>  std::vector&lt;S&gt; position_residuals, orientation_residuals, limit_residuals;</span>
+<span id="L61" class="source-line"><a class="line-no" href="#L61">61</a>  std::vector&lt;int&gt; active_joints;</span>
+<span id="L62" class="source-line"><a class="line-no" href="#L62">62</a>  std::vector&lt;IKTermReport&gt; custom_terms;</span>
+<span id="L63" class="source-line"><a class="line-no" href="#L63">63</a>};</span>
+<span id="L64" class="source-line"><a class="line-no" href="#L64">64</a>template &lt;class S&gt; struct IKResultT {</span>
+<span id="L65" class="source-line"><a class="line-no" href="#L65">65</a>  PoseT&lt;S&gt; pose;</span>
+<span id="L66" class="source-line"><a class="line-no" href="#L66">66</a>  SolverStatus status = SolverStatus::IterationLimit;</span>
+<span id="L67" class="source-line"><a class="line-no" href="#L67">67</a>  int iterations = 0;</span>
+<span id="L68" class="source-line"><a class="line-no" href="#L68">68</a>  // One entry per target; metres/radians, unweighted, zero when absent.</span>
+<span id="L69" class="source-line"><a class="line-no" href="#L69">69</a>  std::vector&lt;S&gt; position_residuals, orientation_residuals;</span>
+<span id="L70" class="source-line"><a class="line-no" href="#L70">70</a>  std::vector&lt;S&gt; limit_residuals; // Angular distance to projected rotation, one per supplied limit.</span>
+<span id="L71" class="source-line"><a class="line-no" href="#L71">71</a>  S reference_residual = 0; // RMS local angular distance over active joints, when prior enabled.</span>
+<span id="L72" class="source-line"><a class="line-no" href="#L72">72</a>  double objective = 0;     // Sum of weighted squared target errors and DLS rotation-prior errors.</span>
+<span id="L73" class="source-line"><a class="line-no" href="#L73">73</a>  IKMethod method = IKMethod::DampedLeastSquares;</span>
+<span id="L74" class="source-line"><a class="line-no" href="#L74">74</a>  bool used_warm_start = false;</span>
+<span id="L75" class="source-line"><a class="line-no" href="#L75">75</a>  /// Initial and post-update iterates, followed by a final record. DLS rejected</span>
+<span id="L76" class="source-line"><a class="line-no" href="#L76">76</a>  /// line-search trials are not stored. Chain iterates need not decrease the cost.</span>
+<span id="L77" class="source-line"><a class="line-no" href="#L77">77</a>  std::vector&lt;IKIterationT&lt;S&gt;&gt; trace;</span>
+<span id="L78" class="source-line"><a class="line-no" href="#L78">78</a>  std::vector&lt;IKTermReport&gt; custom_terms;</span>
+<span id="L79" class="source-line"><a class="line-no" href="#L79">79</a>};</span>
+<span id="L80" class="source-line"><a class="line-no" href="#L80">80</a>/// Optional caller-owned buffers and last pose. reset() clears history while</span>
+<span id="L81" class="source-line"><a class="line-no" href="#L81">81</a>/// retaining numerical storage. Separate state objects are required per thread.</span>
+<span id="L82" class="source-line"><a class="line-no" href="#L82">82</a>template &lt;class S&gt; struct IKStateT {</span>
+<span id="L83" class="source-line"><a class="line-no" href="#L83">83</a>  std::optional&lt;PoseT&lt;S&gt;&gt; previous_pose;</span>
+<span id="L84" class="source-line"><a class="line-no" href="#L84">84</a>  PoseT&lt;S&gt; candidate;</span>
+<span id="L85" class="source-line"><a class="line-no" href="#L85">85</a>  std::vector&lt;Mat4&lt;S&gt;&gt; globals, candidate_globals;</span>
+<span id="L86" class="source-line"><a class="line-no" href="#L86">86</a>  std::vector&lt;Vec3&lt;S&gt;&gt; positions;</span>
+<span id="L87" class="source-line"><a class="line-no" href="#L87">87</a>  std::vector&lt;S&gt; lengths;</span>
+<span id="L88" class="source-line"><a class="line-no" href="#L88">88</a>  std::vector&lt;int&gt; active;</span>
+<span id="L89" class="source-line"><a class="line-no" href="#L89">89</a>  Matrix&lt;S&gt; jacobian, normal;</span>
+<span id="L90" class="source-line"><a class="line-no" href="#L90">90</a>  Eigen::Matrix&lt;S, Eigen::Dynamic, 1&gt; error, candidate_error, delta, rhs;</span>
+<span id="L91" class="source-line"><a class="line-no" href="#L91">91</a>  Eigen::LDLT&lt;Matrix&lt;S&gt;&gt; factorization;</span>
+<span id="L92" class="source-line"><a class="line-no" href="#L92">92</a>  void reset() { previous_pose.reset(); }</span>
+<span id="L93" class="source-line"><a class="line-no" href="#L93">93</a>};</span>
+<span id="L94" class="source-line"><a class="line-no" href="#L94">94</a>/// TwoBone accepts helper joints between its three selected nodes. Their local</span>
+<span id="L95" class="source-line"><a class="line-no" href="#L95">95</a>/// transforms stay fixed. twist_angle rotates the input/pole bend around the</span>
+<span id="L96" class="source-line"><a class="line-no" href="#L96">96</a>/// root-to-target direction. two_bone_weight blends the input and solved rotations,</span>
+<span id="L97" class="source-line"><a class="line-no" href="#L97">97</a>/// then reapplies limits. Softening/partial weight intentionally leave requested</span>
+<span id="L98" class="source-line"><a class="line-no" href="#L98">98</a>/// target residuals; status and residuals describe the final pose, not a softened goal.</span>
+<span id="L99" class="source-line"><a class="line-no" href="#L99">99</a>/// Local translations and scales stay fixed. DLS accepts finite signed and zero</span>
+<span id="L100" class="source-line"><a class="line-no" href="#L100">100</a>/// scale channels and supports simultaneous position and orientation targets.</span>
+<span id="L101" class="source-line"><a class="line-no" href="#L101">101</a>/// Orientations use forward_rotations(), the product of local rotation channels,</span>
+<span id="L102" class="source-line"><a class="line-no" href="#L102">102</a>/// rather than a rotation extracted from a scaled or sheared affine matrix.</span>
+<span id="L103" class="source-line"><a class="line-no" href="#L103">103</a>/// Chain methods require unit scales and accept one positional target with optional</span>
+<span id="L104" class="source-line"><a class="line-no" href="#L104">104</a>/// tip orientation. Unsupported target/joint controls throw, never change methods.</span>
+<span id="L105" class="source-line"><a class="line-no" href="#L105">105</a>/// Limits project the initial pose and solver updates. TwoBone projects its</span>
+<span id="L106" class="source-line"><a class="line-no" href="#L106">106</a>/// analytic solution; constrained optimality is not claimed. FABRIK reconstructs</span>
+<span id="L107" class="source-line"><a class="line-no" href="#L107">107</a>/// local rotations after positional passes, with step and joint-limit projection.</span>
+<span id="L108" class="source-line"><a class="line-no" href="#L108">108</a>/// Converged means target tolerances are met; it does not prove optimality. Other</span>
+<span id="L109" class="source-line"><a class="line-no" href="#L109">109</a>/// statuses do not prove unreachability. Existing calls retain DLS defaults.</span>
+<span id="L110" class="source-line"><a class="line-no" href="#L110">110</a>template &lt;class S&gt;</span>
+<span id="L111" class="source-line"><a class="line-no" href="#L111">111</a>IKResultT&lt;S&gt; solve_ik(const PoseT&lt;S&gt; &amp;initial, const std::vector&lt;IKTargetT&lt;S&gt;&gt; &amp;targets,</span>
+<span id="L112" class="source-line"><a class="line-no" href="#L112">112</a>                      const IKOptions &amp;options = {});</span>
+<span id="L113" class="source-line"><a class="line-no" href="#L113">113</a>template &lt;class S&gt;</span>
+<span id="L114" class="source-line"><a class="line-no" href="#L114">114</a>IKResultT&lt;S&gt; solve_ik(const PoseT&lt;S&gt; &amp;initial, const std::vector&lt;IKTargetT&lt;S&gt;&gt; &amp;targets,</span>
+<span id="L115" class="source-line"><a class="line-no" href="#L115">115</a>                      IKStateT&lt;S&gt; &amp;state, const IKOptions &amp;options = {});</span>
+<span id="L116" class="source-line"><a class="line-no" href="#L116">116</a>template &lt;class S&gt; struct IKMultiStartT {</span>
+<span id="L117" class="source-line"><a class="line-no" href="#L117">117</a>  IKResultT&lt;S&gt; best;</span>
+<span id="L118" class="source-line"><a class="line-no" href="#L118">118</a>  std::vector&lt;double&gt; objectives;</span>
+<span id="L119" class="source-line"><a class="line-no" href="#L119">119</a>  std::size_t selected = 0; // Zero is the supplied pose, subsequent entries are the seeds.</span>
+<span id="L120" class="source-line"><a class="line-no" href="#L120">120</a>};</span>
+<span id="L121" class="source-line"><a class="line-no" href="#L121">121</a>/// Try the input pose and alternative rotations on the permitted joints. Preserve</span>
+<span id="L122" class="source-line"><a class="line-no" href="#L122">122</a>/// the input translations, scales, morphs, and locked joints. A feasible solution</span>
+<span id="L123" class="source-line"><a class="line-no" href="#L123">123</a>/// ranks first, then the smallest objective. Seeds and input must share a rig.</span>
+<span id="L124" class="source-line"><a class="line-no" href="#L124">124</a>template &lt;class S&gt;</span>
+<span id="L125" class="source-line"><a class="line-no" href="#L125">125</a>IKMultiStartT&lt;S&gt;</span>
+<span id="L126" class="source-line"><a class="line-no" href="#L126">126</a>solve_ik_multistart(const PoseT&lt;S&gt; &amp;initial, const std::vector&lt;IKTargetT&lt;S&gt;&gt; &amp;targets,</span>
+<span id="L127" class="source-line"><a class="line-no" href="#L127">127</a>                    const std::vector&lt;PoseT&lt;S&gt;&gt; &amp;seeds, const IKOptions &amp;options = {});</span>
+<span id="L128" class="source-line"><a class="line-no" href="#L128">128</a>/// Use the requested chain solver on unit-scale poses and the supplied numerical</span>
+<span id="L129" class="source-line"><a class="line-no" href="#L129">129</a>/// configuration on scaled poses. The result identifies the solver actually used.</span>
+<span id="L130" class="source-line"><a class="line-no" href="#L130">130</a>template &lt;class S&gt;</span>
+<span id="L131" class="source-line"><a class="line-no" href="#L131">131</a>IKResultT&lt;S&gt; solve_ik_scale_aware(const PoseT&lt;S&gt; &amp;initial, const std::vector&lt;IKTargetT&lt;S&gt;&gt; &amp;targets,</span>
+<span id="L132" class="source-line"><a class="line-no" href="#L132">132</a>                                  const IKOptions &amp;preferred, const IKOptions &amp;numerical = {});</span>
+<span id="L133" class="source-line"><a class="line-no" href="#L133">133</a>/// Extend DLS with caller-defined residuals and analytic Jacobians. Ordinary</span>
+<span id="L134" class="source-line"><a class="line-no" href="#L134">134</a>/// targets may be empty when terms are present. Chain solvers reject custom</span>
+<span id="L135" class="source-line"><a class="line-no" href="#L135">135</a>/// terms. Convergence requires every target and custom tolerance; a weighted</span>
+<span id="L136" class="source-line"><a class="line-no" href="#L136">136</a>/// objective does not guarantee feasibility. Existing solve_ik calls are unchanged.</span>
+<span id="L137" class="source-line"><a class="line-no" href="#L137">137</a>template&lt;class S&gt;IKResultT&lt;S&gt; solve_ik_custom(const PoseT&lt;S&gt;&amp;,</span>
+<span id="L138" class="source-line"><a class="line-no" href="#L138">138</a>    const std::vector&lt;IKTargetT&lt;S&gt;&gt;&amp;,const std::vector&lt;IKTermT&lt;S&gt;&gt;&amp;,const IKOptions&amp; = {});</span>
+<span id="L139" class="source-line"><a class="line-no" href="#L139">139</a>template&lt;class S&gt;IKResultT&lt;S&gt; solve_ik_custom(const PoseT&lt;S&gt;&amp;,</span>
+<span id="L140" class="source-line"><a class="line-no" href="#L140">140</a>    const std::vector&lt;IKTargetT&lt;S&gt;&gt;&amp;,const std::vector&lt;IKTermT&lt;S&gt;&gt;&amp;,IKStateT&lt;S&gt;&amp;,const IKOptions&amp; = {});</span>
+<span id="L141" class="source-line"><a class="line-no" href="#L141">141</a>template &lt;class S&gt; struct PoseConstraintsT {</span>
+<span id="L142" class="source-line"><a class="line-no" href="#L142">142</a>  std::vector&lt;IKTargetT&lt;S&gt;&gt; targets;</span>
+<span id="L143" class="source-line"><a class="line-no" href="#L143">143</a>  std::vector&lt;JointLimit&gt; limits;</span>
+<span id="L144" class="source-line"><a class="line-no" href="#L144">144</a>};</span>
+<span id="L145" class="source-line"><a class="line-no" href="#L145">145</a>template &lt;class S&gt;</span>
+<span id="L146" class="source-line"><a class="line-no" href="#L146">146</a>IKResultT&lt;S&gt; solve_constraints(const PoseT&lt;S&gt; &amp;pose, const PoseConstraintsT&lt;S&gt; &amp;constraints,</span>
+<span id="L147" class="source-line"><a class="line-no" href="#L147">147</a>                               IKOptions options = {}) {</span>
+<span id="L148" class="source-line"><a class="line-no" href="#L148">148</a>  options.limits = constraints.limits;</span>
+<span id="L149" class="source-line"><a class="line-no" href="#L149">149</a>  return solve_ik(pose, constraints.targets, options);</span>
+<span id="L150" class="source-line"><a class="line-no" href="#L150">150</a>}</span>
+<span id="L151" class="source-line"><a class="line-no" href="#L151">151</a>using PoseConstraints = PoseConstraintsT&lt;double&gt;;</span>
+<span id="L152" class="source-line"><a class="line-no" href="#L152">152</a>using IKTarget = IKTargetT&lt;double&gt;;</span>
+<span id="L153" class="source-line"><a class="line-no" href="#L153">153</a>using IKTargetf = IKTargetT&lt;float&gt;;</span>
+<span id="L154" class="source-line"><a class="line-no" href="#L154">154</a>using IKResult = IKResultT&lt;double&gt;;</span>
+<span id="L155" class="source-line"><a class="line-no" href="#L155">155</a>using IKResultf = IKResultT&lt;float&gt;;</span>
+<span id="L156" class="source-line"><a class="line-no" href="#L156">156</a>using IKState = IKStateT&lt;double&gt;;</span>
+<span id="L157" class="source-line"><a class="line-no" href="#L157">157</a>using IKStatef = IKStateT&lt;float&gt;;</span>
+<span id="L158" class="source-line"><a class="line-no" href="#L158">158</a>} // namespace anima</span></code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

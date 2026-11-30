@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Remove channel keys while measuring their effect on descendant joints and selected points."><title>37_hierarchy_reduction.cpp · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="true" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources"><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a class="active" aria-current="location" href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="resources.html">Resources</a><span aria-hidden="true">/</span><a href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><span aria-hidden="true">/</span><a href="source-examples.html">Example source catalog</a><span aria-hidden="true">/</span><span aria-current="page">37_hierarchy_reduction.cpp</span></nav><h1>37_hierarchy_reduction.cpp</h1><p>Remove channel keys while measuring their effect on descendant joints and selected points.</p><p>For build instructions and usage, see <a href="tutorial-hierarchy-reduction.html">Reduce keys with hierarchy-aware error</a>.</p><a href="source/37_hierarchy_reduction.cpp" download>Download source</a><pre><code>// SPDX-License-Identifier: MPL-2.0
+#include &lt;anima/anima.h&gt;
+#ifdef ANIMA_CLASSICAL_VIEWER
+#include &lt;anima/viewer.h&gt;
+#endif
+#include &lt;iostream&gt;
+using namespace anima;
+int main(int argc, char **argv) {
+  try {
+    std::vector&lt;Joint&gt; joints(3);
+    for (int j = 0; j &lt; 3; ++j) {
+      joints[j].name = &quot;Joint&quot; + std::to_string(j);
+      joints[j].parent = j - 1;
+      joints[j].rest.translation = j ? Eigen::Vector3d(1, 0, 0) : Eigen::Vector3d(-1, .8, 0);
+    }
+    SampledMotion original;
+    original.skeleton = std::make_shared&lt;const Skeleton&gt;(joints);
+    original.interval = .05;
+    for (int f = 0; f &lt;= 40; ++f) {
+      auto pose = rest_pose(original.skeleton);
+      pose.local[0].rotation =
+          Eigen::AngleAxisd(.08 * std::sin(std::acos(-1.) * f / 40), Eigen::Vector3d::UnitZ());
+      original.local.insert(original.local.end(), pose.local.begin(), pose.local.end());
+    }
+    KeyReductionOptions local;
+    local.angular_tolerance = .1;
+    auto independent = reduce_keys(original, local);
+    HierarchyReductionOptions settings;
+    settings.local = local;
+    settings.world.position_tolerance = .002;
+    auto reduced = reduce_keys_hierarchy(original, settings);
+    if (!reduced.within_tolerance)
+      throw std::runtime_error(&quot;Hierarchy tolerance exceeded&quot;);
+    std::cout &lt;&lt; &quot;Retained source times: &quot; &lt;&lt; reduced.retained_frames.size() &lt;&lt; &quot; / &quot;
+              &lt;&lt; original.frames() &lt;&lt; &quot;\nMaximum world probe error: &quot; &lt;&lt; reduced.max_world_error
+              &lt;&lt; &quot; m\n&quot;;
+#ifdef ANIMA_CLASSICAL_VIEWER
+    if (argc &gt; 1) {
+      Viewer viewer;
+      viewer.add_motion(original, &quot;Source&quot;);
+      viewer.add_motion(resample(independent, 20), &quot;Local tolerance only&quot;);
+      viewer.add_motion(resample(reduced.clip, 20), &quot;Hierarchy tolerance&quot;);
+      for (std::size_t i = 0; i &lt; 3; ++i) {
+        viewer.set_head_joint(i, -1);
+        viewer.set_color(i, i == 1 ? Eigen::Vector3f(.48f, .55f, .62f)
+                                   : Eigen::Vector3f(.3f, .46f, .64f));
+      }
+      viewer.set_time(1);
+      viewer.set_playing(false);
+      viewer.set_camera({{0, .87f, 0}, 0, .15f, 3});
+      auto env = viewer_style(ViewerStyle::Studio);
+      env.grid = false;
+      viewer.set_environment(env);
+      ViewerOptions display;
+      display.title = &quot;libanima | Hierarchy-aware reduction&quot;;
+      display.width = 1500;
+      display.height = 500;
+      if (argc == 3 &amp;&amp; std::string(argv[1]) == &quot;--capture&quot;) {
+        display.visible = false;
+        display.frame_limit = 3;
+        display.show_controls = false;
+        display.capture = argv[2];
+        display.throw_on_render_error = true;
+      } else if (argc == 2 &amp;&amp; std::string(argv[1]) == &quot;--view&quot;)
+        viewer.set_playing(true);
+      else
+        throw std::invalid_argument(&quot;Use --view or --capture file.png&quot;);
+      viewer.launch(display);
+    }
+#else
+    if (argc &gt; 1)
+      throw std::invalid_argument(&quot;Enable viewer for display&quot;);
+#endif
+  } catch (const std::exception &amp;e) {
+    std::cerr &lt;&lt; e.what() &lt;&lt; &#x27;\n&#x27;;
+    return 1;
+  }
+}
+</code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

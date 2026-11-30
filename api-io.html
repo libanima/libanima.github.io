@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Read and write native motions, compressed assets, and structured data. Include &lt;anima/io.h&gt;."><title>io.h · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a class="active" aria-current="location" href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="false" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources" hidden><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="api.html">API reference</a><span aria-hidden="true">/</span><span aria-current="page">io.h</span></nav><h1>io.h</h1><p>Read and write native motions, compressed assets, and structured data. Include <code>&lt;anima/io.h&gt;</code>.</p><a href="source/io.h" download>Download header</a><pre class="source"><code><span id="L1" class="source-line"><a class="line-no" href="#L1">1</a>// SPDX-License-Identifier: MPL-2.0</span>
+<span id="L2" class="source-line"><a class="line-no" href="#L2">2</a>// This Source Code Form is subject to the terms of the Mozilla Public</span>
+<span id="L3" class="source-line"><a class="line-no" href="#L3">3</a>// License, v. 2.0. If a copy of the MPL was not distributed with this</span>
+<span id="L4" class="source-line"><a class="line-no" href="#L4">4</a>// file, You can obtain one at https://mozilla.org/MPL/2.0/.</span>
+<span id="L5" class="source-line"><a class="line-no" href="#L5">5</a></span>
+<span id="L6" class="source-line"><a class="line-no" href="#L6">6</a>#pragma once</span>
+<span id="L7" class="source-line"><a class="line-no" href="#L7">7</a>#include &quot;array_io.h&quot;</span>
+<span id="L8" class="source-line"><a class="line-no" href="#L8">8</a>#include &quot;dataset.h&quot;</span>
+<span id="L9" class="source-line"><a class="line-no" href="#L9">9</a>#include &quot;evaluation.h&quot;</span>
+<span id="L10" class="source-line"><a class="line-no" href="#L10">10</a>#include &quot;retarget.h&quot;</span>
+<span id="L11" class="source-line"><a class="line-no" href="#L11">11</a>#include &quot;retarget_setup.h&quot;</span>
+<span id="L12" class="source-line"><a class="line-no" href="#L12">12</a>#include &quot;runtime.h&quot;</span>
+<span id="L13" class="source-line"><a class="line-no" href="#L13">13</a>#include &quot;parameters.h&quot;</span>
+<span id="L14" class="source-line"><a class="line-no" href="#L14">14</a>#include &lt;nlohmann/json.hpp&gt;</span>
+<span id="L15" class="source-line"><a class="line-no" href="#L15">15</a>namespace anima {</span>
+<span id="L16" class="source-line"><a class="line-no" href="#L16">16</a>using Json = nlohmann::json;</span>
+<span id="L17" class="source-line"><a class="line-no" href="#L17">17</a>Json encode(const ParameterValues &amp;values);</span>
+<span id="L18" class="source-line"><a class="line-no" href="#L18">18</a>template&lt;class S&gt; Json encode_ik_trace(const IKResultT&lt;S&gt; &amp;result);</span>
+<span id="L19" class="source-line"><a class="line-no" href="#L19">19</a>Json encode(const std::vector&lt;ParameterDescriptor&gt; &amp;descriptors);</span>
+<span id="L20" class="source-line"><a class="line-no" href="#L20">20</a>/// Decode against the schema&#x27;s declared scalar types; integral JSON values may</span>
+<span id="L21" class="source-line"><a class="line-no" href="#L21">21</a>/// initialize a declared double, but fractional numbers never initialize ints.</span>
+<span id="L22" class="source-line"><a class="line-no" href="#L22">22</a>ParameterValues decode_parameters(const Json &amp;document,</span>
+<span id="L23" class="source-line"><a class="line-no" href="#L23">23</a>                                    const std::vector&lt;ParameterDescriptor&gt; &amp;descriptors);</span>
+<span id="L24" class="source-line"><a class="line-no" href="#L24">24</a>/// Arbitrary JSON configuration/experiment documents, with finite-number validation.</span>
+<span id="L25" class="source-line"><a class="line-no" href="#L25">25</a>Json read_json(const std::filesystem::path &amp;path, const ArrayReadOptions &amp;options = {});</span>
+<span id="L26" class="source-line"><a class="line-no" href="#L26">26</a>void write_json(const std::filesystem::path &amp;path, const Json &amp;document);</span>
+<span id="L27" class="source-line"><a class="line-no" href="#L27">27</a>Json encode(const DatasetManifest &amp;manifest);</span>
+<span id="L28" class="source-line"><a class="line-no" href="#L28">28</a>DatasetManifest decode_manifest(const Json &amp;document);</span>
+<span id="L29" class="source-line"><a class="line-no" href="#L29">29</a>DatasetManifest resolve_paths(const DatasetManifest &amp;manifest, const std::filesystem::path &amp;base);</span>
+<span id="L30" class="source-line"><a class="line-no" href="#L30">30</a>Json encode(const SkeletonMap &amp;map);</span>
+<span id="L31" class="source-line"><a class="line-no" href="#L31">31</a>SkeletonMap decode_skeleton_map(const Json &amp;document);</span>
+<span id="L32" class="source-line"><a class="line-no" href="#L32">32</a>/// Versioned profile with full rig signatures, separate calibration poses,</span>
+<span id="L33" class="source-line"><a class="line-no" href="#L33">33</a>/// mapping, root/alignment settings, target sole landmarks, and cleanup controls.</span>
+<span id="L34" class="source-line"><a class="line-no" href="#L34">34</a>template &lt;class S&gt; Json encode(const RetargetProfileT&lt;S&gt; &amp;profile);</span>
+<span id="L35" class="source-line"><a class="line-no" href="#L35">35</a>template &lt;class S = double&gt; RetargetProfileT&lt;S&gt; decode_retarget_profile(const Json &amp;document);</span>
+<span id="L36" class="source-line"><a class="line-no" href="#L36">36</a>/// Return a validated version-4 copy. Version 1 gains an empty rotation chain</span>
+<span id="L37" class="source-line"><a class="line-no" href="#L37">37</a>/// list; versions 1 and 2 gain relative-local scale transfer. Other fields,</span>
+<span id="L38" class="source-line"><a class="line-no" href="#L38">38</a>/// including application metadata, are preserved. Versions 1 to 3 gain automatic</span>
+<span id="L39" class="source-line"><a class="line-no" href="#L39">39</a>/// foot-cleanup selection and its default temporal solver settings.</span>
+<span id="L40" class="source-line"><a class="line-no" href="#L40">40</a>/// Does not write or overwrite a file. Unknown future versions are rejected.</span>
+<span id="L41" class="source-line"><a class="line-no" href="#L41">41</a>Json migrate_retarget_profile(const Json &amp;document);</span>
+<span id="L42" class="source-line"><a class="line-no" href="#L42">42</a>template &lt;class S&gt;</span>
+<span id="L43" class="source-line"><a class="line-no" href="#L43">43</a>void save_retarget_profile(const std::filesystem::path &amp;path, const RetargetProfileT&lt;S&gt; &amp;profile) {</span>
+<span id="L44" class="source-line"><a class="line-no" href="#L44">44</a>  write_json(path, encode(profile));</span>
+<span id="L45" class="source-line"><a class="line-no" href="#L45">45</a>}</span>
+<span id="L46" class="source-line"><a class="line-no" href="#L46">46</a>template &lt;class S = double&gt;</span>
+<span id="L47" class="source-line"><a class="line-no" href="#L47">47</a>RetargetProfileT&lt;S&gt; load_retarget_profile(const std::filesystem::path &amp;path) {</span>
+<span id="L48" class="source-line"><a class="line-no" href="#L48">48</a>  return decode_retarget_profile&lt;S&gt;(read_json(path));</span>
+<span id="L49" class="source-line"><a class="line-no" href="#L49">49</a>}</span>
+<span id="L50" class="source-line"><a class="line-no" href="#L50">50</a>Json encode(const std::vector&lt;RecordedInput&gt; &amp;inputs);</span>
+<span id="L51" class="source-line"><a class="line-no" href="#L51">51</a>std::vector&lt;RecordedInput&gt; decode_recorded_inputs(const Json &amp;document);</span>
+<span id="L52" class="source-line"><a class="line-no" href="#L52">52</a>Json encode(const EvaluationResult &amp;result);</span>
+<span id="L53" class="source-line"><a class="line-no" href="#L53">53</a>Json encode(const StageProfile &amp;profile);</span>
+<span id="L54" class="source-line"><a class="line-no" href="#L54">54</a>Json encode(const DetectionReport &amp;report);</span>
+<span id="L55" class="source-line"><a class="line-no" href="#L55">55</a>Json encode(const RetrievalReport &amp;report);</span>
+<span id="L56" class="source-line"><a class="line-no" href="#L56">56</a>void write_metrics_csv(const std::filesystem::path &amp;path, const EvaluationResult &amp;result);</span>
+<span id="L57" class="source-line"><a class="line-no" href="#L57">57</a>void write_features_csv(const std::filesystem::path &amp;path, const FeatureDatabase &amp;database);</span>
+<span id="L58" class="source-line"><a class="line-no" href="#L58">58</a>template &lt;class S&gt; Json encode(const TransformT&lt;S&gt; &amp;transform);</span>
+<span id="L59" class="source-line"><a class="line-no" href="#L59">59</a>template &lt;class S = double&gt; TransformT&lt;S&gt; decode_transform(const Json &amp;document);</span>
+<span id="L60" class="source-line"><a class="line-no" href="#L60">60</a>template &lt;class S&gt; Json encode(const SkeletonT&lt;S&gt; &amp;skeleton);</span>
+<span id="L61" class="source-line"><a class="line-no" href="#L61">61</a>template &lt;class S = double&gt;</span>
+<span id="L62" class="source-line"><a class="line-no" href="#L62">62</a>std::shared_ptr&lt;const SkeletonT&lt;S&gt;&gt; decode_skeleton(const Json &amp;document);</span>
+<span id="L63" class="source-line"><a class="line-no" href="#L63">63</a>template &lt;class S&gt; Json encode(const ContactTrackT&lt;S&gt; &amp;contacts);</span>
+<span id="L64" class="source-line"><a class="line-no" href="#L64">64</a>template &lt;class S = double&gt; ContactTrackT&lt;S&gt; decode_contacts(const Json &amp;document);</span>
+<span id="L65" class="source-line"><a class="line-no" href="#L65">65</a>template &lt;class S&gt; Json encode(const ConstraintSetT&lt;S&gt; &amp;constraints);</span>
+<span id="L66" class="source-line"><a class="line-no" href="#L66">66</a>template &lt;class S = double&gt; ConstraintSetT&lt;S&gt; decode_constraints(const Json &amp;document);</span>
+<span id="L67" class="source-line"><a class="line-no" href="#L67">67</a>template &lt;class S&gt; Json encode(const ContactScheduleT&lt;S&gt; &amp;schedule);</span>
+<span id="L68" class="source-line"><a class="line-no" href="#L68">68</a>template &lt;class S = double&gt; ContactScheduleT&lt;S&gt; decode_schedule(const Json &amp;document);</span>
+<span id="L69" class="source-line"><a class="line-no" href="#L69">69</a>template &lt;class S&gt; Json encode(const FeatureNormalizationT&lt;S&gt; &amp;normalization);</span>
+<span id="L70" class="source-line"><a class="line-no" href="#L70">70</a>template &lt;class S = double&gt; FeatureNormalizationT&lt;S&gt; decode_normalization(const Json &amp;document);</span>
+<span id="L71" class="source-line"><a class="line-no" href="#L71">71</a>/// Native .anima bundle: ZIP manifest.json plus named NPY arrays, version 1.</span>
+<span id="L72" class="source-line"><a class="line-no" href="#L72">72</a>/// Metadata is arbitrary JSON; arrays are flat names. The enclosing manifest</span>
+<span id="L73" class="source-line"><a class="line-no" href="#L73">73</a>/// identifies the bundle format independently of the metadata&#x27;s own schema.</span>
+<span id="L74" class="source-line"><a class="line-no" href="#L74">74</a>struct NativeBundle {</span>
+<span id="L75" class="source-line"><a class="line-no" href="#L75">75</a>  Json metadata = Json::object();</span>
+<span id="L76" class="source-line"><a class="line-no" href="#L76">76</a>  std::map&lt;std::string, NumericArray&gt; arrays;</span>
+<span id="L77" class="source-line"><a class="line-no" href="#L77">77</a>};</span>
+<span id="L78" class="source-line"><a class="line-no" href="#L78">78</a>/// Reject a one-file replacement of an existing BVH exchange companion.</span>
+<span id="L79" class="source-line"><a class="line-no" href="#L79">79</a>void protect_bvh_companion(const std::filesystem::path &amp;destination);</span>
+<span id="L80" class="source-line"><a class="line-no" href="#L80">80</a>void write_bundle(const std::filesystem::path &amp;path, const NativeBundle &amp;bundle,</span>
+<span id="L81" class="source-line"><a class="line-no" href="#L81">81</a>                  bool compress = true);</span>
+<span id="L82" class="source-line"><a class="line-no" href="#L82">82</a>Json feature_metadata(const FeatureDatabase &amp;database, const Json &amp;configuration);</span>
+<span id="L83" class="source-line"><a class="line-no" href="#L83">83</a>NativeBundle feature_bundle(const FeatureDatabase &amp;database, const Json &amp;configuration);</span>
+<span id="L84" class="source-line"><a class="line-no" href="#L84">84</a>NativeBundle read_bundle(const std::filesystem::path &amp;path, const ArrayReadOptions &amp;options = {});</span>
+<span id="L85" class="source-line"><a class="line-no" href="#L85">85</a>template &lt;class S&gt; NativeBundle motion_bundle(const MotionAssetT&lt;S&gt; &amp;asset);</span>
+<span id="L86" class="source-line"><a class="line-no" href="#L86">86</a>/// Requires matching float/double dtype; no implicit precision conversion.</span>
+<span id="L87" class="source-line"><a class="line-no" href="#L87">87</a>template &lt;class S = double&gt; MotionAssetT&lt;S&gt; bundle_motion(const NativeBundle &amp;bundle);</span>
+<span id="L88" class="source-line"><a class="line-no" href="#L88">88</a>/// A contact track must refer to a compatible skeleton. Validation precedes file replacement.</span>
+<span id="L89" class="source-line"><a class="line-no" href="#L89">89</a>template &lt;class S&gt;</span>
+<span id="L90" class="source-line"><a class="line-no" href="#L90">90</a>void save_motion(const std::filesystem::path &amp;path, const MotionAssetT&lt;S&gt; &amp;asset) {</span>
+<span id="L91" class="source-line"><a class="line-no" href="#L91">91</a>  write_bundle(path, motion_bundle(asset));</span>
+<span id="L92" class="source-line"><a class="line-no" href="#L92">92</a>}</span>
+<span id="L93" class="source-line"><a class="line-no" href="#L93">93</a>template &lt;class S = double&gt;</span>
+<span id="L94" class="source-line"><a class="line-no" href="#L94">94</a>MotionAssetT&lt;S&gt; load_motion(const std::filesystem::path &amp;path,</span>
+<span id="L95" class="source-line"><a class="line-no" href="#L95">95</a>                            const ArrayReadOptions &amp;options = {}) {</span>
+<span id="L96" class="source-line"><a class="line-no" href="#L96">96</a>  return bundle_motion&lt;S&gt;(read_bundle(path, options));</span>
+<span id="L97" class="source-line"><a class="line-no" href="#L97">97</a>}</span>
+<span id="L98" class="source-line"><a class="line-no" href="#L98">98</a>/// Versioned packed .anima bundle. Retains encoded tracks, skeleton, events,</span>
+<span id="L99" class="source-line"><a class="line-no" href="#L99">99</a>/// morphs, and source-error statistics without expanding/recompressing motion.</span>
+<span id="L100" class="source-line"><a class="line-no" href="#L100">100</a>/// Float/double precision must match; array read limits and ZIP CRC checks apply.</span>
+<span id="L101" class="source-line"><a class="line-no" href="#L101">101</a>template &lt;class S&gt; NativeBundle compressed_motion_bundle(const CompressedMotionT&lt;S&gt; &amp;motion);</span>
+<span id="L102" class="source-line"><a class="line-no" href="#L102">102</a>template &lt;class S = double&gt;</span>
+<span id="L103" class="source-line"><a class="line-no" href="#L103">103</a>CompressedMotionT&lt;S&gt; bundle_compressed_motion(const NativeBundle &amp;bundle);</span>
+<span id="L104" class="source-line"><a class="line-no" href="#L104">104</a>template &lt;class S&gt;</span>
+<span id="L105" class="source-line"><a class="line-no" href="#L105">105</a>void save_compressed_motion(const std::filesystem::path &amp;path, const CompressedMotionT&lt;S&gt; &amp;motion) {</span>
+<span id="L106" class="source-line"><a class="line-no" href="#L106">106</a>  write_bundle(path, compressed_motion_bundle(motion));</span>
+<span id="L107" class="source-line"><a class="line-no" href="#L107">107</a>}</span>
+<span id="L108" class="source-line"><a class="line-no" href="#L108">108</a>/// Pack an editable asset, retaining its identity, contacts, cut history, and metadata.</span>
+<span id="L109" class="source-line"><a class="line-no" href="#L109">109</a>template &lt;class S&gt;</span>
+<span id="L110" class="source-line"><a class="line-no" href="#L110">110</a>NativeBundle compressed_asset_bundle(const MotionAssetT&lt;S&gt; &amp;asset,</span>
+<span id="L111" class="source-line"><a class="line-no" href="#L111">111</a>                                     const CompressionOptions &amp;options = {});</span>
+<span id="L112" class="source-line"><a class="line-no" href="#L112">112</a>template &lt;class S&gt;</span>
+<span id="L113" class="source-line"><a class="line-no" href="#L113">113</a>void save_compressed_asset(const std::filesystem::path &amp;path, const MotionAssetT&lt;S&gt; &amp;asset,</span>
+<span id="L114" class="source-line"><a class="line-no" href="#L114">114</a>                           const CompressionOptions &amp;options = {}) {</span>
+<span id="L115" class="source-line"><a class="line-no" href="#L115">115</a>  write_bundle(path, compressed_asset_bundle(asset, options));</span>
+<span id="L116" class="source-line"><a class="line-no" href="#L116">116</a>}</span>
+<span id="L117" class="source-line"><a class="line-no" href="#L117">117</a>/// Decode either native storage representation in its original precision.</span>
+<span id="L118" class="source-line"><a class="line-no" href="#L118">118</a>template &lt;class S&gt;</span>
+<span id="L119" class="source-line"><a class="line-no" href="#L119">119</a>MotionAssetT&lt;S&gt; unpack_motion_asset(const NativeBundle &amp;bundle, std::size_t max_transforms,</span>
+<span id="L120" class="source-line"><a class="line-no" href="#L120">120</a>                                    const std::string &amp;fallback_id = {});</span>
+<span id="L121" class="source-line"><a class="line-no" href="#L121">121</a>template &lt;class S = double&gt;</span>
+<span id="L122" class="source-line"><a class="line-no" href="#L122">122</a>CompressedMotionT&lt;S&gt; load_compressed_motion(const std::filesystem::path &amp;path,</span>
+<span id="L123" class="source-line"><a class="line-no" href="#L123">123</a>                                            const ArrayReadOptions &amp;options = {}) {</span>
+<span id="L124" class="source-line"><a class="line-no" href="#L124">124</a>  return bundle_compressed_motion&lt;S&gt;(read_bundle(path, options));</span>
+<span id="L125" class="source-line"><a class="line-no" href="#L125">125</a>}</span>
+<span id="L126" class="source-line"><a class="line-no" href="#L126">126</a>/// A seekable packed file (.animmap) for playback without heap allocation of its</span>
+<span id="L127" class="source-line"><a class="line-no" href="#L127">127</a>/// animation payload. Opening validates the file and scans its checksum once.</span>
+<span id="L128" class="source-line"><a class="line-no" href="#L128">128</a>/// The mapped clip uses the regular sampler, state machine, and prepared player.</span>
+<span id="L129" class="source-line"><a class="line-no" href="#L129">129</a>/// Publish replacements through the writer so existing players retain their generation.</span>
+<span id="L130" class="source-line"><a class="line-no" href="#L130">130</a>template &lt;class S&gt;</span>
+<span id="L131" class="source-line"><a class="line-no" href="#L131">131</a>void save_mapped_motion(const std::filesystem::path &amp;, const MotionAssetT&lt;S&gt; &amp;,</span>
+<span id="L132" class="source-line"><a class="line-no" href="#L132">132</a>                        const CompressionOptions &amp; = {});</span>
+<span id="L133" class="source-line"><a class="line-no" href="#L133">133</a>template &lt;class S = double&gt;</span>
+<span id="L134" class="source-line"><a class="line-no" href="#L134">134</a>CompressedMotionT&lt;S&gt; map_motion(const std::filesystem::path &amp;,</span>
+<span id="L135" class="source-line"><a class="line-no" href="#L135">135</a>                                std::size_t max_header_bytes = 64 * 1024 * 1024);</span>
+<span id="L136" class="source-line"><a class="line-no" href="#L136">136</a>template &lt;class S = double&gt;</span>
+<span id="L137" class="source-line"><a class="line-no" href="#L137">137</a>MotionAssetT&lt;S&gt; read_mapped_asset(const std::filesystem::path &amp;,</span>
+<span id="L138" class="source-line"><a class="line-no" href="#L138">138</a>                                  std::size_t max_transforms = 10000000,</span>
+<span id="L139" class="source-line"><a class="line-no" href="#L139">139</a>                                  std::size_t max_header_bytes = 64 * 1024 * 1024);</span>
+<span id="L140" class="source-line"><a class="line-no" href="#L140">140</a>/// Write one RGBA image or stream full APNG frames from a callback. Each frame</span>
+<span id="L141" class="source-line"><a class="line-no" href="#L141">141</a>/// lasts delay_numerator / delay_denominator seconds. Replacement is atomic.</span>
+<span id="L142" class="source-line"><a class="line-no" href="#L142">142</a>void save_png(const std::filesystem::path &amp;, const Image &amp;);</span>
+<span id="L143" class="source-line"><a class="line-no" href="#L143">143</a>void save_apng(const std::filesystem::path &amp;, std::size_t frames, std::uint16_t delay_numerator,</span>
+<span id="L144" class="source-line"><a class="line-no" href="#L144">144</a>               std::uint16_t delay_denominator, const std::function&lt;Image(std::size_t)&gt; &amp;frame);</span>
+<span id="L145" class="source-line"><a class="line-no" href="#L145">145</a>} // namespace anima</span></code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

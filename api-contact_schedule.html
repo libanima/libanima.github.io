@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Describe when attachments are active and how their reference frames move. Include &lt;anima/contact_schedule.h&gt;."><title>contact_schedule.h · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a class="active" aria-current="location" href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="false" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources" hidden><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="api.html">API reference</a><span aria-hidden="true">/</span><span aria-current="page">contact_schedule.h</span></nav><h1>contact_schedule.h</h1><p>Describe when attachments are active and how their reference frames move. Include <code>&lt;anima/contact_schedule.h&gt;</code>.</p><a href="source/contact_schedule.h" download>Download header</a><pre class="source"><code><span id="L1" class="source-line"><a class="line-no" href="#L1">1</a>// SPDX-License-Identifier: MPL-2.0</span>
+<span id="L2" class="source-line"><a class="line-no" href="#L2">2</a>// This Source Code Form is subject to the terms of the Mozilla Public</span>
+<span id="L3" class="source-line"><a class="line-no" href="#L3">3</a>// License, v. 2.0. If a copy of the MPL was not distributed with this</span>
+<span id="L4" class="source-line"><a class="line-no" href="#L4">4</a>// file, You can obtain one at https://mozilla.org/MPL/2.0/.</span>
+<span id="L5" class="source-line"><a class="line-no" href="#L5">5</a></span>
+<span id="L6" class="source-line"><a class="line-no" href="#L6">6</a>#pragma once</span>
+<span id="L7" class="source-line"><a class="line-no" href="#L7">7</a>#include &quot;contacts.h&quot;</span>
+<span id="L8" class="source-line"><a class="line-no" href="#L8">8</a>#include &quot;rigid.h&quot;</span>
+<span id="L9" class="source-line"><a class="line-no" href="#L9">9</a>namespace anima {</span>
+<span id="L10" class="source-line"><a class="line-no" href="#L10">10</a>/// Rigid world reference frame: linear translation and shortest-arc SLERP.</span>
+<span id="L11" class="source-line"><a class="line-no" href="#L11">11</a>/// A single key is constant for all times; multiple keys clamp outside their span.</span>
+<span id="L12" class="source-line"><a class="line-no" href="#L12">12</a>template &lt;class S&gt; struct ReferenceFrameT {</span>
+<span id="L13" class="source-line"><a class="line-no" href="#L13">13</a>  std::vector&lt;double&gt; times{0};</span>
+<span id="L14" class="source-line"><a class="line-no" href="#L14">14</a>  std::vector&lt;TransformT&lt;S&gt;&gt; transforms{TransformT&lt;S&gt;{}};</span>
+<span id="L15" class="source-line"><a class="line-no" href="#L15">15</a>};</span>
+<span id="L16" class="source-line"><a class="line-no" href="#L16">16</a>template &lt;class S&gt; void validate(const ReferenceFrameT&lt;S&gt; &amp;frame);</span>
+<span id="L17" class="source-line"><a class="line-no" href="#L17">17</a>template &lt;class S&gt; TransformT&lt;S&gt; sample(const ReferenceFrameT&lt;S&gt; &amp;frame, double time);</span>
+<span id="L18" class="source-line"><a class="line-no" href="#L18">18</a>/// FadeInside preserves the original soft-contact behavior. PreserveContact places</span>
+<span id="L19" class="source-line"><a class="line-no" href="#L19">19</a>/// quintic approach/release ramps outside [begin,end] and holds the requested</span>
+<span id="L20" class="source-line"><a class="line-no" href="#L20">20</a>/// attachment throughout that interval. Ramps are clipped by the motion domain.</span>
+<span id="L21" class="source-line"><a class="line-no" href="#L21">21</a>enum class ContactTransition { FadeInside, PreserveContact };</span>
+<span id="L22" class="source-line"><a class="line-no" href="#L22">22</a>template &lt;class S&gt; struct AttachmentT {</span>
+<span id="L23" class="source-line"><a class="line-no" href="#L23">23</a>  double begin = 0, end = 0, fade_in = 0, fade_out = 0;</span>
+<span id="L24" class="source-line"><a class="line-no" href="#L24">24</a>  IKTargetT&lt;S&gt; local_target; // Position/orientation relative to the reference frame.</span>
+<span id="L25" class="source-line"><a class="line-no" href="#L25">25</a>  ReferenceFrameT&lt;S&gt; reference;</span>
+<span id="L26" class="source-line"><a class="line-no" href="#L26">26</a>  ContactTransition transition = ContactTransition::FadeInside;</span>
+<span id="L27" class="source-line"><a class="line-no" href="#L27">27</a>};</span>
+<span id="L28" class="source-line"><a class="line-no" href="#L28">28</a>/// Activation weight, including the selected transition support.</span>
+<span id="L29" class="source-line"><a class="line-no" href="#L29">29</a>template &lt;class S&gt; double contact_strength(const AttachmentT&lt;S&gt; &amp;attachment, double time);</span>
+<span id="L30" class="source-line"><a class="line-no" href="#L30">30</a>template &lt;class S&gt; struct ContactScheduleT {</span>
+<span id="L31" class="source-line"><a class="line-no" href="#L31">31</a>  std::shared_ptr&lt;const SkeletonT&lt;S&gt;&gt; skeleton;</span>
+<span id="L32" class="source-line"><a class="line-no" href="#L32">32</a>  double start = 0, end = 0;</span>
+<span id="L33" class="source-line"><a class="line-no" href="#L33">33</a>  std::vector&lt;AttachmentT&lt;S&gt;&gt; attachments;</span>
+<span id="L34" class="source-line"><a class="line-no" href="#L34">34</a>  std::vector&lt;JointLimit&gt; limits;</span>
+<span id="L35" class="source-line"><a class="line-no" href="#L35">35</a>};</span>
+<span id="L36" class="source-line"><a class="line-no" href="#L36">36</a>template &lt;class S&gt; void validate(const ContactScheduleT&lt;S&gt; &amp;schedule);</span>
+<span id="L37" class="source-line"><a class="line-no" href="#L37">37</a>template &lt;class S&gt; ContactScheduleT&lt;S&gt; contact_schedule(const ConstraintSetT&lt;S&gt; &amp;constraints);</span>
+<span id="L38" class="source-line"><a class="line-no" href="#L38">38</a>template &lt;class S&gt; ContactScheduleT&lt;S&gt; contact_schedule(const ContactTrackT&lt;S&gt; &amp;contacts);</span>
+<span id="L39" class="source-line"><a class="line-no" href="#L39">39</a>/// Uniform retiming about schedule.start, including fades and moving reference keys.</span>
+<span id="L40" class="source-line"><a class="line-no" href="#L40">40</a>template &lt;class S&gt; ContactScheduleT&lt;S&gt; retime(const ContactScheduleT&lt;S&gt; &amp;schedule, double speed);</span>
+<span id="L41" class="source-line"><a class="line-no" href="#L41">41</a>struct ContactConflict {</span>
+<span id="L42" class="source-line"><a class="line-no" href="#L42">42</a>  std::size_t first = 0, second = 0; // Indices into schedule.attachments.</span>
+<span id="L43" class="source-line"><a class="line-no" href="#L43">43</a>  int joint = -1;</span>
+<span id="L44" class="source-line"><a class="line-no" href="#L44">44</a>  double position_error = 0, orientation_error = 0;</span>
+<span id="L45" class="source-line"><a class="line-no" href="#L45">45</a>};</span>
+<span id="L46" class="source-line"><a class="line-no" href="#L46">46</a>template &lt;class S&gt; struct ContactTargetsT {</span>
+<span id="L47" class="source-line"><a class="line-no" href="#L47">47</a>  std::vector&lt;IKTargetT&lt;S&gt;&gt; requested, effective;</span>
+<span id="L48" class="source-line"><a class="line-no" href="#L48">48</a>  std::vector&lt;std::size_t&gt; indices;</span>
+<span id="L49" class="source-line"><a class="line-no" href="#L49">49</a>  std::vector&lt;double&gt; strengths;</span>
+<span id="L50" class="source-line"><a class="line-no" href="#L50">50</a>  std::vector&lt;ContactConflict&gt; conflicts;</span>
+<span id="L51" class="source-line"><a class="line-no" href="#L51">51</a>};</span>
+<span id="L52" class="source-line"><a class="line-no" href="#L52">52</a>enum class ContactConflictPolicy { Reject, KeepFirst, KeepLast };</span>
+<span id="L53" class="source-line"><a class="line-no" href="#L53">53</a>template &lt;class S&gt; struct ContactTargetSelectionT {</span>
+<span id="L54" class="source-line"><a class="line-no" href="#L54">54</a>  std::vector&lt;IKTargetT&lt;S&gt;&gt; targets;</span>
+<span id="L55" class="source-line"><a class="line-no" href="#L55">55</a>  std::vector&lt;std::size_t&gt; retained_attachments, omitted_attachments;</span>
+<span id="L56" class="source-line"><a class="line-no" href="#L56">56</a>  std::vector&lt;ContactConflict&gt; conflicts;</span>
+<span id="L57" class="source-line"><a class="line-no" href="#L57">57</a>  bool accepted = true;</span>
+<span id="L58" class="source-line"><a class="line-no" href="#L58">58</a>};</span>
+<span id="L59" class="source-line"><a class="line-no" href="#L59">59</a>/// Explicit recovery from reported same-joint conflicts. Reject returns no</span>
+<span id="L60" class="source-line"><a class="line-no" href="#L60">60</a>/// targets when conflicts exist. KeepFirst/KeepLast greedily retain compatible</span>
+<span id="L61" class="source-line"><a class="line-no" href="#L61">61</a>/// requests in attachment order and list every omitted request. Inputs and the</span>
+<span id="L62" class="source-line"><a class="line-no" href="#L62">62</a>/// schedule are unchanged. This does not establish geometric feasibility;</span>
+<span id="L63" class="source-line"><a class="line-no" href="#L63">63</a>/// inspect the subsequent solver residuals for reach/limit/contact conflicts.</span>
+<span id="L64" class="source-line"><a class="line-no" href="#L64">64</a>template &lt;class S&gt;</span>
+<span id="L65" class="source-line"><a class="line-no" href="#L65">65</a>ContactTargetSelectionT&lt;S&gt;</span>
+<span id="L66" class="source-line"><a class="line-no" href="#L66">66</a>resolve_contact_conflicts(const ContactTargetsT&lt;S&gt; &amp;targets,</span>
+<span id="L67" class="source-line"><a class="line-no" href="#L67">67</a>                          ContactConflictPolicy policy = ContactConflictPolicy::Reject);</span>
+<span id="L68" class="source-line"><a class="line-no" href="#L68">68</a>/// Positions use affine forward kinematics; orientations use forward_rotations(),</span>
+<span id="L69" class="source-line"><a class="line-no" href="#L69">69</a>/// the product of local rotation channels, also with signed or singular scales.</span>
+<span id="L70" class="source-line"><a class="line-no" href="#L70">70</a>/// The reference frames remain rigid. Numerical IK retains the supplied scales;</span>
+<span id="L71" class="source-line"><a class="line-no" href="#L71">71</a>/// explicit analytic solver choices retain their own scale requirements.</span>
+<span id="L72" class="source-line"><a class="line-no" href="#L72">72</a>/// Transitions interpolate from the input pose toward</span>
+<span id="L73" class="source-line"><a class="line-no" href="#L73">73</a>/// requested targets; PreserveContact keeps the target exact throughout contact.</span>
+<span id="L74" class="source-line"><a class="line-no" href="#L74">74</a>/// Changing only IK weights would not soften an isolated target. Zero-strength targets omitted.</span>
+<span id="L75" class="source-line"><a class="line-no" href="#L75">75</a>/// Conflicts identify disagreeing effective targets on the same joint, not all</span>
+<span id="L76" class="source-line"><a class="line-no" href="#L76">76</a>/// possible geometric incompatibilities. Residuals identify unresolved requests.</span>
+<span id="L77" class="source-line"><a class="line-no" href="#L77">77</a>template &lt;class S&gt;</span>
+<span id="L78" class="source-line"><a class="line-no" href="#L78">78</a>ContactTargetsT&lt;S&gt; contact_targets(const PoseT&lt;S&gt; &amp;pose, const ContactScheduleT&lt;S&gt; &amp;schedule,</span>
+<span id="L79" class="source-line"><a class="line-no" href="#L79">79</a>                                   double time, double position_tolerance = 1e-4,</span>
+<span id="L80" class="source-line"><a class="line-no" href="#L80">80</a>                                   double orientation_tolerance = 1e-4);</span>
+<span id="L81" class="source-line"><a class="line-no" href="#L81">81</a>template &lt;class S&gt; struct ContactDiagnosticT {</span>
+<span id="L82" class="source-line"><a class="line-no" href="#L82">82</a>  std::size_t frame = 0, attachment = 0;</span>
+<span id="L83" class="source-line"><a class="line-no" href="#L83">83</a>  double strength = 0;</span>
+<span id="L84" class="source-line"><a class="line-no" href="#L84">84</a>  S position_error = 0, orientation_error = 0;</span>
+<span id="L85" class="source-line"><a class="line-no" href="#L85">85</a>  S sliding_speed = 0, angular_speed = 0; // In the moving reference frame, per second.</span>
+<span id="L86" class="source-line"><a class="line-no" href="#L86">86</a>  bool velocity_valid = false;            // First active sample has no backward difference.</span>
+<span id="L87" class="source-line"><a class="line-no" href="#L87">87</a>  bool in_contact = false;                // Time is in the declared [begin,end] interval.</span>
+<span id="L88" class="source-line"><a class="line-no" href="#L88">88</a>};</span>
+<span id="L89" class="source-line"><a class="line-no" href="#L89">89</a>/// Evaluate the overlapping time domain; frame indexes remain relative to motion.</span>
+<span id="L90" class="source-line"><a class="line-no" href="#L90">90</a>/// This also supports short transition windows within a longer contact schedule.</span>
+<span id="L91" class="source-line"><a class="line-no" href="#L91">91</a>template &lt;class S&gt;</span>
+<span id="L92" class="source-line"><a class="line-no" href="#L92">92</a>std::vector&lt;ContactDiagnosticT&lt;S&gt;&gt; contact_diagnostics(const SampledMotionT&lt;S&gt; &amp;motion,</span>
+<span id="L93" class="source-line"><a class="line-no" href="#L93">93</a>                                                       const ContactScheduleT&lt;S&gt; &amp;schedule);</span>
+<span id="L94" class="source-line"><a class="line-no" href="#L94">94</a>template &lt;class S&gt; struct ScheduledFrameReportT {</span>
+<span id="L95" class="source-line"><a class="line-no" href="#L95">95</a>  std::size_t frame = 0;</span>
+<span id="L96" class="source-line"><a class="line-no" href="#L96">96</a>  ContactTargetsT&lt;S&gt; targets;</span>
+<span id="L97" class="source-line"><a class="line-no" href="#L97">97</a>  SolverStatus status = SolverStatus::Converged;</span>
+<span id="L98" class="source-line"><a class="line-no" href="#L98">98</a>  std::vector&lt;S&gt; position_residuals, orientation_residuals, limit_residuals; // Effective targets.</span>
+<span id="L99" class="source-line"><a class="line-no" href="#L99">99</a>};</span>
+<span id="L100" class="source-line"><a class="line-no" href="#L100">100</a>template &lt;class S&gt; struct ScheduledCorrectionT {</span>
+<span id="L101" class="source-line"><a class="line-no" href="#L101">101</a>  SampledMotionT&lt;S&gt; motion;</span>
+<span id="L102" class="source-line"><a class="line-no" href="#L102">102</a>  std::vector&lt;ScheduledFrameReportT&lt;S&gt;&gt; reports;</span>
+<span id="L103" class="source-line"><a class="line-no" href="#L103">103</a>  std::vector&lt;ContactDiagnosticT&lt;S&gt;&gt; diagnostics; // Requested targets, including fades.</span>
+<span id="L104" class="source-line"><a class="line-no" href="#L104">104</a>};</span>
+<span id="L105" class="source-line"><a class="line-no" href="#L105">105</a>template &lt;class S&gt;</span>
+<span id="L106" class="source-line"><a class="line-no" href="#L106">106</a>ScheduledCorrectionT&lt;S&gt; correct_contacts(const SampledMotionT&lt;S&gt; &amp;motion,</span>
+<span id="L107" class="source-line"><a class="line-no" href="#L107">107</a>                                         const ContactScheduleT&lt;S&gt; &amp;schedule,</span>
+<span id="L108" class="source-line"><a class="line-no" href="#L108">108</a>                                         const IKOptions &amp;options = {});</span>
+<span id="L109" class="source-line"><a class="line-no" href="#L109">109</a>using ReferenceFrame = ReferenceFrameT&lt;double&gt;;</span>
+<span id="L110" class="source-line"><a class="line-no" href="#L110">110</a>using Attachment = AttachmentT&lt;double&gt;;</span>
+<span id="L111" class="source-line"><a class="line-no" href="#L111">111</a>using ContactSchedule = ContactScheduleT&lt;double&gt;;</span>
+<span id="L112" class="source-line"><a class="line-no" href="#L112">112</a>} // namespace anima</span></code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

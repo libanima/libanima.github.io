@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Read a retargeting setup from JSON and resolve its joint names against the source and target rigs."><title>retarget_setup_file.h · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="true" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources"><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a class="active" aria-current="location" href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="resources.html">Resources</a><span aria-hidden="true">/</span><a href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><span aria-hidden="true">/</span><a href="source-examples.html">Example source catalog</a><span aria-hidden="true">/</span><span aria-current="page">retarget_setup_file.h</span></nav><h1>retarget_setup_file.h</h1><p>Read a retargeting setup from JSON and resolve its joint names against the source and target rigs.</p><p>See the <a href="build.html">build guide</a> for build options and dependencies.</p><a href="source/retarget_setup_file.h" download>Download source</a><pre><code>// SPDX-License-Identifier: MPL-2.0
+#pragma once
+#include &lt;anima/chain_retarget.h&gt;
+#include &lt;anima/io.h&gt;
+#include &lt;anima/kinematics.h&gt;
+#include &lt;cmath&gt;
+#include &lt;initializer_list&gt;
+#include &lt;set&gt;
+#include &lt;string&gt;
+
+// Example configuration, separate from the core&#x27;s serialized RetargetProfile.
+// Asset paths, import units, and coordinate conversion belong to the caller.
+namespace examples {
+struct RetargetSetupFile {
+  anima::RetargetProfile profile;
+  anima::MappingSuggestions suggestions;
+  anima::ReferenceCalibration calibration;
+};
+namespace retarget_setup_detail {
+inline void keys(const anima::Json &amp;object, std::initializer_list&lt;const char *&gt; allowed,
+                 const std::string &amp;context) {
+  if (!object.is_object())
+    throw std::invalid_argument(context + &quot; must be an object&quot;);
+  std::set&lt;std::string&gt; names(allowed.begin(), allowed.end());
+  for (auto it = object.begin(); it != object.end(); ++it)
+    if (!names.count(it.key()))
+      throw std::invalid_argument(context + &quot;: unknown field &quot; + it.key());
+}
+inline std::string text(const anima::Json &amp;object, const char *key) {
+  if (!object.contains(key) || !object.at(key).is_string() ||
+      object.at(key).get&lt;std::string&gt;().empty())
+    throw std::invalid_argument(std::string(&quot;Expected a nonempty string: &quot;) + key);
+  return object.at(key).get&lt;std::string&gt;();
+}
+inline void array(const anima::Json &amp;value, const char *name) {
+  if (!value.is_array())
+    throw std::invalid_argument(std::string(name) + &quot; must be an array&quot;);
+}
+inline int joint(const anima::Skeleton &amp;skeleton, const std::string &amp;name) {
+  int found = -1;
+  for (std::size_t j = 0; j &lt; skeleton.size(); ++j)
+    if (skeleton.joints()[j].name == name) {
+      if (found &gt;= 0)
+        throw std::invalid_argument(&quot;Ambiguous joint name: &quot; + name);
+      found = int(j);
+    }
+  if (found &lt; 0)
+    throw std::invalid_argument(&quot;Joint name not found: &quot; + name);
+  return found;
+}
+inline std::vector&lt;anima::NamedJointRole&gt; roles(const anima::Json &amp;document, const char *key,
+                                              const anima::Skeleton &amp;skeleton) {
+  std::vector&lt;anima::NamedJointRole&gt; out;
+  if (!document.contains(key))
+    return out;
+  array(document.at(key), key);
+  std::set&lt;std::string&gt; seen;
+  for (const auto &amp;entry : document.at(key)) {
+    keys(entry, {&quot;joint&quot;, &quot;role&quot;}, key);
+    const auto name = text(entry, &quot;joint&quot;);
+    if (!entry.contains(&quot;role&quot;) || !entry.at(&quot;role&quot;).is_string())
+      throw std::invalid_argument(std::string(key) + &quot;: role must be a string&quot;);
+    const auto role = entry.at(&quot;role&quot;).get&lt;std::string&gt;();
+    (void)joint(skeleton, name);
+    if (!seen.insert(name).second)
+      throw std::invalid_argument(std::string(key) + &quot;: repeated joint &quot; + name);
+    out.push_back({name, role});
+  }
+  return out;
+}
+inline anima::RotationChain chain(const anima::Json &amp;entry,
+                                  const anima::Pose &amp;source_reference,
+                                  const anima::Pose &amp;target_reference,
+                                  anima::ChainRotationMode mode) {
+  return anima::make_rotation_chain(
+      source_reference, joint(*source_reference.skeleton, text(entry, &quot;source_root&quot;)),
+      joint(*source_reference.skeleton, text(entry, &quot;source_tip&quot;)), target_reference,
+      joint(*target_reference.skeleton, text(entry, &quot;target_root&quot;)),
+      joint(*target_reference.skeleton, text(entry, &quot;target_tip&quot;)), mode);
+}
+inline void anchor(anima::Pose &amp;reference, int motion_root,
+                   const anima::Vec3&lt;double&gt; &amp;world_position) {
+  const auto positions = anima::joint_positions(reference);
+  int ancestor = motion_root;
+  while (reference.skeleton-&gt;joints()[ancestor].parent &gt;= 0)
+    ancestor = reference.skeleton-&gt;joints()[ancestor].parent;
+  // A top-level local translation is a world translation. This also handles a
+  // selected pelvis below scaled helper nodes without changing bone offsets.
+  reference.local[ancestor].translation += world_position - positions[motion_root];
+}
+} // namespace retarget_setup_detail
+
+inline RetargetSetupFile decode_retarget_setup(
+    const anima::Json &amp;document, const anima::SampledMotion &amp;source,
+    std::shared_ptr&lt;const anima::Skeleton&gt; target) {
+  using namespace anima;
+  namespace detail = retarget_setup_detail;
+  validate(source);
+  if (!target || source.frames() == 0)
+    throw std::invalid_argument(&quot;Retarget setup needs source samples and a target skeleton&quot;);
+  detail::keys(document,
+               {&quot;format&quot;, &quot;version&quot;, &quot;source_roles&quot;, &quot;target_roles&quot;, &quot;pairs&quot;, &quot;source_root&quot;,
+                &quot;target_root&quot;, &quot;root_scale&quot;, &quot;root_scale_chains&quot;, &quot;world_alignment&quot;,
+                &quot;source_reference_root&quot;, &quot;calibration_joints&quot;, &quot;rotation_chains&quot;, &quot;scale_mode&quot;},
+               &quot;Retarget setup&quot;);
+  if (detail::text(document, &quot;format&quot;) != &quot;libanima.retarget-setup&quot; ||
+      !document.contains(&quot;version&quot;) || !document.at(&quot;version&quot;).is_number_integer() ||
+      document.at(&quot;version&quot;) != 1)
+    throw std::invalid_argument(&quot;Unsupported retarget setup format/version&quot;);
+  MappingSuggestionOptions hints;
+  hints.source_roles = detail::roles(document, &quot;source_roles&quot;, *source.skeleton);
+  hints.target_roles = detail::roles(document, &quot;target_roles&quot;, *target);
+  if (document.contains(&quot;pairs&quot;)) {
+    detail::array(document.at(&quot;pairs&quot;), &quot;pairs&quot;);
+    std::set&lt;int&gt; used_source, used_target;
+    for (const auto &amp;pair : document.at(&quot;pairs&quot;)) {
+      detail::keys(pair, {&quot;source&quot;, &quot;target&quot;}, &quot;Mapping pair&quot;);
+      if (!pair.contains(&quot;source&quot;))
+        throw std::invalid_argument(&quot;Mapping pair needs source, or null for an exclusion&quot;);
+      const int s = pair.at(&quot;source&quot;).is_null()
+                        ? -1
+                        : detail::joint(*source.skeleton, detail::text(pair, &quot;source&quot;));
+      const int t = detail::joint(*target, detail::text(pair, &quot;target&quot;));
+      if ((s &gt;= 0 &amp;&amp; !used_source.insert(s).second) || !used_target.insert(t).second)
+        throw std::invalid_argument(&quot;Repeated source or target in mapping pairs&quot;);
+      hints.overrides.push_back({t, s});
+    }
+  }
+  RetargetSetupFile out;
+  out.suggestions = suggest_mapping(*source.skeleton, *target, hints);
+  RetargetOptions options;
+  options.source_root = detail::joint(*source.skeleton, detail::text(document, &quot;source_root&quot;));
+  options.target_root = detail::joint(*target, detail::text(document, &quot;target_root&quot;));
+  if (document.contains(&quot;scale_mode&quot;)) {
+    const auto value = detail::text(document, &quot;scale_mode&quot;);
+    if (value == &quot;relative_local&quot;)
+      options.scale_mode = RetargetScaleMode::RelativeLocal;
+    else if (value == &quot;target_rest&quot;)
+      options.scale_mode = RetargetScaleMode::TargetRest;
+    else
+      throw std::invalid_argument(&quot;scale_mode must be relative_local or target_rest&quot;);
+  }
+  if (document.contains(&quot;world_alignment&quot;)) {
+    const auto &amp;value = document.at(&quot;world_alignment&quot;);
+    detail::array(value, &quot;world_alignment&quot;);
+    if (value.size() != 4)
+      throw std::invalid_argument(&quot;world_alignment needs [w,x,y,z]&quot;);
+    for (const auto &amp;component : value)
+      if (!component.is_number() || !std::isfinite(component.get&lt;double&gt;()))
+        throw std::invalid_argument(&quot;world_alignment needs four finite numbers&quot;);
+    options.world_alignment = Eigen::Quaterniond(value[0].get&lt;double&gt;(), value[1].get&lt;double&gt;(),
+                                                  value[2].get&lt;double&gt;(), value[3].get&lt;double&gt;());
+    if (std::abs(options.world_alignment.squaredNorm() - 1.) &gt; 1e-6)
+      throw std::invalid_argument(&quot;world_alignment must be a unit quaternion&quot;);
+  }
+  if (document.contains(&quot;root_scale&quot;) &amp;&amp; document.contains(&quot;root_scale_chains&quot;))
+    throw std::invalid_argument(&quot;Choose root_scale or root_scale_chains, not both&quot;);
+  if (document.contains(&quot;root_scale&quot;)) {
+    const auto &amp;value = document.at(&quot;root_scale&quot;);
+    if (!value.is_number() || !std::isfinite(value.get&lt;double&gt;()) || value.get&lt;double&gt;() &lt;= 0)
+      throw std::invalid_argument(&quot;root_scale must be finite and positive&quot;);
+    options.root_scale = value.get&lt;double&gt;();
+  }
+  if (document.contains(&quot;root_scale_chains&quot;)) {
+    const auto &amp;entries = document.at(&quot;root_scale_chains&quot;);
+    detail::array(entries, &quot;root_scale_chains&quot;);
+    if (entries.empty())
+      throw std::invalid_argument(&quot;root_scale_chains must not be empty&quot;);
+    const auto sr = rest_pose(source.skeleton), tr = rest_pose(target);
+    std::vector&lt;RetargetChain&gt; chains;
+    std::set&lt;std::pair&lt;std::vector&lt;int&gt;, std::vector&lt;int&gt;&gt;&gt; seen;
+    for (const auto &amp;entry : entries) {
+      detail::keys(entry, {&quot;source_root&quot;, &quot;source_tip&quot;, &quot;target_root&quot;, &quot;target_tip&quot;},
+                   &quot;Root scale chain&quot;);
+      const auto path = detail::chain(entry, sr, tr, ChainRotationMode::Full);
+      if (!seen.insert({path.source, path.target}).second)
+        throw std::invalid_argument(&quot;Repeated root scale chain&quot;);
+      RetargetChain scale;
+      scale.name = &quot;scale_&quot; + std::to_string(chains.size());
+      scale.source = path.source;
+      scale.target = path.target;
+      chains.push_back(std::move(scale));
+    }
+    options.root_scale = chain_scale(*source.skeleton, *target, chains);
+  }
+  const auto anchor_mode = document.contains(&quot;source_reference_root&quot;)
+                               ? detail::text(document, &quot;source_reference_root&quot;)
+                               : &quot;rest&quot;;
+  if (anchor_mode != &quot;rest&quot; &amp;&amp; anchor_mode != &quot;first_frame&quot;)
+    throw std::invalid_argument(&quot;source_reference_root must be rest or first_frame&quot;);
+  out.profile = make_retarget_profile(source.skeleton, target, out.suggestions.map, options);
+  const auto initial_root = joint_positions(sample(source, source.start))[options.source_root];
+  if (anchor_mode == &quot;first_frame&quot;)
+    detail::anchor(out.profile.source_reference, options.source_root, initial_root);
+  ReferenceCalibrationOptions calibration;
+  calibration.world_alignment = options.world_alignment;
+  if (document.contains(&quot;calibration_joints&quot;)) {
+    detail::array(document.at(&quot;calibration_joints&quot;), &quot;calibration_joints&quot;);
+    std::set&lt;int&gt; seen;
+    for (const auto &amp;entry : document.at(&quot;calibration_joints&quot;)) {
+      if (!entry.is_string() || entry.get&lt;std::string&gt;().empty())
+        throw std::invalid_argument(&quot;calibration_joints needs nonempty joint names&quot;);
+      const int j = detail::joint(*target, entry.get&lt;std::string&gt;());
+      if (!seen.insert(j).second || out.profile.map.target_to_source[j] &lt; 0)
+        throw std::invalid_argument(&quot;Calibration joint is repeated or unmapped&quot;);
+      calibration.target_joints.push_back(j);
+    }
+  }
+  out.calibration = calibrate_reference(out.profile.source_reference, out.profile.target_reference,
+                                        out.profile.map, calibration);
+  out.profile.source_reference = out.calibration.source;
+  if (anchor_mode == &quot;first_frame&quot;) {
+    detail::anchor(out.profile.source_reference, options.source_root, initial_root);
+    out.calibration.source = out.profile.source_reference;
+  }
+  if (document.contains(&quot;rotation_chains&quot;)) {
+    detail::array(document.at(&quot;rotation_chains&quot;), &quot;rotation_chains&quot;);
+    for (const auto &amp;entry : document.at(&quot;rotation_chains&quot;)) {
+      detail::keys(entry, {&quot;source_root&quot;, &quot;source_tip&quot;, &quot;target_root&quot;, &quot;target_tip&quot;, &quot;mode&quot;},
+                   &quot;Rotation chain&quot;);
+      const auto mode = detail::text(entry, &quot;mode&quot;);
+      if (mode != &quot;full&quot; &amp;&amp; mode != &quot;twist&quot;)
+        throw std::invalid_argument(&quot;Rotation chain mode must be full or twist&quot;);
+      out.profile.options.rotation_chains.push_back(detail::chain(
+          entry, out.profile.source_reference, out.profile.target_reference,
+          mode == &quot;full&quot; ? ChainRotationMode::Full : ChainRotationMode::Twist));
+    }
+  }
+  validate(out.profile);
+  return out;
+}
+inline RetargetSetupFile load_retarget_setup(const std::filesystem::path &amp;path,
+                                            const anima::SampledMotion &amp;source,
+                                            std::shared_ptr&lt;const anima::Skeleton&gt; target) {
+  return decode_retarget_setup(anima::read_json(path), source, std::move(target));
+}
+} // namespace examples
+</code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

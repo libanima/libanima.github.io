@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Transfer rotations between chains with different joint counts, including extra spine or twist joints."><title>32_chain_retarget.cpp · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="true" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources"><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a class="active" aria-current="location" href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="resources.html">Resources</a><span aria-hidden="true">/</span><a href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><span aria-hidden="true">/</span><a href="source-examples.html">Example source catalog</a><span aria-hidden="true">/</span><span aria-current="page">32_chain_retarget.cpp</span></nav><h1>32_chain_retarget.cpp</h1><p>Transfer rotations between chains with different joint counts, including extra spine or twist joints.</p><p>For build instructions and usage, see <a href="tutorial-chain-retargeting.html">Transfer rotations across unequal chains</a>.</p><a href="source/32_chain_retarget.cpp" download>Download source</a><pre><code>// SPDX-License-Identifier: MPL-2.0
+#include &quot;procedural.h&quot;
+#ifdef ANIMA_CLASSICAL_VIEWER
+#include &lt;anima/viewer.h&gt;
+#endif
+#include &lt;iostream&gt;
+using namespace anima;
+std::shared_ptr&lt;const Skeleton&gt; chain_rig(int count) {
+  std::vector&lt;Joint&gt; joints(count);
+  for (int j = 0; j &lt; count; ++j) {
+    joints[j].name = j == 0 ? &quot;Forearm&quot; : j == count - 1 ? &quot;Wrist&quot; : &quot;Twist&quot; + std::to_string(j);
+    joints[j].parent = j - 1;
+    joints[j].rest.translation =
+        j ? Eigen::Vector3d(1. / (count - 1), 0, 0) : Eigen::Vector3d(-.5, 1, 0);
+  }
+  return std::make_shared&lt;const Skeleton&gt;(joints);
+}
+Character orientation_markers(std::shared_ptr&lt;const Skeleton&gt; rig) {
+  Character c;
+  c.skeleton = rig;
+  c.name = &quot;Chain orientation markers&quot;;
+  auto globals = forward_kinematics(rest_pose(rig));
+  for (std::size_t j = 0; j &lt; rig-&gt;size(); ++j) {
+    auto mesh = examples::box({.035, .26, .025}, {.3, .46, .64, 1}).meshes[0];
+    for (Eigen::Index r = 0; r &lt; mesh.positions.rows(); ++r) {
+      Eigen::Vector3d p = mesh.positions.row(r).transpose();
+      p.y() -= .13;
+      p += globals[j].block&lt;3, 1&gt;(0, 3);
+      mesh.positions.row(r) = p.transpose();
+    }
+    mesh.joint_nodes = {int(j)};
+    mesh.inverse_bind = {globals[j].inverse()};
+    mesh.weights = Eigen::MatrixXd::Ones(mesh.positions.rows(), 1);
+    c.meshes.push_back(mesh);
+  }
+  validate(c);
+  return c;
+}
+int main(int argc, char **argv) {
+  try {
+    auto source = chain_rig(2), target = chain_rig(5);
+    SampledMotion motion;
+    motion.skeleton = source;
+    motion.interval = 1. / 30;
+    for (int f = 0; f &lt;= 60; ++f) {
+      auto pose = rest_pose(source);
+      pose.local[1].rotation =
+          Eigen::AngleAxisd(1.8 * f * motion.interval, Eigen::Vector3d::UnitX());
+      motion.local.insert(motion.local.end(), pose.local.begin(), pose.local.end());
+    }
+    auto map = map_by_name(*source, *target);
+    auto profile = make_retarget_profile(source, target, map);
+    auto baseline = retarget(motion, profile).motion;
+    profile.options.rotation_chains.push_back(make_rotation_chain(
+        profile.source_reference, 0, 1, profile.target_reference, 0, 4, ChainRotationMode::Twist));
+    auto distributed = retarget(motion, profile).motion;
+    double position_error = 0, rotation_error = 0;
+    for (std::size_t f = 0; f &lt; motion.frames(); ++f) {
+      auto a = sample(baseline, f * motion.interval), b = sample(distributed, f * motion.interval);
+      auto ga = forward_kinematics(a), gb = forward_kinematics(b);
+      position_error = std::max(position_error,
+                                (ga.back().block&lt;3, 1&gt;(0, 3) - gb.back().block&lt;3, 1&gt;(0, 3)).norm());
+      rotation_error = std::max(
+          rotation_error,
+          Eigen::Quaterniond(Eigen::Matrix3d(ga.back().block&lt;3, 3&gt;(0, 0)))
+              .angularDistance(Eigen::Quaterniond(Eigen::Matrix3d(gb.back().block&lt;3, 3&gt;(0, 0)))));
+    }
+    if (position_error &gt; 1e-9 || rotation_error &gt; 1e-9)
+      throw std::runtime_error(&quot;Terminal transform changed&quot;);
+    std::cout &lt;&lt; &quot;Source joints: 2; target joints: 5\nMaximum terminal position change: &quot;
+              &lt;&lt; position_error &lt;&lt; &quot; m\nMaximum terminal orientation change: &quot; &lt;&lt; rotation_error
+              &lt;&lt; &quot; rad\n&quot;;
+    if (argc &gt; 1) {
+#ifdef ANIMA_CLASSICAL_VIEWER
+      Viewer viewer;
+      auto character = orientation_markers(target);
+      auto neutral = character;
+      for (auto &amp;mesh : neutral.meshes)
+        mesh.material.base_color = {.48, .55, .62, 1};
+      viewer.add_character(neutral, baseline, &quot;Endpoint transfer&quot;);
+      viewer.add_character(character, distributed, &quot;Distributed twist&quot;);
+      viewer.set_mesh_visible(true);
+      viewer.set_color(0, {.48f, .55f, .62f});
+      viewer.set_color(1, {.30f, .46f, .64f});
+      viewer.set_head_joint(0, -1);
+      viewer.set_head_joint(1, -1);
+      viewer.set_camera({{0, 1, 0}, .2f, .35f, 1.3f});
+      viewer.set_time(1);
+      viewer.set_playing(false);
+      auto environment = viewer_style(ViewerStyle::Studio);
+      environment.grid = false;
+      viewer.set_environment(environment);
+      ViewerOptions options;
+      options.title = &quot;libanima | Chain rotation transfer&quot;;
+      options.width = 1500;
+      options.height = 500;
+      if (argc == 3 &amp;&amp; std::string(argv[1]) == &quot;--capture&quot;) {
+        options.visible = false;
+        options.frame_limit = 3;
+        options.show_controls = false;
+        options.capture = argv[2];
+        options.throw_on_render_error = true;
+      } else if (argc == 3 &amp;&amp; std::string(argv[1]) == &quot;--sequence&quot;) {
+        // Fixed-rate capture below.
+      } else if (argc == 2 &amp;&amp; std::string(argv[1]) == &quot;--view&quot;)
+        viewer.set_playing(true);
+      else
+        throw std::invalid_argument(&quot;Use --view, --capture file.png, or --sequence directory&quot;);
+      if (argc == 3 &amp;&amp; std::string(argv[1]) == &quot;--sequence&quot;) {
+        ViewerCapture sequence;
+        sequence.width = 1500;
+        sequence.height = 500;
+        sequence.fps = 30;
+        sequence.begin = 0;
+        sequence.end = 2;
+        viewer.capture_sequence(argv[2], sequence);
+      } else
+        viewer.launch(options);
+#else
+      throw std::invalid_argument(&quot;Enable the viewer for --view or --capture&quot;);
+#endif
+    }
+  } catch (const std::exception &amp;e) {
+    std::cerr &lt;&lt; e.what() &lt;&lt; &#x27;\n&#x27;;
+    return 1;
+  }
+}
+</code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

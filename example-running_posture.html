@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Adjust torso lean, arm swing, and elbow flexion while preserving the supplied leg motion."><title>running_posture.h · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="true" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources"><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a class="active" aria-current="location" href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="resources.html">Resources</a><span aria-hidden="true">/</span><a href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><span aria-hidden="true">/</span><a href="source-examples.html">Example source catalog</a><span aria-hidden="true">/</span><span aria-current="page">running_posture.h</span></nav><h1>running_posture.h</h1><p>Adjust torso lean, arm swing, and elbow flexion while preserving the supplied leg motion.</p><p>See the <a href="build.html">build guide</a> for build options and dependencies.</p><a href="source/running_posture.h" download>Download source</a><pre><code>// SPDX-License-Identifier: MPL-2.0
+#pragma once
+#include &lt;anima/kinematics.h&gt;
+#include &lt;anima/clip.h&gt;
+#include &lt;array&gt;
+#include &lt;algorithm&gt;
+
+namespace examples {
+struct RunningPostureRig {
+  int root = -1, torso = -1;
+  std::array&lt;std::array&lt;int, 3&gt;, 2&gt; arms{{{-1, -1, -1}, {-1, -1, -1}}}; // Shoulder, elbow, wrist.
+  std::vector&lt;int&gt; protected_joints;     // Leg roots must remain outside the torso subtree.
+};
+struct RunningPostureOptions {
+  Eigen::Vector3d forward = Eigen::Vector3d::UnitZ(), up = Eigen::Vector3d::UnitY();
+  double torso_lean = .17453292519943295; // 10 degrees about the torso pivot.
+  double arm_swing_scale = .65;
+  double elbow_flexion = 1.4835298641951802; // 85 degrees, with source variation below.
+  double elbow_variation = .3;
+  double minimum_arm_clearance_angle = .14;
+};
+
+// Explicit artistic editing after retargeting. These settings are a running
+// posture preset, not inferred anatomy or a claim of physical balance. Angles
+// and swing scale are editable. Directions follow the motion root&#x27;s yaw;
+// joint-local axes come from the rig geometry rather than joint naming/signs.
+inline anima::SampledMotion edit_running_posture(
+    const anima::SampledMotion &amp;motion, const RunningPostureRig &amp;rig,
+    const RunningPostureOptions &amp;options = {}) {
+  using namespace anima;
+  validate(motion);
+  const auto &amp;joints = motion.skeleton-&gt;joints();
+  auto valid = [&amp;](int j) { return j &gt;= 0 &amp;&amp; j &lt; int(joints.size()); };
+  auto below = [&amp;](int j, int ancestor) {
+    while (j &gt;= 0 &amp;&amp; j != ancestor) j = joints[j].parent;
+    return j == ancestor;
+  };
+  if (motion.frames() == 0 || !valid(rig.root) || !valid(rig.torso) ||
+      rig.root == rig.torso || !below(rig.torso, rig.root) ||
+      !options.up.allFinite() || !options.forward.allFinite() ||
+      options.up.norm() &lt; 1e-8 || options.forward.norm() &lt; 1e-8 ||
+      !std::isfinite(options.torso_lean) || std::abs(options.torso_lean) &gt; .5 ||
+      !std::isfinite(options.arm_swing_scale) || options.arm_swing_scale &lt; 0 ||
+      options.arm_swing_scale &gt; 1 || !std::isfinite(options.elbow_flexion) ||
+      options.elbow_flexion &lt; .5 || options.elbow_flexion &gt; 2 ||
+      !std::isfinite(options.elbow_variation) || options.elbow_variation &lt; 0 ||
+      options.elbow_variation &gt; 1 || !std::isfinite(options.minimum_arm_clearance_angle) ||
+      options.minimum_arm_clearance_angle &lt; 0 || options.minimum_arm_clearance_angle &gt; .5)
+    throw std::invalid_argument(&quot;Running posture needs a valid torso, heading, and bounded angles&quot;);
+  for (const auto &amp;arm : rig.arms)
+    if (!valid(arm[0]) || !valid(arm[1]) || !valid(arm[2]) ||
+        joints[arm[1]].parent != arm[0] || joints[arm[2]].parent != arm[1] ||
+        !below(arm[0], rig.torso))
+      throw std::invalid_argument(&quot;Running posture needs two consecutive arm chains below the torso&quot;);
+  if (rig.arms[0][0] == rig.arms[1][0])
+    throw std::invalid_argument(&quot;Running posture needs distinct arms&quot;);
+  for (int joint : rig.protected_joints)
+    if (!valid(joint) || below(joint, rig.torso))
+      throw std::invalid_argument(&quot;Running posture torso must not move a protected leg branch&quot;);
+  for (const auto &amp;local : motion.local)
+    if (!local.scale.isApprox(Eigen::Vector3d::Ones(), 1e-6))
+      throw std::invalid_argument(&quot;Running posture needs unit pose scales&quot;);
+  const Eigen::Vector3d up = options.up.normalized();
+  Eigen::Vector3d forward = options.forward - up.dot(options.forward)*up;
+  if (forward.norm() &lt; 1e-8)
+    throw std::invalid_argument(&quot;Running posture heading must differ from the up axis&quot;);
+  forward.normalize();
+  const auto first = sample(motion, motion.start);
+  const Eigen::Vector3d local_forward = forward_rotations(first)[rig.root].conjugate()*forward;
+  auto result = motion;
+  for (std::size_t f = 0; f &lt; motion.frames(); ++f) {
+    auto pose = sample(motion, motion.start + f*motion.interval);
+    const auto original = joint_positions(pose);
+    forward = forward_rotations(pose)[rig.root]*local_forward;
+    forward -= up.dot(forward)*up;
+    if (forward.norm() &lt; 1e-8)
+      throw std::invalid_argument(&quot;Running posture root has no horizontal heading&quot;);
+    forward.normalize();
+    const Eigen::Vector3d right = up.cross(forward).normalized();
+    auto rotate_world = [&amp;](int joint, const Eigen::Quaterniond &amp;delta) {
+      const auto rotations = forward_rotations(pose);
+      const int parent = joints[joint].parent;
+      const Eigen::Quaterniond parent_rotation = parent &lt; 0
+          ? Eigen::Quaterniond::Identity() : rotations[parent];
+      pose.local[joint].rotation = (parent_rotation.conjugate()*delta*rotations[joint]).normalized();
+    };
+    rotate_world(rig.torso, Eigen::Quaterniond(Eigen::AngleAxisd(options.torso_lean, right)));
+    for (const auto &amp;arm : rig.arms) {
+      const Eigen::Vector3d old_upper = original[arm[1]] - original[arm[0]];
+      const Eigen::Vector3d old_lower = original[arm[2]] - original[arm[1]];
+      if (old_upper.norm() &lt; 1e-8 || old_lower.norm() &lt; 1e-8)
+        throw std::invalid_argument(&quot;Running posture needs nonzero arm segments&quot;);
+      const double side = (original[arm[0]]-original[rig.root]).dot(right) &gt;= 0 ? 1 : -1;
+      const double swing = options.arm_swing_scale*std::atan2(old_upper.dot(forward), -old_upper.dot(up));
+      const double spread = std::max(options.minimum_arm_clearance_angle,
+          std::asin(std::clamp(side*old_upper.normalized().dot(right), 0., .3)));
+      const Eigen::Vector3d upper = std::cos(spread)*(-std::cos(swing)*up + std::sin(swing)*forward)
+                                   + side*std::sin(spread)*right;
+      auto positions = joint_positions(pose);
+      rotate_world(arm[0], Eigen::Quaterniond::FromTwoVectors(positions[arm[1]]-positions[arm[0]], upper));
+      const double original_flexion = std::acos(std::clamp(old_upper.normalized().dot(old_lower.normalized()), -1., 1.));
+      const double flexion = std::clamp(options.elbow_flexion + options.elbow_variation*(original_flexion-.4363323129985824), .5, 2.);
+      Eigen::Vector3d bend_axis = upper.cross(forward);
+      if (bend_axis.norm() &lt; 1e-8)
+        throw std::invalid_argument(&quot;Running posture arm is parallel to its forward bend direction&quot;);
+      bend_axis.normalize();
+      const Eigen::Vector3d lower = Eigen::AngleAxisd(flexion, bend_axis)*upper;
+      positions = joint_positions(pose);
+      rotate_world(arm[1], Eigen::Quaterniond::FromTwoVectors(positions[arm[2]]-positions[arm[1]], lower));
+    }
+    std::copy(pose.local.begin(), pose.local.end(), result.frame(f).begin());
+  }
+  return result;
+}
+} // namespace examples
+</code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

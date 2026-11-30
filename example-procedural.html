@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Build stick-figure rigs and generate locomotion and hand motion for the examples."><title>procedural.h · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="true" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources"><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a class="active" aria-current="location" href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="resources.html">Resources</a><span aria-hidden="true">/</span><a href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><span aria-hidden="true">/</span><a href="source-examples.html">Example source catalog</a><span aria-hidden="true">/</span><span aria-current="page">procedural.h</span></nav><h1>procedural.h</h1><p>Build stick-figure rigs and generate locomotion and hand motion for the examples.</p><p>See the <a href="build.html">build guide</a> for build options and dependencies.</p><a href="source/procedural.h" download>Download source</a><pre><code>// SPDX-License-Identifier: MPL-2.0
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+#pragma once
+#include &lt;anima/anima.h&gt;
+#include &lt;array&gt;
+// Original, deterministic kinematic examples. No learned or captured motion is used.
+// Foot constraints are geometric; these examples do not implement dynamics or balance control.
+namespace examples {
+struct ProceduralMotion {
+  anima::SampledMotion motion;
+  std::vector&lt;int&gt; feet;
+  std::vector&lt;std::array&lt;int, 3&gt;&gt; legs;
+};
+struct RigBuilder {
+  std::vector&lt;anima::Joint&gt; joints;
+  int add(const std::string &amp;name, int parent, const Eigen::Vector3d &amp;offset, bool end = false) {
+    anima::Joint j;
+    j.name = name;
+    j.parent = parent;
+    j.rest.translation = offset;
+    j.end_site = end;
+    joints.push_back(j);
+    return int(joints.size()) - 1;
+  }
+};
+// Geometric support for the original rounded stick examples. The viewer draws
+// each joint sphere at this radius; incident cylinders have smaller radii and
+// cannot extend below the lowest endpoint sphere. This is Y-up surface support,
+// not an anatomical foot model or a balance/dynamics test.
+inline double stick_foot_bottom(const anima::Pose &amp;pose, int ankle) {
+  const auto geometry = anima::stick_geometry(*pose.skeleton);
+  const auto positions = anima::joint_positions(pose);
+  if (ankle &lt; 0 || ankle &gt;= int(positions.size()))
+    throw std::invalid_argument(&quot;Invalid stick foot&quot;);
+  double bottom = std::numeric_limits&lt;double&gt;::infinity();
+  for (std::size_t j = 0; j &lt; positions.size(); ++j) {
+    int ancestor = int(j);
+    while (ancestor &gt;= 0 &amp;&amp; ancestor != ankle)
+      ancestor = pose.skeleton-&gt;joints()[ancestor].parent;
+    if (ancestor == ankle)
+      bottom = std::min(bottom, positions[j].y() - geometry.joint_radii[j]);
+  }
+  return bottom;
+}
+inline anima::Pose ground_stick_pose(anima::Pose pose, const std::vector&lt;int&gt; &amp;feet,
+                                     double floor_height = 0) {
+  if (feet.empty() || !std::isfinite(floor_height) || pose.skeleton-&gt;joints()[0].parent &gt;= 0)
+    throw std::invalid_argument(&quot;Grounding needs feet, a finite floor, and a root at index zero&quot;);
+  double bottom = std::numeric_limits&lt;double&gt;::infinity();
+  for (int foot : feet)
+    bottom = std::min(bottom, stick_foot_bottom(pose, foot));
+  pose.local[0].translation.y() += floor_height - bottom;
+  return pose;
+}
+// Return ordinary editable overrides, derived from the displayed ankle and toe
+// sphere bottoms in the calibration pose. Callers can replace either offset
+// before passing these hints to setup_foot_landmarks().
+inline std::vector&lt;anima::FootLandmarkHints&gt; stick_sole_hints(const anima::Pose &amp;calibration,
+                                                              const std::vector&lt;int&gt; &amp;feet) {
+  const auto resolved = anima::setup_foot_landmarks(calibration, feet);
+  const auto world = anima::forward_kinematics(calibration);
+  const auto geometry = anima::stick_geometry(*calibration.skeleton);
+  std::vector&lt;anima::FootLandmarkHints&gt; hints;
+  for (std::size_t i = 0; i &lt; feet.size(); ++i) {
+    int ankle = feet[i], toe = resolved.feet[i].toe.joint;
+    if (toe &lt; 0)
+      throw std::invalid_argument(&quot;Stick sole setup requires an unambiguous toe joint&quot;);
+    anima::FootLandmarkHints hint;
+    hint.ankle = ankle;
+    const Eigen::Vector3d heel_world =
+        world[ankle].block&lt;3, 1&gt;(0, 3) - Eigen::Vector3d(0, geometry.joint_radii[ankle], 0);
+    const Eigen::Vector3d toe_world =
+        world[toe].block&lt;3, 1&gt;(0, 3) - Eigen::Vector3d(0, geometry.joint_radii[toe], 0);
+    hint.heel = anima::point_to_local(world[ankle], heel_world);
+    hint.toe = anima::point_to_local(world[ankle], toe_world);
+    hints.push_back(hint);
+  }
+  return hints;
+}
+inline ProceduralMotion locomotion(const std::string &amp;kind, double speed = .45, double duration = 3,
+                                   double fps = 60, double floor_height = 0) {
+  using namespace anima;
+  if ((kind != &quot;humanoid&quot; &amp;&amp; kind != &quot;humanoid-hands&quot; &amp;&amp; kind != &quot;quadruped&quot; &amp;&amp; kind != &quot;trex&quot;) ||
+      !std::isfinite(speed) || speed &lt; 0 || speed &gt; 1 || !std::isfinite(duration) ||
+      duration &lt;= 0 || duration &gt; 60 || !std::isfinite(fps) || fps &lt; 10 || fps &gt; 240 ||
+      !std::isfinite(floor_height))
+    throw std::invalid_argument(&quot;Invalid procedural example settings&quot;);
+  RigBuilder b;
+  ProceduralMotion out;
+  const bool quad = kind == &quot;quadruped&quot;, dinosaur = kind == &quot;trex&quot;;
+  const double height = quad ? .67 : dinosaur ? .83 : .88;
+  int root = b.add(&quot;Root&quot;, -1, {0, height, 0});
+  std::vector&lt;int&gt; arms, elbows, tail;
+  if (quad) {
+    int back = b.add(&quot;Back&quot;, root, {0, .04, -.32}), chest = b.add(&quot;Chest&quot;, root, {0, .04, .35});
+    int neck = b.add(&quot;Neck&quot;, chest, {0, .18, .12}), head = b.add(&quot;Head&quot;, neck, {0, .11, .17});
+    b.add(&quot;HeadTip&quot;, head, {0, -.04, .20}, true);
+    tail.push_back(b.add(&quot;Tail&quot;, back, {0, .04, -.25}));
+    b.add(&quot;TailTip&quot;, tail[0], {0, .05, -.30}, true);
+  } else if (dinosaur) {
+    int spine = b.add(&quot;Spine&quot;, root, {0, .14, .20}), chest = b.add(&quot;Chest&quot;, spine, {0, .14, .24});
+    int neck = b.add(&quot;Neck&quot;, chest, {0, .21, .13}), head = b.add(&quot;Head&quot;, neck, {0, .06, .18});
+    b.add(&quot;HeadTip&quot;, head, {0, 0, .30}, true);
+    int t = b.add(&quot;Tail&quot;, root, {0, .02, -.30});
+    tail.push_back(t);
+    t = b.add(&quot;TailMid&quot;, t, {0, -.04, -.35});
+    tail.push_back(t);
+    b.add(&quot;TailTip&quot;, t, {0, -.03, -.40}, true);
+    for (int side : {-1, 1}) {
+      int shoulder =
+          b.add(side &lt; 0 ? &quot;RightShoulder&quot; : &quot;LeftShoulder&quot;, chest, {side * .15, -.03, .02});
+      arms.push_back(shoulder);
+      int elbow = b.add(side &lt; 0 ? &quot;RightElbow&quot; : &quot;LeftElbow&quot;, shoulder, {side * .04, -.13, .07});
+      elbows.push_back(elbow);
+      int wrist = b.add(side &lt; 0 ? &quot;RightWrist&quot; : &quot;LeftWrist&quot;, elbow, {0, .03, .12});
+      b.add(side &lt; 0 ? &quot;RightClaw&quot; : &quot;LeftClaw&quot;, wrist, {0, -.02, .06}, true);
+    }
+  } else {
+    int spine = b.add(&quot;Spine&quot;, root, {0, .20, 0}), chest = b.add(&quot;Chest&quot;, spine, {0, .20, 0});
+    int neck = b.add(&quot;Neck&quot;, chest, {0, .075, 0}), head = b.add(&quot;Head&quot;, neck, {0, .075, 0});
+    b.add(&quot;HeadTip&quot;, head, {0, .13, 0}, true);
+    for (int side : {-1, 1}) {
+      int shoulder =
+          b.add(side &lt; 0 ? &quot;RightShoulder&quot; : &quot;LeftShoulder&quot;, chest, {side * .18, .04, 0});
+      arms.push_back(shoulder);
+      int elbow = b.add(side &lt; 0 ? &quot;RightElbow&quot; : &quot;LeftElbow&quot;, shoulder, {side * .28, 0, 0});
+      elbows.push_back(elbow);
+      int wrist = b.add(side &lt; 0 ? &quot;RightWrist&quot; : &quot;LeftWrist&quot;, elbow, {side * .25, 0, 0});
+      b.add(side &lt; 0 ? &quot;RightHand&quot; : &quot;LeftHand&quot;, wrist, {side * .09, 0, 0}, true);
+    }
+  }
+  std::vector&lt;double&gt; phases, foot_x, foot_z;
+  for (int pair = 0; pair &lt; (quad ? 2 : 1); ++pair)
+    for (int side : {-1, 1}) {
+      const std::string prefix =
+          (quad ? (pair == 0 ? &quot;Front&quot; : &quot;Back&quot;) : &quot;&quot;) + std::string(side &lt; 0 ? &quot;Right&quot; : &quot;Left&quot;);
+      const double x = side * (quad       ? .23
+                               : dinosaur ? .19
+                                          : .13),
+                   z = quad ? (pair == 0 ? .38 : -.38) : 0;
+      const int hip = b.add(prefix + &quot;Hip&quot;, root, {x, -.04, z});
+      const double upper = quad       ? .35
+                           : dinosaur ? .39
+                                      : .43,
+                   lower = quad       ? .35
+                           : dinosaur ? .40
+                                      : .43;
+      const int knee = b.add(prefix + &quot;Knee&quot;, hip, {0, -upper, 0}),
+                ankle = b.add(prefix + &quot;Ankle&quot;, knee, {0, -lower, 0});
+      b.add(prefix + &quot;Toe&quot;, ankle, {0, 0, quad ? .12 : dinosaur ? .24 : .16}, true);
+      out.legs.push_back({hip, knee, ankle});
+      out.feet.push_back(ankle);
+      foot_x.push_back(x);
+      foot_z.push_back(z);
+      phases.push_back(quad ? ((pair == 0) == (side &lt; 0) ? 0 : .5) : (side &lt; 0 ? 0 : .5));
+    }
+  struct FingerJoint {
+    int joint;
+    double side, gain;
+  };
+  std::vector&lt;FingerJoint&gt; fingers;
+  // Append fingers after the body so existing humanoid joint indices and motion stay intact.
+  if (kind == &quot;humanoid-hands&quot;) {
+    const std::array&lt;std::string, 5&gt; names = {&quot;Thumb&quot;, &quot;Index&quot;, &quot;Middle&quot;, &quot;Ring&quot;, &quot;Little&quot;};
+    for (int side : {-1, 1}) {
+      const std::string prefix = side &lt; 0 ? &quot;Right&quot; : &quot;Left&quot;;
+      int wrist = -1, palm = -1;
+      for (std::size_t j = 0; j &lt; b.joints.size(); ++j) {
+        if (b.joints[j].name == prefix + &quot;Wrist&quot;)
+          wrist = int(j);
+        if (b.joints[j].name == prefix + &quot;Hand&quot;)
+          palm = int(j);
+      }
+      b.joints[palm].end_site = false;
+      b.joints[palm].rest.translation = Eigen::Vector3d(side * .045, 0, 0);
+      for (int digit = 0; digit &lt; 5; ++digit) {
+        const bool thumb = digit == 0;
+        const std::string name = prefix + names[digit];
+        const Eigen::Vector3d offset =
+            thumb ? Eigen::Vector3d(side * .035, 0, .044)
+                  : Eigen::Vector3d(side * .040, 0, (.0575 - .023 * digit));
+        const Eigen::Vector3d direction =
+            Eigen::Vector3d(side * (thumb ? .70 : 1), 0, thumb ? .72 : (.05 - .02 * digit))
+                .normalized();
+        const double length = thumb ? .030 : digit == 4 ? .027 : digit == 2 ? .038 : .034;
+        int base = b.add(name + &quot;Base&quot;, thumb ? wrist : palm, offset);
+        int middle = b.add(name + &quot;Middle&quot;, base, direction * length);
+        int distal = b.add(name + &quot;Distal&quot;, middle, direction * (length * .72));
+        b.add(name + &quot;Tip&quot;, distal, direction * (length * .52), true);
+        fingers.push_back({base, double(side), thumb ? .30 : .65});
+        fingers.push_back({middle, double(side), thumb ? .40 : 1.0});
+        fingers.push_back({distal, double(side), thumb ? .30 : .70});
+      }
+    }
+  }
+  out.motion.skeleton = std::make_shared&lt;const Skeleton&gt;(b.joints);
+  out.motion.interval = 1 / fps;
+  out.motion.name = kind;
+  const auto count = std::size_t(std::floor(duration * fps)) + 1;
+  constexpr double period = 1.1, stance = .65;
+  const auto calibration = rest_pose(out.motion.skeleton);
+  const auto calibration_positions = joint_positions(calibration);
+  std::vector&lt;double&gt; stance_centers;
+  for (int foot : out.feet)
+    stance_centers.push_back(floor_height + calibration_positions[foot].y() -
+                             stick_foot_bottom(calibration, foot));
+  // Keep both legs reachable over the complete stride without stretching bones.
+  // The cubic swing&#x27;s extremum is slightly beyond the stance endpoint. Use that
+  // horizontal bound and the lowest foot height to find one constant root height.
+  const double extremum = (1 - std::sqrt(1 - 2 * (1 - stance) / 3)) / 2;
+  const double horizontal = speed * period *
+                            (stance / 2 + (1 - stance) * extremum - 3 * extremum * extremum +
+                             2 * extremum * extremum * extremum);
+  double root_height = height + floor_height;
+  for (std::size_t leg = 0; leg &lt; out.legs.size(); ++leg) {
+    const auto &amp;chain = out.legs[leg];
+    const double length =
+        (calibration_positions[chain[1]] - calibration_positions[chain[0]]).norm() +
+        (calibration_positions[chain[2]] - calibration_positions[chain[1]]).norm();
+    const double reach = length * (1 - 1e-6); // Retain a nondegenerate knee bend.
+    if (horizontal &gt;= reach)
+      throw std::runtime_error(&quot;Procedural stride exceeds leg reach&quot;);
+    const double hip_offset = calibration_positions[chain[0]].y() - height;
+    root_height =
+        std::min(root_height, stance_centers[leg] +
+                                  std::sqrt(reach * reach - horizontal * horizontal) - hip_offset);
+  }
+  const double pi = std::acos(-1.);
+  for (std::size_t frame = 0; frame &lt; count; ++frame) {
+    const double time = frame / fps;
+    auto p = rest_pose(out.motion.skeleton);
+    p.local[root].translation.y() = root_height;
+    p.local[root].translation.z() = speed * time;
+    const double curl = .55 * (.5 - .5 * std::cos(2 * pi * time / duration));
+    for (const auto &amp;finger : fingers)
+      p.local[finger.joint].rotation = Eigen::Quaterniond(
+          Eigen::AngleAxisd(-finger.side * finger.gain * curl, Eigen::Vector3d::UnitZ()));
+    if (!quad &amp;&amp; !dinosaur)
+      for (std::size_t a = 0; a &lt; arms.size(); ++a) {
+        double side = a == 0 ? -1 : 1;
+        Eigen::Vector3d direction(side * .08, -1, side * .28 * std::sin(2 * pi * time / period));
+        p.local[arms[a]].rotation =
+            Eigen::Quaterniond::FromTwoVectors(Eigen::Vector3d(side, 0, 0), direction.normalized());
+        // Both forearms flex toward the character&#x27;s +Z direction. The mirrored
+        // upper-arm axes require opposite signs, with the left elbow negative.
+        p.local[elbows[a]].rotation =
+            Eigen::Quaterniond(Eigen::AngleAxisd(-side * .15, Eigen::Vector3d::UnitY()));
+      }
+    for (int t : tail)
+      p.local[t].rotation = Eigen::Quaterniond(
+          Eigen::AngleAxisd(.06 * std::sin(2 * pi * time / period), Eigen::Vector3d::UnitY()));
+    for (std::size_t leg = 0; leg &lt; out.legs.size(); ++leg) {
+      const double cycle = std::floor(time / period + phases[leg]),
+                   phase = time / period + phases[leg] - cycle;
+      double z = speed * period * (cycle - phases[leg] + stance / 2) + foot_z[leg],
+             y = stance_centers[leg];
+      if (phase &gt; stance) {
+        const double u = (phase - stance) / (1 - stance);
+        z += speed * period * u * u * (3 - 2 * u);
+        y += (quad ? .075 : .10) * std::pow(std::sin(pi * u), 2);
+      }
+      IKTarget target;
+      target.joint = out.feet[leg];
+      target.position = Eigen::Vector3d(foot_x[leg], y, z);
+      target.orientation = Eigen::Quaterniond::Identity();
+      IKOptions options;
+      options.method = IKMethod::TwoBone;
+      options.chain = {out.legs[leg][0], out.legs[leg][1], out.legs[leg][2]};
+      const auto hip = joint_positions(p)[out.legs[leg][0]];
+      // Front legs of a quadruped bend back; other knees bend forward.
+      options.pole_target = hip + Eigen::Vector3d(0, 0, quad &amp;&amp; leg &lt; 2 ? -1 : 1);
+      auto solved = solve_ik(p, {target}, options);
+      if (solved.status != SolverStatus::Converged)
+        throw std::runtime_error(&quot;Procedural foot exceeds leg reach&quot;);
+      p = std::move(solved.pose);
+    }
+    out.motion.local.insert(out.motion.local.end(), p.local.begin(), p.local.end());
+  }
+  for (std::size_t leg = 0; leg &lt; out.feet.size(); ++leg)
+    for (int cycle = -1; cycle &lt; int(duration / period) + 2; ++cycle) {
+      double start = (cycle - phases[leg]) * period, end = start + stance * period;
+      start = std::max(0., start);
+      end = std::min(out.motion.end(), end);
+      if (end &gt; start)
+        out.motion.events.push_back({b.joints[out.feet[leg]].name + &quot; stance&quot;, start, end});
+    }
+  validate(out.motion);
+  return out;
+}
+inline ProceduralMotion hand(double duration = 3, double fps = 60) {
+  using namespace anima;
+  RigBuilder b;
+  ProceduralMotion out;
+  if (!std::isfinite(duration) || duration &lt;= 0 || duration &gt; 60 || !std::isfinite(fps) ||
+      fps &lt; 10 || fps &gt; 240)
+    throw std::invalid_argument(&quot;Invalid hand timing&quot;);
+  int wrist = b.add(&quot;Wrist&quot;, -1, {0, .35, 0}), palm = b.add(&quot;Palm&quot;, wrist, {0, 0, .045});
+  std::vector&lt;int&gt; flex;
+  const std::array&lt;std::string, 5&gt; names = {&quot;Thumb&quot;, &quot;Index&quot;, &quot;Middle&quot;, &quot;Ring&quot;, &quot;Little&quot;};
+  for (int f = 0; f &lt; 5; ++f) {
+    int base = b.add(names[f] + &quot;Base&quot;, palm,
+                     {f == 0 ? -.044 : (f - 2.5) * .023, 0, f == 0 ? -.010 : .040});
+    const double length = f == 0 ? .030 : f == 4 ? .027 : f == 2 ? .038 : .034;
+    Eigen::Vector3d direction =
+        (f == 0 ? Eigen::Vector3d(-.72, 0, .70) : Eigen::Vector3d(.02 * f - .05, 0, 1))
+            .normalized();
+    int middle = b.add(names[f] + &quot;Middle&quot;, base, direction * length),
+        tip = b.add(names[f] + &quot;Tip&quot;, middle, direction * (length * .72));
+    b.add(names[f] + &quot;End&quot;, tip, direction * (length * .52), true);
+    flex.push_back(base);
+    flex.push_back(middle);
+    flex.push_back(tip);
+  }
+  out.motion.skeleton = std::make_shared&lt;const Skeleton&gt;(b.joints);
+  out.motion.interval = 1 / fps;
+  out.motion.name = &quot;hand&quot;;
+  for (std::size_t f = 0; f &lt;= std::size_t(std::floor(duration * fps)); ++f) {
+    auto p = rest_pose(out.motion.skeleton);
+    const double curl = .48 * (.5 - .5 * std::cos(2 * std::acos(-1.) * f / fps / duration));
+    for (std::size_t j = 0; j &lt; flex.size(); ++j)
+      p.local[flex[j]].rotation = Eigen::Quaterniond(
+          Eigen::AngleAxisd(curl * (j % 3 == 0 ? .8 : 1),
+                            j &lt; 3 ? Eigen::Vector3d::UnitZ() : Eigen::Vector3d::UnitX()));
+    out.motion.local.insert(out.motion.local.end(), p.local.begin(), p.local.end());
+  }
+  validate(out.motion);
+  return out;
+}
+inline anima::Character box(const Eigen::Vector3d &amp;size,
+                            const Eigen::Vector4d &amp;color = {.65, .69, .74, 1}) {
+  using namespace anima;
+  Character c;
+  c.name = &quot;Box&quot;;
+  Joint j;
+  j.name = &quot;Object&quot;;
+  c.skeleton = std::make_shared&lt;const Skeleton&gt;(std::vector&lt;Joint&gt;{j});
+  SkinnedMesh mesh;
+  mesh.mesh_node = 0;
+  mesh.positions.resize(8, 3);
+  for (int i = 0; i &lt; 8; ++i)
+    mesh.positions.row(i) =
+        Eigen::Vector3d((i &amp; 1) ? .5 : -.5, (i &amp; 2) ? 1 : 0, (i &amp; 4) ? .5 : -.5).cwiseProduct(size);
+  mesh.triangles.resize(12, 3);
+  mesh.triangles &lt;&lt; 0, 2, 3, 0, 3, 1, 4, 5, 7, 4, 7, 6, 0, 4, 6, 0, 6, 2, 1, 3, 7, 1, 7, 5, 0, 1, 5,
+      0, 5, 4, 2, 6, 7, 2, 7, 3;
+  mesh.normals = vertex_normals(mesh.positions, mesh.triangles);
+  mesh.material.base_color = color;
+  mesh.material.metallic = 0;
+  c.meshes = {mesh};
+  validate(c);
+  return c;
+}
+} // namespace examples
+</code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

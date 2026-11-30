@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Move an existing motion to a new position and orientation over a controlled time window."><title>51_motion_warping.cpp · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="true" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources"><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a class="active" aria-current="location" href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="resources.html">Resources</a><span aria-hidden="true">/</span><a href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><span aria-hidden="true">/</span><a href="source-examples.html">Example source catalog</a><span aria-hidden="true">/</span><span aria-current="page">51_motion_warping.cpp</span></nav><h1>51_motion_warping.cpp</h1><p>Move an existing motion to a new position and orientation over a controlled time window.</p><p>For build instructions and usage, see <a href="tutorial-root-warping.html">Warp a motion to a root target</a>.</p><a href="source/51_motion_warping.cpp" download>Download source</a><pre><code>// SPDX-License-Identifier: MPL-2.0
+#include &quot;workflow_common.h&quot;
+#include &lt;fstream&gt;
+using namespace anima;
+int main(int argc, char **argv) {
+  try {
+    workflows::Args args(argc, argv);
+    auto fixture = examples::locomotion(&quot;humanoid&quot;, 0, 1, 30);
+    auto base = sample(fixture.motion, 0);
+    auto positions = joint_positions(base);
+    auto transforms = forward_kinematics(base);
+    auto source = workflows::recording(base.skeleton);
+    // A small authored jump isolates root adaptation while both feet are airborne.
+    // No physics or recorded human motion is used in this example.
+    for (int f = 0; f &lt;= 180; ++f) {
+      double t = f / 30., u = std::clamp((t - 2.4) / 1.2, 0., 1.);
+      auto p = base;
+      p.local[0].translation.z() += .7 * u;
+      double lift = .55 * std::sin(std::acos(-1.) * u);
+      double crouch = 0;
+      if (t &gt; 1.7 &amp;&amp; t &lt; 2.4)
+        crouch = .08 * std::pow(std::sin(std::acos(-1.) * (t - 1.7) / .7), 2);
+      if (t &gt; 3.6 &amp;&amp; t &lt; 4.3)
+        crouch = .08 * std::pow(std::sin(std::acos(-1.) * (t - 3.6) / .7), 2);
+      p.local[0].translation.y() += lift - crouch;
+      if (crouch &gt; 0) {
+        for (std::size_t i = 0; i &lt; fixture.feet.size(); ++i) {
+          // Capture the bend from the placed pose. A pole from the original
+          // world position would lie behind the knee after the forward jump.
+          auto limb = setup_limb(p, fixture.feet[i]);
+          IKTarget target;
+          target.joint = fixture.feet[i];
+          target.position = positions[target.joint] + Eigen::Vector3d(0, 0, .7 * u);
+          target.orientation = Quat&lt;double&gt;(transforms[target.joint].block&lt;3, 3&gt;(0, 0));
+          auto solve = solve_ik(p, {target}, two_bone_options(limb));
+          workflows::require(solve.status == SolverStatus::Converged,
+                             &quot;Jump crouch target unreachable&quot;);
+          p = solve.pose;
+        }
+      }
+      for (const std::string side : {&quot;Right&quot;, &quot;Left&quot;}) {
+        int shoulder = p.skeleton-&gt;find_joint(side + &quot;Shoulder&quot;);
+        p.local[shoulder].rotation = normalized(Quat&lt;double&gt;(
+            Eigen::AngleAxisd(-.55 * std::sin(std::acos(-1.) * u), Eigen::Vector3d::UnitX()) *
+            p.local[shoulder].rotation));
+      }
+      workflows::append(source, p);
+    }
+    RootWarp warp;
+    warp.begin = 2.4;
+    warp.end = 3.6;
+    warp.target = sample(source, warp.end).local[0];
+    warp.target.translation += Eigen::Vector3d(.45, 0, .25);
+    warp.target.rotation = Quat&lt;double&gt;(Eigen::AngleAxisd(.4, Eigen::Vector3d::UnitY()));
+    auto edited = warp_root(source, warp);
+    double endpoint =
+        (sample_root_warp(source, warp.end, warp).local[0].matrix() - warp.target.matrix()).norm();
+    workflows::require(endpoint &lt; 1e-10, &quot;Root target was missed&quot;);
+    double drift = 0;
+    for (int f = 109; f &lt;= 180; ++f) {
+      auto a = joint_positions(sample(edited, f / 30.)), b = joint_positions(sample(edited, 3.6));
+      for (int foot : fixture.feet)
+        drift = std::max(drift, (a[foot] - b[foot]).norm());
+    }
+    workflows::require(drift &lt; 1e-4, &quot;Landing feet slide&quot;);
+    double minimum_bend = 1e9, maximum_knee_step = 0;
+    for (const auto *motion : {&amp;source, &amp;edited}) {
+      for (std::size_t f = 0; f &lt; motion-&gt;frames(); ++f) {
+        auto pose = sample(*motion, motion-&gt;start + f * motion-&gt;interval);
+        auto points = joint_positions(pose);
+        for (const auto &amp;leg : fixture.legs) {
+          const Eigen::Vector3d line = (points[leg[2]] - points[leg[0]]).normalized();
+          const Eigen::Vector3d bend =
+              points[leg[1]] - points[leg[0]] - line * line.dot(points[leg[1]] - points[leg[0]]);
+          minimum_bend =
+              std::min(minimum_bend, bend.dot(pose.local[0].rotation * Eigen::Vector3d::UnitZ()));
+          if (f)
+            maximum_knee_step = std::max(maximum_knee_step,
+                                         angular_distance(pose.local[leg[1]].rotation,
+                                                          motion-&gt;frame(f - 1)[leg[1]].rotation));
+        }
+      }
+    }
+    workflows::require(minimum_bend &gt; .01 &amp;&amp; maximum_knee_step &lt; .15,
+                       &quot;Jump knee reversed or changed discontinuously&quot;);
+    std::filesystem::create_directories(args.output);
+    save_bvh(args.output / &quot;source.bvh&quot;, source);
+    save_bvh(args.output / &quot;warped.bvh&quot;, edited);
+    std::cout &lt;&lt; &quot;Warp endpoint matrix error &quot; &lt;&lt; endpoint &lt;&lt; &quot;; landing foot drift &quot; &lt;&lt; drift
+              &lt;&lt; &quot; m; minimum forward knee bend &quot; &lt;&lt; minimum_bend &lt;&lt; &quot; m; maximum knee step &quot;
+              &lt;&lt; maximum_knee_step &lt;&lt; &quot; rad\n&quot;;
+#ifdef ANIMA_WORKFLOW_VIEWER
+    if (args.visual()) {
+      Viewer v;
+      v.add_motion(source, &quot;Original jump&quot;);
+      v.add_motion(edited, &quot;Warped landing&quot;);
+      workflows::style(v);
+      auto environment = v.environment();
+      environment.grid = true;
+      environment.grid_spacing = .25f;
+      environment.grid_color = {.72f, .76f, .82f};
+      v.set_environment(environment);
+      v.set_color(0, {.48f, .55f, .62f});
+      v.set_color(1, {.30f, .46f, .64f});
+      v.set_overlay(false);
+      v.set_root_trails_visible(false);
+      v.look_at({2.5f, 1.8f, 3.5f}, {0, 1.15f, .45f});
+      workflows::show(v, args, 3.0);
+    }
+#endif
+  } catch (const std::exception &amp;e) {
+    std::cerr &lt;&lt; e.what() &lt;&lt; &#x27;\n&#x27;;
+    return 1;
+  }
+}
+</code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

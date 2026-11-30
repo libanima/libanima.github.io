@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Check or refine geometry interactions between moving characters and objects. Include &lt;anima/motion_geometry.h&gt;."><title>motion_geometry.h · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a class="active" aria-current="location" href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="false" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources" hidden><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="api.html">API reference</a><span aria-hidden="true">/</span><span aria-current="page">motion_geometry.h</span></nav><h1>motion_geometry.h</h1><p>Check or refine geometry interactions between moving characters and objects. Include <code>&lt;anima/motion_geometry.h&gt;</code>.</p><a href="source/motion_geometry.h" download>Download header</a><pre class="source"><code><span id="L1" class="source-line"><a class="line-no" href="#L1">1</a>// SPDX-License-Identifier: MPL-2.0</span>
+<span id="L2" class="source-line"><a class="line-no" href="#L2">2</a>#pragma once</span>
+<span id="L3" class="source-line"><a class="line-no" href="#L3">3</a>#include &quot;deformation_geometry.h&quot;</span>
+<span id="L4" class="source-line"><a class="line-no" href="#L4">4</a>#include &quot;mesh_collision.h&quot;</span>
+<span id="L5" class="source-line"><a class="line-no" href="#L5">5</a>#include &quot;motion_assembly.h&quot;</span>
+<span id="L6" class="source-line"><a class="line-no" href="#L6">6</a>#include &quot;whole_body.h&quot;</span>
+<span id="L7" class="source-line"><a class="line-no" href="#L7">7</a>namespace anima {</span>
+<span id="L8" class="source-line"><a class="line-no" href="#L8">8</a>struct MotionGeometryPair {</span>
+<span id="L9" class="source-line"><a class="line-no" href="#L9">9</a>  std::vector&lt;std::size_t&gt; first, second;</span>
+<span id="L10" class="source-line"><a class="line-no" href="#L10">10</a>  bool self = false; // Self queries use first only; second must be empty.</span>
+<span id="L11" class="source-line"><a class="line-no" href="#L11">11</a>};</span>
+<span id="L12" class="source-line"><a class="line-no" href="#L12">12</a>struct MotionCollisionOptions {</span>
+<span id="L13" class="source-line"><a class="line-no" href="#L13">13</a>  MeshCollisionOptions collision;</span>
+<span id="L14" class="source-line"><a class="line-no" href="#L14">14</a>  int max_depth = 12;</span>
+<span id="L15" class="source-line"><a class="line-no" href="#L15">15</a>  std::size_t max_queries = 10000;</span>
+<span id="L16" class="source-line"><a class="line-no" href="#L16">16</a>  double minimum_interval = 1e-6;</span>
+<span id="L17" class="source-line"><a class="line-no" href="#L17">17</a>};</span>
+<span id="L18" class="source-line"><a class="line-no" href="#L18">18</a>enum class IntervalState { Clear, Collision, Unresolved };</span>
+<span id="L19" class="source-line"><a class="line-no" href="#L19">19</a>template &lt;class S&gt; struct MotionCollisionIntervalT {</span>
+<span id="L20" class="source-line"><a class="line-no" href="#L20">20</a>  std::size_t pair = 0;</span>
+<span id="L21" class="source-line"><a class="line-no" href="#L21">21</a>  double begin = 0, end = 0;</span>
+<span id="L22" class="source-line"><a class="line-no" href="#L22">22</a>  IntervalState state = IntervalState::Unresolved;</span>
+<span id="L23" class="source-line"><a class="line-no" href="#L23">23</a>  std::optional&lt;double&gt; witness_time;</span>
+<span id="L24" class="source-line"><a class="line-no" href="#L24">24</a>  MeshCollisionReportT&lt;S&gt; witness;</span>
+<span id="L25" class="source-line"><a class="line-no" href="#L25">25</a>};</span>
+<span id="L26" class="source-line"><a class="line-no" href="#L26">26</a>template &lt;class S&gt; struct MotionCollisionReportT {</span>
+<span id="L27" class="source-line"><a class="line-no" href="#L27">27</a>  std::vector&lt;MotionCollisionIntervalT&lt;S&gt;&gt; intervals;</span>
+<span id="L28" class="source-line"><a class="line-no" href="#L28">28</a>  std::size_t queries = 0;</span>
+<span id="L29" class="source-line"><a class="line-no" href="#L29">29</a>  /// True only when every interval was certified clear. Unresolved is not clear.</span>
+<span id="L30" class="source-line"><a class="line-no" href="#L30">30</a>  bool clear() const;</span>
+<span id="L31" class="source-line"><a class="line-no" href="#L31">31</a>  bool has_collision() const;</span>
+<span id="L32" class="source-line"><a class="line-no" href="#L32">32</a>};</span>
+<span id="L33" class="source-line"><a class="line-no" href="#L33">33</a>/// Conservative adaptive interval checks for the interpolation used by sample():</span>
+<span id="L34" class="source-line"><a class="line-no" href="#L34">34</a>/// local shortest-path slerp, linear translations/scales, and linear morph channels,</span>
+<span id="L35" class="source-line"><a class="line-no" href="#L35">35</a>/// with LBS. Signed and animated scales are supported. Tests endpoints and subdivisions; uses a</span>
+<span id="L36" class="source-line"><a class="line-no" href="#L36">36</a>/// bound on all selected vertex displacements to certify intervening separation.</span>
+<span id="L37" class="source-line"><a class="line-no" href="#L37">37</a>/// Clear applies to the selected triangle pairs and requested clearance, including</span>
+<span id="L38" class="source-line"><a class="line-no" href="#L38">38</a>/// containment when closed oriented surfaces permit it. Self queries retain the</span>
+<span id="L39" class="source-line"><a class="line-no" href="#L39">39</a>/// existing adjacency/exclusion policy and do not classify self volumes.</span>
+<span id="L40" class="source-line"><a class="line-no" href="#L40">40</a>/// A witness establishes a violation at that time, not throughout its interval.</span>
+<span id="L41" class="source-line"><a class="line-no" href="#L41">41</a>/// Interval query/depth exhaustion and degenerate geometry return Unresolved.</span>
+<span id="L42" class="source-line"><a class="line-no" href="#L42">42</a>/// Individual mesh-query budgets throw rather than truncating witnesses. Numerical</span>
+<span id="L43" class="source-line"><a class="line-no" href="#L43">43</a>/// tolerances apply; this is not an exact-arithmetic predicate or physical response.</span>
+<span id="L44" class="source-line"><a class="line-no" href="#L44">44</a>template &lt;class S&gt;</span>
+<span id="L45" class="source-line"><a class="line-no" href="#L45">45</a>MotionCollisionReportT&lt;S&gt; motion_collisions(const CharacterT&lt;S&gt; &amp;, const SampledMotionT&lt;S&gt; &amp;,</span>
+<span id="L46" class="source-line"><a class="line-no" href="#L46">46</a>                                            const std::vector&lt;MotionGeometryPair&gt; &amp;,</span>
+<span id="L47" class="source-line"><a class="line-no" href="#L47">47</a>                                            const MotionCollisionOptions &amp; = {});</span>
+<span id="L48" class="source-line"><a class="line-no" href="#L48">48</a>/// Same interval semantics with explicit per-mesh deformation. Near DQS sign</span>
+<span id="L49" class="source-line"><a class="line-no" href="#L49">49</a>/// changes or nonunique DDM rotations, subdivision may remain Unresolved.</span>
+<span id="L50" class="source-line"><a class="line-no" href="#L50">50</a>template &lt;class S&gt;</span>
+<span id="L51" class="source-line"><a class="line-no" href="#L51">51</a>MotionCollisionReportT&lt;S&gt;</span>
+<span id="L52" class="source-line"><a class="line-no" href="#L52">52</a>motion_collisions(const DeformationGeometryT&lt;S&gt; &amp;, const SampledMotionT&lt;S&gt; &amp;,</span>
+<span id="L53" class="source-line"><a class="line-no" href="#L53">53</a>                  const std::vector&lt;MotionGeometryPair&gt; &amp;, const MotionCollisionOptions &amp; = {});</span>
+<span id="L54" class="source-line"><a class="line-no" href="#L54">54</a>using MotionCollisionReport = MotionCollisionReportT&lt;double&gt;;</span>
+<span id="L55" class="source-line"><a class="line-no" href="#L55">55</a>template &lt;class S&gt;</span>
+<span id="L56" class="source-line"><a class="line-no" href="#L56">56</a>using MotionConstraintScheduleT = std::function&lt;std::vector&lt;IKPriorityT&lt;S&gt;&gt;(double)&gt;;</span>
+<span id="L57" class="source-line"><a class="line-no" href="#L57">57</a>struct GeometryMotionOptions {</span>
+<span id="L58" class="source-line"><a class="line-no" href="#L58">58</a>  MotionCollisionOptions collision;</span>
+<span id="L59" class="source-line"><a class="line-no" href="#L59">59</a>  WholeBodyTemporalOptions temporal;</span>
+<span id="L60" class="source-line"><a class="line-no" href="#L60">60</a>  int max_iterations = 12, max_refinements = 3;</span>
+<span id="L61" class="source-line"><a class="line-no" href="#L61">61</a>  std::size_t max_frames = 4097, max_constraints_per_frame = 128;</span>
+<span id="L62" class="source-line"><a class="line-no" href="#L62">62</a>  double safety_margin = .002;</span>
+<span id="L63" class="source-line"><a class="line-no" href="#L63">63</a>};</span>
+<span id="L64" class="source-line"><a class="line-no" href="#L64">64</a>template &lt;class S&gt; struct GeometryMotionResultT {</span>
+<span id="L65" class="source-line"><a class="line-no" href="#L65">65</a>  SampledMotionT&lt;S&gt; motion;</span>
+<span id="L66" class="source-line"><a class="line-no" href="#L66">66</a>  MotionCollisionReportT&lt;S&gt; before, after;</span>
+<span id="L67" class="source-line"><a class="line-no" href="#L67">67</a>  SolverStatus status = SolverStatus::Stalled;</span>
+<span id="L68" class="source-line"><a class="line-no" href="#L68">68</a>  bool constraints_satisfied = false, collision_free = false;</span>
+<span id="L69" class="source-line"><a class="line-no" href="#L69">69</a>  int iterations = 0, refinements = 0;</span>
+<span id="L70" class="source-line"><a class="line-no" href="#L70">70</a>  bool derivative_limits_satisfied = true;</span>
+<span id="L71" class="source-line"><a class="line-no" href="#L71">71</a>  std::vector&lt;TemporalDerivativeReport&gt; derivative_reports;</span>
+<span id="L72" class="source-line"><a class="line-no" href="#L72">72</a>};</span>
+<span id="L73" class="source-line"><a class="line-no" href="#L73">73</a>/// Joint root/body sequence correction using LBS material witnesses. Both sides</span>
+<span id="L74" class="source-line"><a class="line-no" href="#L74">74</a>/// of a contact can move; use an assembly to couple actors and objects, and select</span>
+<span id="L75" class="source-line"><a class="line-no" href="#L75">75</a>/// only the variables that may change. Time-dependent preservation constraints</span>
+<span id="L76" class="source-line"><a class="line-no" href="#L76">76</a>/// precede clearance. The deterministic schedule is evaluated on the current grid.</span>
+<span id="L77" class="source-line"><a class="line-no" href="#L77">77</a>/// Local separating planes are rebuilt from the current geometry each iteration.</span>
+<span id="L78" class="source-line"><a class="line-no" href="#L78">78</a>/// Interframe witnesses trigger uniform midpoint insertion, up to explicit budgets;</span>
+<span id="L79" class="source-line"><a class="line-no" href="#L79">79</a>/// fixed-frame indices are remapped, and morphs/events remain on the same timeline.</span>
+<span id="L80" class="source-line"><a class="line-no" href="#L80">80</a>/// The returned motion may therefore have a finer grid. Requires &gt;=3 samples.</span>
+<span id="L81" class="source-line"><a class="line-no" href="#L81">81</a>/// Final collision_free requires every selected interval to be certified clear;</span>
+<span id="L82" class="source-line"><a class="line-no" href="#L82">82</a>/// constraints_satisfied includes preservation targets and sampled derivative limits.</span>
+<span id="L83" class="source-line"><a class="line-no" href="#L83">83</a>/// Derivative reports are measured again on the returned grid after subdivision.</span>
+<span id="L84" class="source-line"><a class="line-no" href="#L84">84</a>/// This is a local kinematic solver:</span>
+<span id="L85" class="source-line"><a class="line-no" href="#L85">85</a>/// conflicting constraints or an inadequate initial path may remain unresolved.</span>
+<span id="L86" class="source-line"><a class="line-no" href="#L86">86</a>template &lt;class S&gt;</span>
+<span id="L87" class="source-line"><a class="line-no" href="#L87">87</a>GeometryMotionResultT&lt;S&gt; refine_geometry_motion(const CharacterT&lt;S&gt; &amp;, const SampledMotionT&lt;S&gt; &amp;,</span>
+<span id="L88" class="source-line"><a class="line-no" href="#L88">88</a>                                                const std::vector&lt;MotionGeometryPair&gt; &amp;,</span>
+<span id="L89" class="source-line"><a class="line-no" href="#L89">89</a>                                                const MotionConstraintScheduleT&lt;S&gt; &amp; = {},</span>
+<span id="L90" class="source-line"><a class="line-no" href="#L90">90</a>                                                const GeometryMotionOptions &amp; = {});</span>
+<span id="L91" class="source-line"><a class="line-no" href="#L91">91</a>/// Uses the selected deformer for collision witnesses, actual contact residuals,</span>
+<span id="L92" class="source-line"><a class="line-no" href="#L92">92</a>/// and numerical whole-body derivatives. DDM morph changes are reprepared.</span>
+<span id="L93" class="source-line"><a class="line-no" href="#L93">93</a>/// Existing preservation priorities remain first. As with the LBS overload,</span>
+<span id="L94" class="source-line"><a class="line-no" href="#L94">94</a>/// local correction may stall; the complete interval report determines clearance.</span>
+<span id="L95" class="source-line"><a class="line-no" href="#L95">95</a>template &lt;class S&gt;</span>
+<span id="L96" class="source-line"><a class="line-no" href="#L96">96</a>GeometryMotionResultT&lt;S&gt; refine_geometry_motion(const DeformationGeometryT&lt;S&gt; &amp;,</span>
+<span id="L97" class="source-line"><a class="line-no" href="#L97">97</a>                                                const SampledMotionT&lt;S&gt; &amp;,</span>
+<span id="L98" class="source-line"><a class="line-no" href="#L98">98</a>                                                const std::vector&lt;MotionGeometryPair&gt; &amp;,</span>
+<span id="L99" class="source-line"><a class="line-no" href="#L99">99</a>                                                const MotionConstraintScheduleT&lt;S&gt; &amp; = {},</span>
+<span id="L100" class="source-line"><a class="line-no" href="#L100">100</a>                                                const GeometryMotionOptions &amp; = {});</span>
+<span id="L101" class="source-line"><a class="line-no" href="#L101">101</a>using GeometryMotionResult = GeometryMotionResultT&lt;double&gt;;</span>
+<span id="L102" class="source-line"><a class="line-no" href="#L102">102</a>} // namespace anima</span></code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

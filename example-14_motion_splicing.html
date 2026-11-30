@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Combine an upper-body action with locomotion and resolve competing posture and contact targets."><title>14_motion_splicing.cpp · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="true" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources"><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a class="active" aria-current="location" href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="resources.html">Resources</a><span aria-hidden="true">/</span><a href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><span aria-hidden="true">/</span><a href="source-examples.html">Example source catalog</a><span aria-hidden="true">/</span><span aria-current="page">14_motion_splicing.cpp</span></nav><h1>14_motion_splicing.cpp</h1><p>Combine an upper-body action with locomotion and resolve competing posture and contact targets.</p><p>For build instructions and usage, see <a href="tutorial-motion-splicing.html">Splice motions with priority constraints</a>.</p><a href="source/14_motion_splicing.cpp" download>Download source</a><pre><code>// SPDX-License-Identifier: MPL-2.0
+// See LICENSE in the libanima source distribution.
+#include &quot;procedural.h&quot;
+#ifdef ANIMA_SPLICING_VIEWER
+#include &lt;anima/viewer.h&gt;
+#endif
+#include &lt;filesystem&gt;
+#include &lt;iomanip&gt;
+#include &lt;iostream&gt;
+
+int main(int argc, char **argv) {
+  using namespace anima;
+  try {
+    auto fixture = examples::locomotion(&quot;humanoid&quot;, .35, 3, 30);
+    const auto &amp;base = fixture.motion;
+    auto action = examples::locomotion(&quot;humanoid&quot;, 0, 3, 30).motion;
+    const auto &amp;skeleton = *base.skeleton;
+    const int spine = skeleton.find_joint(&quot;Spine&quot;), chest = skeleton.find_joint(&quot;Chest&quot;),
+              head = skeleton.find_joint(&quot;Head&quot;), shoulder = skeleton.find_joint(&quot;LeftShoulder&quot;),
+              elbow = skeleton.find_joint(&quot;LeftElbow&quot;), wrist = skeleton.find_joint(&quot;LeftWrist&quot;);
+    SpliceOptions options;
+    options.mask = subtree_mask(skeleton, spine);
+    options.mask[spine] = .35;
+    options.mask[chest] = .5;
+    options.preserve_joints = fixture.feet;
+    options.preserve_joints.push_back(head);
+    options.action_joints = {wrist};
+    options.action_orientations = false;
+    JointLimit wrist_limit;
+    wrist_limit.joint = wrist;
+    wrist_limit.axis = bone_axis(skeleton, wrist);
+    wrist_limit.max_swing = .6;
+    wrist_limit.min_twist = -.6;
+    wrist_limit.max_twist = .6;
+    options.ik.limits = {wrist_limit};
+    options.ik.max_iterations = 100;
+    for (std::size_t f = 0; f &lt; action.frames(); ++f) {
+      const double t = f * action.interval;
+      options.influence.push_back(transition_weight(std::min(t, action.end() - t), .6));
+      auto frame = action.frame(f);
+      frame[0].translation = {4, .88, -2};
+      frame[0].rotation = rotation_exp&lt;double&gt;(Eigen::Vector3d(0, .8, 0));
+      frame[spine].rotation = rotation_exp&lt;double&gt;(Eigen::Vector3d(0, .18, 0));
+      frame[chest].rotation = rotation_exp&lt;double&gt;(Eigen::Vector3d(0, .12, 0));
+      frame[shoulder].rotation = Eigen::Quaterniond::FromTwoVectors(
+          Eigen::Vector3d::UnitX(), Eigen::Vector3d(.8, .15, .45).normalized());
+      frame[elbow].rotation = rotation_exp&lt;double&gt;(Eigen::Vector3d(0, 0, 1.1));
+      frame[wrist].rotation = rotation_exp&lt;double&gt;(Eigen::Vector3d(0, 0, .15 * std::sin(6 * t)));
+    }
+    const auto result = splice_motion(base, action, options);
+    double support_error = 0, action_error = 0, root_error = 0, bone_error = 0, joint_step = 0;
+    std::size_t unresolved = 0;
+    std::vector&lt;Mat4&lt;double&gt;&gt; previous;
+    for (std::size_t f = 0; f &lt; base.frames(); ++f) {
+      const auto &amp;report = result.reports[f];
+      // Overall status also includes the intentionally competing posture prior.
+      if (report.status != SolverStatus::Converged)
+        ++unresolved;
+      for (double e : report.levels[report.support_level].position_residuals)
+        support_error = std::max(support_error, e);
+      for (double e : report.levels[report.action_level].position_residuals)
+        action_error = std::max(action_error, e);
+      root_error = std::max(
+          root_error, (base.frame(f)[0].matrix() - result.motion.frame(f)[0].matrix()).norm());
+      for (std::size_t j = 0; j &lt; skeleton.size(); ++j)
+        bone_error =
+            std::max(bone_error,
+                     (base.frame(f)[j].translation - result.motion.frame(f)[j].translation).norm());
+      auto globals = forward_kinematics(sample(result.motion, base.start + f * base.interval));
+      if (!previous.empty())
+        for (std::size_t j = 0; j &lt; globals.size(); ++j)
+          joint_step = std::max(
+              joint_step, (globals[j].block&lt;3, 1&gt;(0, 3) - previous[j].block&lt;3, 1&gt;(0, 3)).norm());
+      previous = std::move(globals);
+    }
+    validate(result.motion);
+    std::cout &lt;&lt; std::setprecision(8) &lt;&lt; result.motion.frames() &lt;&lt; &quot; frames; support error &quot;
+              &lt;&lt; support_error &lt;&lt; &quot; m; action error &quot; &lt;&lt; action_error &lt;&lt; &quot; m; root error &quot;
+              &lt;&lt; root_error &lt;&lt; &quot;; bone offset error &quot; &lt;&lt; bone_error &lt;&lt; &quot; m; max joint step &quot;
+              &lt;&lt; joint_step &lt;&lt; &quot; m; &quot; &lt;&lt; unresolved &lt;&lt; &quot; frames retain a task residual\n&quot;;
+    if (support_error &gt; 1.01e-4 || action_error &gt; 1.01e-4 || root_error &gt; 1e-10 ||
+        bone_error &gt; 1e-10 || joint_step &gt; .12)
+      throw std::runtime_error(&quot;Splicing example exceeded its geometric/continuity checks&quot;);
+    if (argc &gt; 1) {
+      const std::string mode = argv[1];
+      if (mode == &quot;--export&quot; &amp;&amp; argc == 3) {
+        save_bvh(argv[2], result.motion);
+      } else {
+#ifdef ANIMA_SPLICING_VIEWER
+        ViewerOptions view;
+        view.width = 1440;
+        view.title = &quot;libanima | Motion splicing&quot;;
+        double time = 1.5;
+        if (mode == &quot;--capture&quot; &amp;&amp; (argc == 3 || argc == 4)) {
+          view.visible = false;
+          view.frame_limit = 2;
+          view.capture = argv[2];
+          if (argc == 4)
+            time = std::stod(argv[3]);
+        } else if (mode == &quot;--sequence&quot; &amp;&amp; (argc == 3 || argc == 4)) {
+          view.visible = false;
+          view.frame_limit = int(base.frames());
+          view.fixed_step = base.interval;
+          view.sequence = argv[2];
+          time = base.start;
+          view.show_controls = false;
+        } else if (mode != &quot;--view&quot; || argc != 2) {
+          throw std::invalid_argument(
+              &quot;Use --view, --capture file [time], --sequence dir [yaw], or --export file&quot;);
+        }
+        if (!std::isfinite(time) || time &lt; base.start || time &gt; base.end())
+          throw std::invalid_argument(&quot;Capture time outside clip&quot;);
+        view.throw_on_render_error = true;
+        Viewer viewer;
+        viewer.add_motion(base, &quot;Locomotion&quot;);
+        viewer.add_motion(result.overlay, &quot;Masked overlay&quot;);
+        viewer.add_motion(result.motion, &quot;Spliced with head and foot preservation&quot;);
+        viewer.set_color(0, {.48f, .51f, .55f});
+        viewer.set_color(1, {.43f, .53f, .65f});
+        viewer.set_color(2, {.26f, .43f, .63f});
+        viewer.set_time(time);
+        viewer.set_playing(mode == &quot;--sequence&quot; || mode == &quot;--view&quot;);
+        viewer.fit_camera();
+        auto camera = viewer.camera();
+        camera.center = {0, .9f, float(.35 * base.duration() / 2)};
+        camera.distance = 4.1f;
+        viewer.set_camera(camera);
+        if (mode == &quot;--sequence&quot; &amp;&amp; argc == 4) {
+          camera.yaw = std::stof(argv[3]);
+          if (!std::isfinite(camera.yaw))
+            throw std::invalid_argument(&quot;Nonfinite camera yaw&quot;);
+          viewer.set_camera(camera);
+        }
+        viewer.launch(view);
+#else
+        throw std::invalid_argument(&quot;Build the viewer to display this example&quot;);
+#endif
+      }
+    }
+    return 0;
+  } catch (const std::exception &amp;e) {
+    std::cerr &lt;&lt; e.what() &lt;&lt; &#x27;\n&#x27;;
+    return 1;
+  }
+}
+</code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

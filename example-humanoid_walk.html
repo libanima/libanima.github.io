@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Generate a kinematic humanoid walk with adjustable stride timing, foot roll, and arm swing."><title>humanoid_walk.h · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="true" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources"><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a class="active" aria-current="location" href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="resources.html">Resources</a><span aria-hidden="true">/</span><a href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><span aria-hidden="true">/</span><a href="source-examples.html">Example source catalog</a><span aria-hidden="true">/</span><span aria-current="page">humanoid_walk.h</span></nav><h1>humanoid_walk.h</h1><p>Generate a kinematic humanoid walk with adjustable stride timing, foot roll, and arm swing.</p><p>See the <a href="build.html">build guide</a> for build options and dependencies.</p><a href="source/humanoid_walk.h" download>Download source</a><pre><code>// SPDX-License-Identifier: MPL-2.0
+#pragma once
+#include &quot;procedural.h&quot;
+#include &quot;walk_timing.h&quot;
+
+namespace examples {
+// Artistic controls for the original Y-up humanoid fixture, in metres, seconds,
+// and radians. This is a kinematic walk, not captured motion or a dynamics model.
+struct HumanoidWalkOptions {
+  double speed = .65, period = 1.1, stance = .62;
+  double foot_lift = .065, body_bounce = .012, body_sway = .025;
+  double pelvis_yaw = .055, chest_counter = .075;
+  double arm_swing = .30, elbow_flexion = .28;
+  double heel_angle = .18, toe_angle = .42;
+  double floor_height = 0;
+};
+
+inline ProceduralMotion humanoid_walk(const HumanoidWalkOptions &amp;o = {},
+                                      double duration = 4.4, double fps = 60,
+                                      bool articulated_hands = false) {
+  using namespace anima;
+  for (double v : {o.speed, o.period, o.stance, o.foot_lift, o.body_bounce, o.body_sway,
+                   o.pelvis_yaw, o.chest_counter, o.arm_swing, o.elbow_flexion,
+                   o.heel_angle, o.toe_angle, o.floor_height, duration, fps})
+    if (!std::isfinite(v))
+      throw std::invalid_argument(&quot;Walk settings must be finite&quot;);
+  if (o.speed &lt;= 0 || o.speed &gt; 1 || o.period &lt; .6 || o.period &gt; 1.8 ||
+      o.stance &lt; .5 || o.stance &gt; .75 || o.foot_lift &lt; 0 || o.foot_lift &gt; .2 ||
+      o.body_bounce &lt; 0 || o.body_bounce &gt; .04 || o.body_sway &lt; 0 || o.body_sway &gt; .06 ||
+      std::abs(o.pelvis_yaw) &gt; .2 || std::abs(o.chest_counter) &gt; .3 ||
+      o.arm_swing &lt; 0 || o.arm_swing &gt; .6 || o.elbow_flexion &lt; .15 || o.elbow_flexion &gt; .8 ||
+      o.heel_angle &lt; 0 || o.heel_angle &gt; .5 || o.toe_angle &lt; 0 || o.toe_angle &gt; .8 ||
+      duration &lt;= 0 || duration &gt; 60 || fps &lt; 10 || fps &gt; 240)
+    throw std::invalid_argument(&quot;Walk settings outside the humanoid example range&quot;);
+  auto result = locomotion(articulated_hands ? &quot;humanoid-hands&quot; : &quot;humanoid&quot;, 0, .1, 30);
+  auto &amp;motion = result.motion;
+  motion.local.clear();
+  motion.events.clear();
+  motion.interval = 1 / fps;
+  motion.name = &quot;procedural walk&quot;;
+  const auto rest = rest_pose(motion.skeleton);
+  const auto positions = joint_positions(rest);
+  const auto geometry = stick_geometry(*motion.skeleton);
+  const double pi = std::acos(-1.);
+  auto smooth = [](double x) { x = std::clamp(x, 0., 1.); return x*x*x*(10+x*(-15+6*x)); };
+  auto rx = [](double a) { return Eigen::Quaterniond(Eigen::AngleAxisd(a, Eigen::Vector3d::UnitX())); };
+  auto ry = [](double a) { return Eigen::Quaterniond(Eigen::AngleAxisd(a, Eigen::Vector3d::UnitY())); };
+  auto rz = [](double a) { return Eigen::Quaterniond(Eigen::AngleAxisd(a, Eigen::Vector3d::UnitZ())); };
+  struct Frame { Pose pose; std::array&lt;IKTarget, 2&gt; targets; };
+  auto make_frame = [&amp;](double time) {
+    const double cycle_phase = time / o.period;
+    const double step = 2*pi*cycle_phase, support = 2*pi*(cycle_phase-o.stance/2);
+    auto p = rest;
+    p.local[0].translation = { -o.body_sway*std::cos(support),
+        o.floor_height + .90 + o.body_bounce*std::cos(2*support), o.speed*time };
+    const double yaw = o.pelvis_yaw*std::cos(step), roll = -.018*std::cos(support);
+    p.local[0].rotation = ry(yaw)*rz(roll)*rx(.015);
+    // Counterrotation is shared through the trunk; the head stays nearly level.
+    p.local[motion.skeleton-&gt;find_joint(&quot;Spine&quot;)].rotation =
+        ry(-.6*(yaw+o.chest_counter*std::cos(step)))*rz(-.65*roll)*rx(.012);
+    p.local[motion.skeleton-&gt;find_joint(&quot;Chest&quot;)].rotation =
+        ry(-.4*(yaw+o.chest_counter*std::cos(step)))*rz(-.35*roll);
+    p.local[motion.skeleton-&gt;find_joint(&quot;Neck&quot;)].rotation =
+        ry(.65*o.chest_counter*std::cos(step))*rx(-.018);
+    auto world = forward_kinematics(p);
+    for (int side : {-1, 1}) {
+      const std::string name = side &lt; 0 ? &quot;Right&quot; : &quot;Left&quot;;
+      int shoulder = motion.skeleton-&gt;find_joint(name+&quot;Shoulder&quot;);
+      int elbow = motion.skeleton-&gt;find_joint(name+&quot;Elbow&quot;);
+      const double swing = side*std::cos(step-.12);
+      const Eigen::Vector3d direction(side*.10, -1, o.arm_swing*swing+.025);
+      const int parent = motion.skeleton-&gt;joints()[shoulder].parent;
+      p.local[shoulder].rotation = Eigen::Quaterniond(world[parent].block&lt;3,3&gt;(0,0)).conjugate() *
+          Eigen::Quaterniond::FromTwoVectors(Eigen::Vector3d(side,0,0), direction.normalized());
+      p.local[elbow].rotation = ry(-side*(o.elbow_flexion+.08*swing));
+      if (articulated_hands)
+        for (const auto &amp;digit : {&quot;Thumb&quot;, &quot;Index&quot;, &quot;Middle&quot;, &quot;Ring&quot;, &quot;Little&quot;})
+          for (const auto &amp;part : {&quot;Base&quot;, &quot;Middle&quot;, &quot;Distal&quot;}) {
+            int j = motion.skeleton-&gt;find_joint(name+digit+part);
+            p.local[j].rotation = rz(-side*(std::string(digit)==&quot;Thumb&quot; ? .12 : .22));
+          }
+    }
+    Frame frame{p, {}};
+    world = forward_kinematics(p);
+    for (std::size_t leg = 0; leg &lt; 2; ++leg) {
+      const auto &amp;chain = result.legs[leg];
+      const double offset = leg == 0 ? 0 : .5;
+      const double cycle = std::floor(cycle_phase+offset), phase = cycle_phase+offset-cycle;
+      const int ankle = chain[2], toe = motion.skeleton-&gt;find_joint(leg == 0 ? &quot;RightToe&quot; : &quot;LeftToe&quot;);
+      const double length = (positions[toe]-positions[ankle]).norm();
+      // The imported example uses rigged_capsules(), whose foot is a rounded
+      // bone capsule rather than the debug skeleton&#x27;s larger joint spheres.
+      const double radius = geometry.bone_radii[toe];
+      const double anchor = o.speed*o.period*(cycle-offset+o.stance/2);
+      double angle = 0, y = o.floor_height+radius, z = anchor;
+      if (phase &lt;= .12) {
+        angle = -o.heel_angle*(1-smooth(phase/.12));
+      } else if (phase &gt; o.stance-.22 &amp;&amp; phase &lt;= o.stance) {
+        angle = o.toe_angle*smooth((phase-(o.stance-.22))/.22);
+        y += length*std::sin(angle);
+        z += length*(1-std::cos(angle));
+      } else if (phase &gt; o.stance) {
+        const double u = (phase-o.stance)/(1-o.stance), blend = smooth(u);
+        angle = o.toe_angle+(-o.heel_angle-o.toe_angle)*blend;
+        z += length*(1-std::cos(o.toe_angle))*(1-blend) + o.speed*o.period*blend;
+        y += length*std::sin(o.toe_angle)*(1-blend) +
+             o.foot_lift*64*std::pow(u*(1-u), 3);
+      }
+      auto &amp;target = frame.targets[leg];
+      target.joint = ankle;
+      target.position = Eigen::Vector3d(positions[ankle].x(), y, z);
+      target.orientation = rx(angle);
+    }
+    return frame;
+  };
+  // Inspect an entire stride even for short output requests, so the gait does
+  // not change with export duration or sample rate.
+  constexpr int stride_samples = 256;
+  std::vector&lt;Frame&gt; frames;
+  double lowering = 0;
+  for (int f = 0; f &lt; stride_samples; ++f) {
+    auto frame = make_frame(o.period*f/stride_samples);
+    const auto world = forward_kinematics(frame.pose);
+    for (int leg = 0; leg &lt; 2; ++leg) {
+      const auto &amp;chain = result.legs[leg];
+      const Eigen::Vector3d hip = world[chain[0]].block&lt;3,1&gt;(0,3);
+      const Eigen::Vector3d delta = *frame.targets[leg].position-hip;
+      const double reach = .9945*((positions[chain[1]]-positions[chain[0]]).norm()+
+                                 (positions[chain[2]]-positions[chain[1]]).norm());
+      const double horizontal2 = delta.x()*delta.x()+delta.z()*delta.z();
+      if (horizontal2 &gt;= reach*reach)
+        throw std::invalid_argument(&quot;Walk stride exceeds leg reach; reduce speed or period&quot;);
+      lowering = std::max(lowering, -delta.y()-std::sqrt(reach*reach-horizontal2));
+    }
+    frames.push_back(std::move(frame));
+  }
+  Eigen::VectorXd height(stride_samples);
+  std::array&lt;walk_detail::LegPath,2&gt; paths;
+  for (int leg = 0; leg &lt; 2; ++leg) {
+    auto &amp;path = paths[leg]; const auto &amp;chain = result.legs[leg];
+    path.vertical.resize(stride_samples); path.horizontal2.resize(stride_samples);
+    path.clearance.resize(stride_samples);
+    path.upper = (positions[chain[1]]-positions[chain[0]]).norm();
+    path.lower = (positions[chain[2]]-positions[chain[1]]).norm();
+    const int toe = motion.skeleton-&gt;find_joint(leg ? &quot;LeftToe&quot; : &quot;RightToe&quot;);
+    for (int f = 0; f &lt; stride_samples; ++f) {
+      const auto &amp;frame = frames[f];
+      const auto world = forward_kinematics(frame.pose);
+      const Eigen::Vector3d delta = world[chain[0]].block&lt;3,1&gt;(0,3)-*frame.targets[leg].position;
+      path.vertical[f] = delta.y()-lowering;
+      path.horizontal2[f] = delta.x()*delta.x()+delta.z()*delta.z();
+      const Eigen::Vector3d toe_offset = *frame.targets[leg].orientation*
+                                         (positions[toe]-positions[chain[2]]);
+      path.clearance[f] = frame.targets[leg].position-&gt;y()+std::min(0.,toe_offset.y())-
+                          o.floor_height-geometry.bone_radii[toe];
+      height[f] = frame.pose.local[0].translation.y()-lowering;
+    }
+  }
+  const auto coordination = walk_detail::coordinate_stride(height,paths,o.period,o.stance);
+  for (std::size_t f = 0; f &lt;= std::size_t(std::floor(duration*fps)); ++f) {
+    const double phase = (f/fps)/o.period;
+    auto frame = make_frame(f/fps);
+    auto &amp;p = frame.pose;
+    p.local[0].translation.y() += walk_detail::body_basis(phase).dot(coordination)-lowering;
+    for (std::size_t leg = 0; leg &lt; 2; ++leg) {
+      frame.targets[leg].position-&gt;y() +=
+          walk_detail::swing_basis(phase+(leg ? .5 : 0),o.stance).dot(coordination);
+      IKOptions ik;
+      ik.method = IKMethod::TwoBone;
+      ik.chain = {result.legs[leg][0], result.legs[leg][1], result.legs[leg][2]};
+      ik.pole_target = joint_positions(p)[ik.chain[0]] + p.local[0].rotation*Eigen::Vector3d::UnitZ();
+      auto solved = solve_ik(p, {frame.targets[leg]}, ik);
+      if (solved.status != SolverStatus::Converged)
+        throw std::runtime_error(&quot;Procedural walk foot constraint not reached&quot;);
+      p = std::move(solved.pose);
+    }
+    motion.local.insert(motion.local.end(), p.local.begin(), p.local.end());
+  }
+  for (std::size_t leg = 0; leg &lt; 2; ++leg)
+    for (int cycle = -1; cycle &lt; int(duration/o.period)+2; ++cycle) {
+      const double offset = leg == 0 ? 0 : .5;
+      const double begin = std::max(0., (cycle-offset)*o.period);
+      const double end = std::min(motion.end(), (cycle-offset+o.stance)*o.period);
+      if (end &gt; begin)
+        motion.events.push_back({motion.skeleton-&gt;joints()[result.feet[leg]].name+&quot; stance&quot;, begin, end});
+    }
+  validate(motion);
+  return result;
+}
+
+// Retain continuous angular velocity between exported keys. Quaternion signs
+// are aligned before differentiating, and derivatives lie in the unit-sphere
+// tangent plane. This is also used for the corresponding transferred clip.
+inline anima::MotionClip humanoid_walk_clip(const anima::SampledMotion &amp;motion) {
+  auto clip = anima::to_clip(motion);
+  for (auto &amp;channel : clip.channels) {
+    const int n = int(channel.times.size());
+    if (n &lt; 3) continue;
+    if (channel.property == anima::ChannelProperty::Rotation)
+      for (int i = 1; i &lt; n; ++i)
+        if (channel.values.row(i).dot(channel.values.row(i-1)) &lt; 0)
+          channel.values.row(i) *= -1;
+    channel.interpolation = anima::Interpolation::CubicSpline;
+    channel.in_tangents.resizeLike(channel.values);
+    for (int i = 0; i &lt; n; ++i) {
+      Eigen::RowVectorXd tangent;
+      if (i == 0)
+        tangent = (-3*channel.values.row(0)+4*channel.values.row(1)-channel.values.row(2))/(2*motion.interval);
+      else if (i == n-1)
+        tangent = (3*channel.values.row(i)-4*channel.values.row(i-1)+channel.values.row(i-2))/(2*motion.interval);
+      else
+        tangent = (channel.values.row(i+1)-channel.values.row(i-1))/(2*motion.interval);
+      if (channel.property == anima::ChannelProperty::Rotation)
+        tangent -= channel.values.row(i)*channel.values.row(i).dot(tangent);
+      channel.in_tangents.row(i) = tangent;
+    }
+    channel.out_tangents = channel.in_tangents;
+  }
+  anima::validate(clip);
+  return clip;
+}
+} // namespace examples
+</code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Run shared reference cases, configure solvers, record iterations, and substitute your own C++ method."><title>Inspect and replace animation methods · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a class="active" aria-current="location" href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="false" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources" hidden><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="examples.html">Workflow examples</a><span aria-hidden="true">/</span><span aria-current="page">Inspect and replace animation methods</span></nav><div class="eyebrow"><a href="examples.html">Workflow example</a> · I/O module</div><h1>Inspect and replace animation methods</h1><p class="lead">Run shared reference cases, configure solvers, record iterations, and substitute your own C++ method.</p><details class="page-contents"><summary>On this page</summary><nav aria-label="On this page"><a href="#build-and-run" class="toc-level-2">Build and run</a><a href="#use-the-same-request" class="toc-level-2">Use the same request</a><a href="#share-parameter-definitions" class="toc-level-2">Share parameter definitions</a><a href="#inspect-the-solve" class="toc-level-2">Inspect the solve</a><a href="#replace-one-operation" class="toc-level-2">Replace one operation</a><a href="#expected-outputs" class="toc-level-2">Expected outputs</a><a href="#example-program" class="toc-level-2">Example program</a><a href="#api-used-here" class="toc-level-2">API used here</a><a href="#continue-from-here" class="toc-level-2">Continue from here</a></nav></details><div class="lesson-context"><span>Useful background</span><div><a href="tutorial-inverse-kinematics.html">Solve inverse kinematics</a> · <a href="tutorial-extensions.html">Extend a research workflow</a></div></div><figure class="tutorial-image"><a href="assets/tutorial-method-workbench.png"><img src="assets/tutorial-method-workbench.png?v=80c5fc2b8138" alt="The same humanoid pose in Front, Top, Side, and Perspective views. The beveled cube snaps to faces, edges, and corners; the orange marker is the requested hand target."></a><figcaption>The same humanoid pose in Front, Top, Side, and Perspective views. The beveled cube snaps to faces, edges, and corners; the orange marker is the requested hand target. <a href="assets/tutorial-method-workbench.png">Open full-size image</a>.</figcaption></figure><h2 id="build-and-run">Build and run</h2>
+<p>Run these commands from the libanima source directory. Optional dependency details are in <a href="modules.html">Modules</a>.</p>
+<pre><code>cmake -S . -B build-io -DCMAKE_BUILD_TYPE=Release -DANIMA_BUILD_IO=ON
+cmake --build build-io --target anima_method_workbench --parallel</code></pre><pre><code>./build-io/anima_method_workbench --output workbench-output</code></pre><details class="viewer-build"><summary>Enable interactive viewing</summary><p>To inspect the motion in the viewer, build and run the example with these settings.</p><pre><code>cmake -S . -B build-viewer -DCMAKE_BUILD_TYPE=Release -DANIMA_BUILD_IO=ON -DANIMA_BUILD_VIEWER=ON
+cmake --build build-viewer --target anima_method_workbench --parallel
+./build-viewer/anima_method_workbench --output workbench-output --view</code></pre></details><h2 id="use-the-same-request">Use the same request</h2>
+<p>The example cases include reachable, straight-start, outside-reach, and conflicting-target IK cases. It also supplies a retargeting case with changed link lengths and a stationary contact sequence. These are original diagnostic inputs with geometric expectations, not a benchmark of perceptual quality or general solver performance.</p>
+<pre><code>auto fixture = anima::ik_reference_cases&lt;&gt;()[0];
+auto request = fixture.request_for(anima::IKMethod::FABRIK);
+auto method = anima::make_ik_method&lt;&gt;(anima::IKMethod::FABRIK);
+auto run = method(request);</code></pre>
+<p><code>request_for()</code> sets the native solver and its explicit chain. DLS uses simultaneous targets; the conflicting case therefore lists only DLS. The returned <code>run.method</code> identifies the operation, while <code>run.result</code> retains its ordinary typed result. Errors remain in metres and radians. Compare the <a href="methods.html">method contracts</a> before substituting algorithms with different supported requests.</p>
+<h2 id="share-parameter-definitions">Share parameter definitions</h2>
+<pre><code>anima::ik_parameters().apply(request.options,
+    {{&quot;max_iterations&quot;, 120}, {&quot;record_trace&quot;, true}});
+auto settings = anima::encode(anima::ik_parameters().values(request.options));
+anima::write_json(&quot;settings.json&quot;, settings);</code></pre>
+<p>Each scalar has a type, default, valid range, unit, frame, and affected-output names. Unknown settings, wrong types, and out-of-range values throw before changing the options. Apply a decoded JSON object with <code>decode_parameters(document, schema.descriptors())</code>. In <code>Viewer::on_controls</code>, call <code>anima::edit_parameters(schema, options)</code> to generate matching controls. Joint lists, targets, maps, and solver selection remain typed C++ values. The returned change list tells your application what changed; your application remains responsible for recomputing derived outputs.</p>
+<h2 id="inspect-the-solve">Inspect the solve</h2>
+<p>Enable <strong>Record solve steps</strong> under <strong>IK and attachments → Solver settings</strong>, then solve. The panel displays the objective and target residuals. <strong>Preview solve steps</strong> pauses playback, and the step slider displays stored poses without replacing motion samples. Playing or seeking returns to the motion. <strong>Export solve trace</strong> writes JSON; <code>encode_ik_trace(result)</code> provides the same data from C++.</p>
+<p>A trace stores the initial pose, successive iteration poses, active joints, target and limit residuals, and a final record equal to the returned pose. Rejected DLS line-search trials are omitted. Chain methods need not reduce the objective at every step. Recording is off by default because each pose costs storage proportional to the joint count. The JSON is a diagnostic record, not a full solver configuration or a replayable application session.</p>
+<h2 id="replace-one-operation">Replace one operation</h2>
+<pre><code>auto native = anima::make_ik_method&lt;&gt;(anima::IKMethod::DampedLeastSquares);
+auto description = native.descriptor();
+description.name = &quot;My damping experiment&quot;;
+anima::IKMethodAdapter custom(description,
+    [](const anima::IKRequest &amp;r) {
+      auto options = r.options;
+      options.damping = 0.02;
+      return anima::solve_ik_custom(r.initial, r.targets, r.custom_terms, options);
+    });
+auto result = custom(fixture.request);</code></pre>
+<p>This example wraps an existing algorithm; it does not introduce a new IK method. Supply your own implementation through the same callable. Advertise only the capabilities it supports and record its references and adaptations. The adapter checks requested capabilities before dispatch, checks the returned structure, and recomputes IK target and limit residuals. Captured mutable state belongs to the callable; use separate state for simultaneous solves. Retargeting and temporal refinement have equivalent typed adapters. Their structural checks do not independently establish the algorithm&#x27;s semantics.</p>
+<h2 id="expected-outputs">Expected outputs</h2>
+<p>The example writes 13 native solve records to <code>results.json</code>, a trace and final-pose BVH for each solve, and <code>parameters.json</code>. The reach case has a two-metre chain and a target three metres from the root, so its endpoint error cannot be below one metre. The conflicting goals are 1.2 metres apart, so at least one residual must be 0.6 metres or greater. These are analytic bounds, not solver-specific expected scores. The custom wrapper is also executed and prints its residual.</p>
+<p>The reference-case tests additionally check that retargeting preserves the changed target lengths and that a feasible stationary contact sequence remains stationary. The existing <a href="tutorial-method-comparison.html">method comparison example</a> extends comparison to a moving target over time.</p>
+<p>See <a href="tutorial-reusable-workflows.html">reusable workflows</a> for automatic dependency updates and <a href="tutorial-custom-optimization.html">custom optimization</a> for residual/Jacobian extensions.</p><h2 id="example-program">Example program</h2><p><a href="source/55_method_workbench.cpp" download>Download 55_method_workbench.cpp</a>. This is the source used by the build target above.</p><details class="declaration"><summary>Read the C++ source</summary><pre><code>// SPDX-License-Identifier: MPL-2.0
+#include &quot;workflow_common.h&quot;
+#include &lt;anima/io.h&gt;
+using namespace anima;
+int main(int argc, char **argv) {
+  try {
+    workflows::Args args(argc, argv);
+    std::filesystem::create_directories(args.output);
+    Json results = Json::array();
+    for (const auto &amp;fixture : ik_reference_cases&lt;&gt;())
+      for (auto method : fixture.methods) {
+        auto request = fixture.request_for(method);
+        ik_parameters().apply(request.options, {{&quot;record_trace&quot;, true}});
+        auto run = make_ik_method&lt;&gt;(method)(request);
+        const auto &amp;r = run.result;
+        const auto stem = fixture.name + &quot;-&quot; + std::to_string(int(method));
+        write_json(args.output / (stem + &quot;-trace.json&quot;), encode_ik_trace(r));
+        auto motion = workflows::recording(r.pose.skeleton);
+        workflows::append(motion, r.pose);
+        save_bvh(args.output / (stem + &quot;.bvh&quot;), motion);
+        results.push_back({{&quot;case&quot;, fixture.name},
+                           {&quot;method&quot;, run.method.name},
+                           {&quot;status&quot;, int(r.status)},
+                           {&quot;iterations&quot;, r.iterations},
+                           {&quot;position_residuals&quot;, r.position_residuals},
+                           {&quot;analytic_lower_bound&quot;, fixture.minimum_max_error},
+                           {&quot;settings&quot;, encode(ik_parameters().values(request.options))},
+                           {&quot;trace&quot;, stem + &quot;-trace.json&quot;}});
+      }
+    write_json(args.output / &quot;results.json&quot;, results);
+    write_json(args.output / &quot;parameters.json&quot;,
+               {{&quot;ik&quot;, encode(ik_parameters().descriptors())},
+                {&quot;retarget&quot;, encode(retarget_parameters().descriptors())},
+                {&quot;temporal&quot;, encode(temporal_parameters().descriptors())},
+                {&quot;deformation&quot;, encode(deformation_parameters().descriptors())},
+                {&quot;features&quot;, encode(feature_parameters().descriptors())},
+                {&quot;evaluation&quot;, encode(evaluation_parameters().descriptors())},
+                {&quot;playback&quot;, encode(playback_parameters().descriptors())},
+                {&quot;gait&quot;, encode(gait_parameters().descriptors())},
+                {&quot;delta_mush&quot;, encode(delta_mush_parameters().descriptors())}});
+    // A callable uses the same typed request/result while retaining its own identity.
+    auto native = make_ik_method&lt;&gt;(IKMethod::DampedLeastSquares);
+    auto descriptor = native.descriptor();
+    descriptor.name = &quot;Custom damping example&quot;;
+    descriptor.id = &quot;example.custom_damping&quot;;
+    descriptor.adaptation =
+        &quot;Demonstrates a wrapper changing the DLS damping; not a new IK algorithm.&quot;;
+    IKMethodAdapter custom(descriptor, [](const IKRequest &amp;request) {
+      auto options = request.options;
+      options.damping = .02;
+      return solve_ik_custom(request.initial, request.targets, request.custom_terms, options);
+    });
+    auto custom_result = custom(ik_reference_cases&lt;&gt;()[0].request);
+    std::cout &lt;&lt; results.size() &lt;&lt; &quot; native solves and one custom callback; residual &quot;
+              &lt;&lt; custom_result.result.position_residuals.front() &lt;&lt; &quot; m\n&quot;;
+#ifdef ANIMA_WORKFLOW_VIEWER
+    if (args.visual()) {
+      auto fixture = examples::locomotion(&quot;humanoid&quot;, 0, 1, 30);
+      Viewer viewer;
+      viewer.add_motion(fixture.motion, &quot;Solve inspection&quot;);
+      workflows::style(viewer);
+      viewer.set_layout(ViewerLayout::FourViews);
+      viewer.set_time(.4);
+      const int wrist = fixture.motion.skeleton-&gt;find_joint(&quot;LeftHand&quot;);
+      workflows::require(wrist &gt;= 0, &quot;Missing example wrist&quot;);
+      auto target = capture_target(sample(fixture.motion, .4), wrist);
+      *target.position += Eigen::Vector3d(.02, .06, .02);
+      ViewerTarget marker;
+      marker.target = target;
+      marker.begin = 0;
+      marker.end = 1;
+      viewer.set_targets(0, {marker});
+      IKOptions options;
+      options.record_trace = true;
+      options.active_joints = {fixture.motion.skeleton-&gt;find_joint(&quot;LeftShoulder&quot;),
+                               fixture.motion.skeleton-&gt;find_joint(&quot;LeftElbow&quot;)};
+      viewer.apply_ik(0, .4, options);
+      viewer.preview_solver_step(0, 0);
+      viewer.on_controls = [&amp;](Viewer &amp;v) {
+        if (ImGui::CollapsingHeader(&quot;Example solver parameters&quot;)) {
+          edit_parameters(ik_parameters(), options);
+          if (ImGui::Button(&quot;Solve with these settings&quot;))
+            v.apply_ik(0, .4, options);
+        }
+      };
+      ViewerOptions window;
+      window.width = 1450;
+      window.height = 900;
+      if (!args.interface.empty() || !args.capture.empty()) {
+        window.visible = false;
+        window.frame_limit = 3;
+        window.capture = !args.interface.empty() ? args.interface : args.capture;
+        window.throw_on_render_error = true;
+      }
+      viewer.launch(window);
+    }
+#endif
+  } catch (const std::exception &amp;e) {
+    std::cerr &lt;&lt; e.what() &lt;&lt; &#x27;\n&#x27;;
+    return 1;
+  }
+}
+</code></pre></details><p>Shared example helpers: <a href="source/workflow_common.h" download><code>workflow_common.h</code></a>. Build the example from the source checkout using the commands above.</p><h2 id="api-used-here">API used here</h2><div class="api-links"><a href="function-ik-parameters.html"><code>ik_parameters</code></a><a href="function-make-ik-method.html"><code>make_ik_method</code></a><a href="function-ik-reference-cases.html"><code>ik_reference_cases</code></a><a href="function-retarget-reference-case.html"><code>retarget_reference_case</code></a><a href="function-contact-reference-case.html"><code>contact_reference_case</code></a><a href="function-encode-ik-trace.html"><code>encode_ik_trace</code></a><a href="function-edit-parameters.html"><code>edit_parameters</code></a><a href="function-viewer-preview-solver-step.html"><code>Viewer::preview_solver_step</code></a><a href="function-viewer-set-layout.html"><code>Viewer::set_layout</code></a></div><section class="next-reading"><h2 id="continue-from-here">Continue from here</h2><p>Use the background tutorials above to change one operation, or explore another <a href="examples.html">workflow example</a>.</p></section><nav class="lesson-nav" aria-label="Related learning pages"><a href="examples.html">All workflow examples</a><a href="tutorials.html">Browse individual operations</a></nav><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

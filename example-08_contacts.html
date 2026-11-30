@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Preserve a planted foot and attach a hand to a moving reference frame."><title>08_contacts.cpp · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="true" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources"><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a class="active" aria-current="location" href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="resources.html">Resources</a><span aria-hidden="true">/</span><a href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><span aria-hidden="true">/</span><a href="source-examples.html">Example source catalog</a><span aria-hidden="true">/</span><span aria-current="page">08_contacts.cpp</span></nav><h1>08_contacts.cpp</h1><p>Preserve a planted foot and attach a hand to a moving reference frame.</p><p>For build instructions and usage, see <a href="tutorial-contacts.html">Contacts and moving attachments</a>.</p><a href="source/08_contacts.cpp" download>Download source</a><pre><code>// SPDX-License-Identifier: MPL-2.0
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+#include &lt;anima/anima.h&gt;
+#ifdef ANIMA_CONTACT_VIEWER
+#include &lt;anima/viewer.h&gt;
+#endif
+#include &lt;cmath&gt;
+#include &lt;iostream&gt;
+int main(int argc, char **argv) {
+  try {
+    if (argc &lt; 2)
+      throw std::invalid_argument(
+          &quot;Usage: anima_contacts reach.bvh [--scaled] [--view | --capture output.ppm time]&quot;);
+    bool scaled = false;
+    std::vector&lt;std::string&gt; display;
+    for (int k = 2; k &lt; argc; ++k)
+      if (std::string(argv[k]) == &quot;--scaled&quot;)
+        scaled = true;
+      else
+        display.push_back(argv[k]);
+    const auto source = anima::load_bvh(argv[1]);
+    auto joints = source.skeleton-&gt;joints();
+    for (auto &amp;j : joints)
+      j.rest.translation *= 1.1;
+    const int shoulder = source.skeleton-&gt;find_joint(&quot;LeftShoulder&quot;),
+              elbow = source.skeleton-&gt;find_joint(&quot;LeftElbow&quot;),
+              wrist = source.skeleton-&gt;find_joint(&quot;LeftWrist&quot;);
+    if (shoulder &lt; 0 || elbow &lt; 0 || wrist &lt; 0)
+      throw std::invalid_argument(&quot;Example requires supplied reach skeleton&quot;);
+    joints[elbow].rest.translation *= 1.12;
+    joints[wrist].rest.translation *= .88;
+    std::shared_ptr&lt;const anima::Skeleton&gt; target = std::make_shared&lt;const anima::Skeleton&gt;(joints);
+    auto map = anima::map_by_name(*source.skeleton, *target);
+    anima::ConstrainedRetargetOptions settings;
+    settings.transfer.source_root = settings.transfer.target_root = target-&gt;find_joint(&quot;Hips&quot;);
+    settings.transfer.root_scale = 1.1;
+    settings.chains = {{&quot;left arm&quot;, {shoulder, elbow, wrist}, {shoulder, elbow, wrist}}};
+    settings.solver.max_iterations = 180;
+    settings.solver.damping = .01;
+    settings.solver.active_joints = {shoulder, elbow, wrist};
+    auto base = anima::retarget(source, target, map, settings.transfer).motion;
+    auto retargeted = anima::retarget_constrained(source, target, map, settings);
+    for (const auto &amp;r : retargeted.reports)
+      if (r.status != anima::SolverStatus::Converged)
+        throw std::runtime_error(&quot;Retarget chain target did not converge&quot;);
+    if (scaled)
+      for (auto *motion : {&amp;base, &amp;retargeted.motion})
+        for (std::size_t f = 0; f &lt; motion-&gt;frames(); ++f)
+          for (std::size_t j = 0; j &lt; target-&gt;size(); ++j)
+            if (target-&gt;joints()[j].parent &lt; 0)
+              motion-&gt;frame(f)[j].scale = {1.15, 1., .85};
+    const int left_foot = target-&gt;find_joint(&quot;LeftAnkle&quot;),
+              right_foot = target-&gt;find_joint(&quot;RightAnkle&quot;);
+    auto schedule =
+        anima::contact_schedule(anima::detect_contacts(retargeted.motion, {left_foot, right_foot}));
+    if (schedule.attachments.size() != 2)
+      throw std::runtime_error(&quot;Expected two standing foot contacts&quot;);
+    const double duration = source.duration();
+    auto middle = anima::sample(retargeted.motion, source.start + .3 * duration);
+    const auto captured = anima::capture_target(middle, wrist);
+    const auto anchor = *captured.position;
+    anima::ReferenceFrame reference;
+    reference.transforms[0].translation = anchor;
+    auto hand = anima::capture_attachment(middle, wrist, source.start + .3 * duration,
+                                          source.start + .125 * duration,
+                                          source.start + .875 * duration, reference);
+    hand.begin = source.start + .3 * duration;
+    hand.end = source.start + .7 * duration;
+    hand.fade_in = hand.fade_out = .175 * duration;
+    hand.transition = anima::ContactTransition::PreserveContact;
+    // Author the object&#x27;s motion after capturing the current relative hand offset.
+    hand.reference.times = {source.start, source.end()};
+    hand.reference.transforms.resize(2);
+    hand.reference.transforms[0].translation = anchor + Eigen::Vector3d(0, -.025, 0);
+    hand.reference.transforms[1].translation = anchor + Eigen::Vector3d(0, .025, .04);
+    schedule.attachments.push_back(hand);
+    auto solver = settings.solver;
+    for (const auto &amp;name :
+         {&quot;LeftHip&quot;, &quot;LeftKnee&quot;, &quot;LeftAnkle&quot;, &quot;RightHip&quot;, &quot;RightKnee&quot;, &quot;RightAnkle&quot;})
+      solver.active_joints.push_back(target-&gt;find_joint(name));
+    auto corrected = anima::correct_contacts(retargeted.motion, schedule, solver);
+    double foot_error = 0, hand_error = 0, max_bone_error = 0, max_step = 0;
+    for (const auto &amp;r : corrected.reports)
+      if (r.status != anima::SolverStatus::Converged)
+        throw std::runtime_error(&quot;Attachment target did not converge&quot;);
+    for (const auto &amp;d : corrected.diagnostics)
+      if (d.attachment &lt; 2)
+        foot_error = std::max(foot_error, d.position_error);
+      else if (d.strength == 1)
+        hand_error = std::max(hand_error, d.position_error);
+    std::vector&lt;anima::Mat4&lt;double&gt;&gt; previous;
+    for (size_t f = 0; f &lt; corrected.motion.frames(); ++f) {
+      auto pose =
+          anima::sample(corrected.motion, corrected.motion.start + f * corrected.motion.interval);
+      auto g = anima::forward_kinematics(pose);
+      for (size_t j = 0; j &lt; target-&gt;size(); ++j) {
+        max_bone_error = std::max(
+            max_bone_error, (pose.local[j].translation - base.frame(f)[j].translation).norm());
+        if (!previous.empty())
+          max_step =
+              std::max(max_step, (g[j].block&lt;3, 1&gt;(0, 3) - previous[j].block&lt;3, 1&gt;(0, 3)).norm());
+      }
+      previous = g;
+    }
+    if (foot_error &gt; 1.01e-4 || hand_error &gt; 1.01e-4 || max_bone_error &gt; 1e-10)
+      throw std::runtime_error(&quot;Example contact or bone preservation check failed&quot;);
+    std::cout &lt;&lt; source.frames() &lt;&lt; &quot; frames; max planted-foot error &quot; &lt;&lt; foot_error
+              &lt;&lt; &quot; m; fully active hand error &quot; &lt;&lt; hand_error &lt;&lt; &quot; m; bone translation change &quot;
+              &lt;&lt; max_bone_error &lt;&lt; &quot; m; max joint step &quot; &lt;&lt; max_step &lt;&lt; &quot; m\n&quot;;
+    if (!display.empty()) {
+#ifdef ANIMA_CONTACT_VIEWER
+      anima::ViewerOptions options;
+      options.title = &quot;libanima | Retargeting and attachments&quot;;
+      double time = source.start + .55 * duration;
+      const auto &amp;mode = display[0];
+      if (mode == &quot;--capture&quot; &amp;&amp; display.size() == 3) {
+        options.visible = false;
+        options.frame_limit = 2;
+        options.capture = display[1];
+        size_t used = 0;
+        time = std::stod(display[2], &amp;used);
+        if (used != display[2].size() || !std::isfinite(time) || time &lt; source.start ||
+            time &gt; source.end())
+          throw std::invalid_argument(&quot;Invalid capture time&quot;);
+      } else if (mode != &quot;--view&quot; || display.size() != 1)
+        throw std::invalid_argument(&quot;Unknown contact viewer option&quot;);
+      anima::Viewer viewer;
+      viewer.add_motion(base, &quot;Rotation transfer&quot;);
+      viewer.add_motion(corrected.motion, &quot;Proportions + moving hand + planted feet&quot;);
+      viewer.set_color(0, Eigen::Vector3f(.48f, .51f, .55f));
+      viewer.set_color(1, Eigen::Vector3f(.30f, .46f, .64f));
+      viewer.set_time(time);
+      viewer.set_playing(options.visible);
+      viewer.launch(options);
+#else
+      throw std::invalid_argument(&quot;Build viewer for --view or --capture&quot;);
+#endif
+    }
+    return 0;
+  } catch (const std::exception &amp;e) {
+    std::cerr &lt;&lt; e.what() &lt;&lt; &#x27;\n&#x27;;
+    return 1;
+  }
+}
+</code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

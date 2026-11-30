@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Run a supplied ONNX model and validate its tensor inputs and outputs. Include &lt;anima/inference.h&gt;."><title>inference.h · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a class="active" aria-current="location" href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="false" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources" hidden><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="api.html">API reference</a><span aria-hidden="true">/</span><span aria-current="page">inference.h</span></nav><h1>inference.h</h1><p>Run a supplied ONNX model and validate its tensor inputs and outputs. Include <code>&lt;anima/inference.h&gt;</code>.</p><a href="source/inference.h" download>Download header</a><pre class="source"><code><span id="L1" class="source-line"><a class="line-no" href="#L1">1</a>// SPDX-License-Identifier: MPL-2.0</span>
+<span id="L2" class="source-line"><a class="line-no" href="#L2">2</a>// This Source Code Form is subject to the terms of the Mozilla Public</span>
+<span id="L3" class="source-line"><a class="line-no" href="#L3">3</a>// License, v. 2.0. If a copy of the MPL was not distributed with this</span>
+<span id="L4" class="source-line"><a class="line-no" href="#L4">4</a>// file, You can obtain one at https://mozilla.org/MPL/2.0/.</span>
+<span id="L5" class="source-line"><a class="line-no" href="#L5">5</a></span>
+<span id="L6" class="source-line"><a class="line-no" href="#L6">6</a>#pragma once</span>
+<span id="L7" class="source-line"><a class="line-no" href="#L7">7</a>#include &quot;curves.h&quot;</span>
+<span id="L8" class="source-line"><a class="line-no" href="#L8">8</a>#include &quot;io.h&quot;</span>
+<span id="L9" class="source-line"><a class="line-no" href="#L9">9</a>namespace anima {</span>
+<span id="L10" class="source-line"><a class="line-no" href="#L10">10</a>struct TensorSchema {</span>
+<span id="L11" class="source-line"><a class="line-no" href="#L11">11</a>  std::string name;</span>
+<span id="L12" class="source-line"><a class="line-no" href="#L12">12</a>  ArrayType type = ArrayType::Float32;</span>
+<span id="L13" class="source-line"><a class="line-no" href="#L13">13</a>  std::vector&lt;std::int64_t&gt; shape; // Positive fixed dimensions or -1 dynamic dimensions.</span>
+<span id="L14" class="source-line"><a class="line-no" href="#L14">14</a>  std::string meaning;</span>
+<span id="L15" class="source-line"><a class="line-no" href="#L15">15</a>};</span>
+<span id="L16" class="source-line"><a class="line-no" href="#L16">16</a>struct RecurrentBinding {</span>
+<span id="L17" class="source-line"><a class="line-no" href="#L17">17</a>  std::string input, output;</span>
+<span id="L18" class="source-line"><a class="line-no" href="#L18">18</a>  NumericArray initial;</span>
+<span id="L19" class="source-line"><a class="line-no" href="#L19">19</a>};</span>
+<span id="L20" class="source-line"><a class="line-no" href="#L20">20</a>struct InferenceContract {</span>
+<span id="L21" class="source-line"><a class="line-no" href="#L21">21</a>  std::vector&lt;TensorSchema&gt; inputs, outputs;</span>
+<span id="L22" class="source-line"><a class="line-no" href="#L22">22</a>  std::vector&lt;RecurrentBinding&gt; recurrent;</span>
+<span id="L23" class="source-line"><a class="line-no" href="#L23">23</a>  std::map&lt;std::string, FeatureNormalization&gt; input_normalization, output_normalization;</span>
+<span id="L24" class="source-line"><a class="line-no" href="#L24">24</a>  std::shared_ptr&lt;const Skeleton&gt; skeleton;</span>
+<span id="L25" class="source-line"><a class="line-no" href="#L25">25</a>  double interval = 0; // Required for the animation controller, optional for generic tensors.</span>
+<span id="L26" class="source-line"><a class="line-no" href="#L26">26</a>  std::string length_unit = &quot;m&quot;, up_axis = &quot;+Y&quot;, forward_axis = &quot;+Z&quot;;</span>
+<span id="L27" class="source-line"><a class="line-no" href="#L27">27</a>};</span>
+<span id="L28" class="source-line"><a class="line-no" href="#L28">28</a>Json encode(const InferenceContract &amp;contract);</span>
+<span id="L29" class="source-line"><a class="line-no" href="#L29">29</a>InferenceContract decode_inference_contract(const Json &amp;document);</span>
+<span id="L30" class="source-line"><a class="line-no" href="#L30">30</a>struct InferenceState {</span>
+<span id="L31" class="source-line"><a class="line-no" href="#L31">31</a>  std::map&lt;std::string, NumericArray&gt; tensors; // Recurrent input names, in model tensor space.</span>
+<span id="L32" class="source-line"><a class="line-no" href="#L32">32</a>  void reset() { tensors.clear(); }</span>
+<span id="L33" class="source-line"><a class="line-no" href="#L33">33</a>};</span>
+<span id="L34" class="source-line"><a class="line-no" href="#L34">34</a>struct InferenceResult {</span>
+<span id="L35" class="source-line"><a class="line-no" href="#L35">35</a>  std::map&lt;std::string, NumericArray&gt; outputs;</span>
+<span id="L36" class="source-line"><a class="line-no" href="#L36">36</a>  double seconds = 0;</span>
+<span id="L37" class="source-line"><a class="line-no" href="#L37">37</a>};</span>
+<span id="L38" class="source-line"><a class="line-no" href="#L38">38</a>/// CPU execution only. Declared names/dtypes/ranks match model metadata at load;</span>
+<span id="L39" class="source-line"><a class="line-no" href="#L39">39</a>/// fixed dimensions are checked again per call. Input normalization and output</span>
+<span id="L40" class="source-line"><a class="line-no" href="#L40">40</a>/// denormalization apply on the last dimension of floating arrays. Recurrent</span>
+<span id="L41" class="source-line"><a class="line-no" href="#L41">41</a>/// states retain raw model outputs, before output denormalization. No training.</span>
+<span id="L42" class="source-line"><a class="line-no" href="#L42">42</a>class OnnxModel {</span>
+<span id="L43" class="source-line"><a class="line-no" href="#L43">43</a>public:</span>
+<span id="L44" class="source-line"><a class="line-no" href="#L44">44</a>  OnnxModel(const std::filesystem::path &amp;path, InferenceContract contract, int threads = 1);</span>
+<span id="L45" class="source-line"><a class="line-no" href="#L45">45</a>  ~OnnxModel();</span>
+<span id="L46" class="source-line"><a class="line-no" href="#L46">46</a>  OnnxModel(OnnxModel &amp;&amp;) noexcept;</span>
+<span id="L47" class="source-line"><a class="line-no" href="#L47">47</a>  OnnxModel &amp;operator=(OnnxModel &amp;&amp;) noexcept;</span>
+<span id="L48" class="source-line"><a class="line-no" href="#L48">48</a>  OnnxModel(const OnnxModel &amp;) = delete;</span>
+<span id="L49" class="source-line"><a class="line-no" href="#L49">49</a>  OnnxModel &amp;operator=(const OnnxModel &amp;) = delete;</span>
+<span id="L50" class="source-line"><a class="line-no" href="#L50">50</a>  const InferenceContract &amp;contract() const;</span>
+<span id="L51" class="source-line"><a class="line-no" href="#L51">51</a>  InferenceResult run(const std::map&lt;std::string, NumericArray&gt; &amp;inputs,</span>
+<span id="L52" class="source-line"><a class="line-no" href="#L52">52</a>                      InferenceState &amp;state) const;</span>
+<span id="L53" class="source-line"><a class="line-no" href="#L53">53</a>  void check_animation(const Skeleton &amp;skeleton, double interval,</span>
+<span id="L54" class="source-line"><a class="line-no" href="#L54">54</a>                       const std::string &amp;length_unit = &quot;m&quot;, const std::string &amp;up = &quot;+Y&quot;,</span>
+<span id="L55" class="source-line"><a class="line-no" href="#L55">55</a>                       const std::string &amp;forward = &quot;+Z&quot;) const;</span>
+<span id="L56" class="source-line"><a class="line-no" href="#L56">56</a></span>
+<span id="L57" class="source-line"><a class="line-no" href="#L57">57</a>private:</span>
+<span id="L58" class="source-line"><a class="line-no" href="#L58">58</a>  struct Impl;</span>
+<span id="L59" class="source-line"><a class="line-no" href="#L59">59</a>  std::unique_ptr&lt;Impl&gt; impl_;</span>
+<span id="L60" class="source-line"><a class="line-no" href="#L60">60</a>};</span>
+<span id="L61" class="source-line"><a class="line-no" href="#L61">61</a>enum class PoseTensorEncoding { TranslationQuaternionScale, TranslationRotation6DScale };</span>
+<span id="L62" class="source-line"><a class="line-no" href="#L62">62</a>/// Complete local TRS in skeleton storage order. Shapes [joints,10/12] or</span>
+<span id="L63" class="source-line"><a class="line-no" href="#L63">63</a>/// [1,joints*(10/12)]. Quaternion order xyzw; rotations are explicitly normalized</span>
+<span id="L64" class="source-line"><a class="line-no" href="#L64">64</a>/// or reconstructed from two matrix columns. Floating dtypes only, morphs separate.</span>
+<span id="L65" class="source-line"><a class="line-no" href="#L65">65</a>template &lt;class S = double&gt;</span>
+<span id="L66" class="source-line"><a class="line-no" href="#L66">66</a>PoseT&lt;S&gt;</span>
+<span id="L67" class="source-line"><a class="line-no" href="#L67">67</a>pose_from_tensor(const NumericArray &amp;tensor, std::shared_ptr&lt;const SkeletonT&lt;S&gt;&gt; skeleton,</span>
+<span id="L68" class="source-line"><a class="line-no" href="#L68">68</a>                 PoseTensorEncoding encoding = PoseTensorEncoding::TranslationQuaternionScale);</span>
+<span id="L69" class="source-line"><a class="line-no" href="#L69">69</a>/// Floating [samples,3] positions on an explicit regular time grid.</span>
+<span id="L70" class="source-line"><a class="line-no" href="#L70">70</a>template &lt;class S = double&gt;</span>
+<span id="L71" class="source-line"><a class="line-no" href="#L71">71</a>CurveT&lt;S&gt; trajectory_from_tensor(const NumericArray &amp;tensor, double start, double interval);</span>
+<span id="L72" class="source-line"><a class="line-no" href="#L72">72</a>/// Convenience adapter for a model with one externally supplied feature tensor.</span>
+<span id="L73" class="source-line"><a class="line-no" href="#L73">73</a>/// Uses contract skeleton/interval and pose output; world root stays in the pose.</span>
+<span id="L74" class="source-line"><a class="line-no" href="#L74">74</a>/// Caller captures/resets InferenceState and replays every step when seeking.</span>
+<span id="L75" class="source-line"><a class="line-no" href="#L75">75</a>ControllerFrame update_inference_controller(</span>
+<span id="L76" class="source-line"><a class="line-no" href="#L76">76</a>    const OnnxModel &amp;model, const FeatureVector &amp;features, InferenceState &amp;state, double dt,</span>
+<span id="L77" class="source-line"><a class="line-no" href="#L77">77</a>    const std::string &amp;input_name, const std::string &amp;pose_output,</span>
+<span id="L78" class="source-line"><a class="line-no" href="#L78">78</a>    PoseTensorEncoding encoding = PoseTensorEncoding::TranslationQuaternionScale);</span>
+<span id="L79" class="source-line"><a class="line-no" href="#L79">79</a>} // namespace anima</span></code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

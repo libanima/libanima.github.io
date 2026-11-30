@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Reduce keys, compress and serialize a clip, reload it, and sample it directly in a controller."><title>Prepare and deploy compressed animation · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a class="active" aria-current="location" href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="false" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources" hidden><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="examples.html">Workflow examples</a><span aria-hidden="true">/</span><span aria-current="page">Prepare and deploy compressed animation</span></nav><div class="eyebrow"><a href="examples.html">Workflow example</a> · I/O module</div><h1>Prepare and deploy compressed animation</h1><p class="lead">Reduce keys, compress and serialize a clip, reload it, and sample it directly in a controller.</p><details class="page-contents"><summary>On this page</summary><nav aria-label="On this page"><a href="#build-and-run" class="toc-level-2">Build and run</a><a href="#prepare-and-save" class="toc-level-2">Prepare and save</a><a href="#sample-inside-a-controller" class="toc-level-2">Sample inside a controller</a><a href="#verify-size-and-reconstruction-separately" class="toc-level-2">Verify size and reconstruction separately</a><a href="#run-inspect-and-extend" class="toc-level-2">Run, inspect, and extend</a><a href="#example-program" class="toc-level-2">Example program</a><a href="#api-used-here" class="toc-level-2">API used here</a><a href="#continue-from-here" class="toc-level-2">Continue from here</a></nav></details><div class="lesson-context"><span>Useful background</span><div><a href="tutorial-compression.html">Sample compressed runtime motions</a> · <a href="tutorial-hierarchy-reduction.html">Reduce keys with hierarchy-aware error</a> · <a href="tutorial-runtime.html">Runtime controllers and root motion</a></div></div><figure class="tutorial-image"><video id="motion-0" poster="assets/tutorial-workflow-deployment.png?v=23f4206a1e07" controls playsinline preload="metadata" class="motion-video" aria-label="Editable source on the left and the controller driven by the reloaded compressed clip on the right."><source src="assets/workflow-deployment.mp4?v=cec93c99f1c2" type="video/mp4"></video><figcaption>Editable source on the left and the controller driven by the reloaded compressed clip on the right. <a href="assets/tutorial-workflow-deployment.png">Open still image</a>.</figcaption></figure><h2 id="build-and-run">Build and run</h2>
+<p>Run these commands from the libanima source directory. Optional dependency details are in <a href="modules.html">Modules</a>.</p>
+<pre><code>cmake -S . -B build-io -DCMAKE_BUILD_TYPE=Release -DANIMA_BUILD_IO=ON
+cmake --build build-io --target anima_compressed_deployment --parallel</code></pre><pre><code>./build-io/anima_compressed_deployment --output workflow-output</code></pre><details class="viewer-build"><summary>Enable interactive viewing</summary><p>To inspect the motion in the viewer, build and run the example with these settings.</p><pre><code>cmake -S . -B build-viewer -DCMAKE_BUILD_TYPE=Release -DANIMA_BUILD_IO=ON -DANIMA_BUILD_VIEWER=ON
+cmake --build build-viewer --target anima_compressed_deployment --parallel
+./build-viewer/anima_compressed_deployment --output workflow-output --view</code></pre></details><h2 id="prepare-and-save">Prepare and save</h2>
+<p>The program starts from an original walking motion, or accepts <code>--source motion.bvh</code> with the same unit/up-axis options as the import workflow. Compression tolerances remain explicit in <code>CompressionOptions</code>. The native IO target stores the packed representation directly:</p>
+<pre><code>auto packed = anima::compress_motion(source);
+anima::save_compressed_motion(&quot;runtime.anima&quot;, packed);
+auto loaded = anima::load_compressed_motion&lt;double&gt;(&quot;runtime.anima&quot;);</code></pre>
+<p>The versioned bundle preserves the skeleton, time base, track descriptors, encoded values, events, and morph channels. Version 1 uses canonical little-endian payloads and records float or double precision. Load with the matching scalar type; unsupported versions or precision mismatches are errors. Read budgets and archive checks remain available through <code>ArrayReadOptions</code>.</p>
+<h2 id="sample-inside-a-controller">Sample inside a controller</h2>
+<p>A state can own a sampled motion or a compressed motion. Keep the other representation empty:</p>
+<pre><code>anima::AnimationState state;
+state.name = &quot;walk&quot;;
+state.compressed_motion = loaded;
+state.playback.extract_root = true;
+state.playback.loop = false;
+anima::StateMachine machine;
+machine.states = {state};
+anima::StateMachineState playback;
+auto frame = anima::update_state_machine(machine, playback, {}, dt);</code></pre>
+<p>For blend trees, put packed clips in <code>compressed_clips</code> and select <code>BlendNodeKind::CompressedClip</code> on each packed leaf. Raw leaves still use <code>clips</code>. Mixed trees preserve the ordinary blending, event, and root-ownership policies. Sampling does not expand the full compressed motion; the example records output poses only for display.</p>
+<h2 id="verify-size-and-reconstruction-separately">Verify size and reconstruction separately</h2>
+<p><code>report.json</code> records actual archive bytes, encoded value bytes, descriptor bytes, source numeric-value bytes, and reload error. Archive size includes metadata and container overhead, so it differs from the in-memory numeric counts. The example checks that saved and reloaded packed clips return identical transforms at source sample times, then displays root-reconstructed controller output beside the editable source.</p>
+<p>Compression itself can introduce bounded local errors at source samples. Preserve the editable source and review world-space motion or deformation for your task, using the <a href="tutorial-compression.html">compression tutorial</a>. A storage round trip preserving packed values does not establish that the original compression was lossless.</p>
+<h2 id="run-inspect-and-extend">Run, inspect, and extend</h2>
+<p>Append <code>--view</code> to open the viewer. <code>--capture result.png</code> writes a clean still, and <code>--sequence frames</code> writes a 15 fps sequence with its timing record. These options need the viewer build and a window service. The video shows the recorded motion at its original speed.</p>
+<p>See <a href="tutorial-scene-rendering.html">scene, camera, and capture</a> for cameras, rendering settings, and encoding a sequence as video.</p><h2 id="example-program">Example program</h2><p><a href="source/48_compressed_deployment.cpp" download>Download 48_compressed_deployment.cpp</a>. This is the source used by the build target above.</p><details class="declaration"><summary>Read the C++ source</summary><pre><code>// SPDX-License-Identifier: MPL-2.0
+#include &quot;workflow_common.h&quot;
+#include &lt;anima/io.h&gt;
+using namespace anima;
+int main(int argc, char **argv) {
+  try {
+    workflows::Args args(argc, argv);
+    std::filesystem::create_directories(args.output);
+    auto source = args.source.empty() ? examples::locomotion(&quot;humanoid&quot;, .45, 2, 30).motion
+                                      : load_bvh(args.source, args.bvh_options());
+    auto packed = compress_motion(source);
+    const auto path = args.output / &quot;runtime.anima&quot;;
+    save_compressed_motion(path, packed);
+    auto loaded = load_compressed_motion(path);
+    StateMachine machine;
+    AnimationState state;
+    state.name = &quot;walk&quot;;
+    state.compressed_motion = loaded;
+    state.playback.extract_root = true;
+    state.playback.loop = false;
+    machine.states = {state};
+    StateMachineState state_data;
+    auto output = workflows::recording(source.skeleton, 1 / source.interval);
+    output.start = source.start;
+    Transform placement = extract_root_motion(source, 0).root.transforms.front();
+    for (std::size_t f = 0; f &lt; source.frames(); ++f) {
+      auto frame = update_state_machine(machine, state_data, {}, f ? source.interval : 0);
+      placement.translation += placement.rotation * frame.root_delta.translation;
+      placement.rotation = (placement.rotation * frame.root_delta.rotation).normalized();
+      workflows::append(output, place_pose(frame.pose, placement));
+    }
+    // Compare the same sampled times and root convention, separately from file size.
+    double error = 0;
+    for (std::size_t f = 0; f &lt; source.frames(); ++f) {
+      auto a = sample(packed, source.start + f * source.interval),
+           b = sample(loaded, source.start + f * source.interval);
+      for (std::size_t j = 0; j &lt; a.local.size(); ++j)
+        error = std::max(error, (a.local[j].matrix() - b.local[j].matrix()).norm());
+    }
+    workflows::require(error == 0, &quot;Packed roundtrip changed samples&quot;);
+    write_json(args.output / &quot;report.json&quot;,
+               {{&quot;archive_bytes&quot;, std::filesystem::file_size(path)},
+                {&quot;encoded_value_bytes&quot;, loaded.statistics().encoded_value_bytes},
+                {&quot;descriptor_bytes&quot;, loaded.statistics().descriptor_bytes},
+                {&quot;source_value_bytes&quot;, loaded.statistics().source_value_bytes},
+                {&quot;reload_error&quot;, error}});
+    std::cout &lt;&lt; &quot;Saved/reloaded &quot; &lt;&lt; path &lt;&lt; &quot;; exact packed sample roundtrip; &quot; &lt;&lt; output.frames()
+              &lt;&lt; &quot; controller frames\n&quot;;
+#ifdef ANIMA_WORKFLOW_VIEWER
+    if (args.visual()) {
+      Viewer v;
+      v.add_motion(source, &quot;Editable source&quot;);
+      v.add_motion(output, &quot;Reloaded packed controller&quot;);
+      workflows::style(v);
+      v.look_at({2.8f, 1.8f, 3.5f}, {0, .9f, .4f});
+      workflows::show(v, args, source.start + .5 * (source.end() - source.start));
+    }
+#endif
+  } catch (const std::exception &amp;e) {
+    std::cerr &lt;&lt; e.what() &lt;&lt; &#x27;\n&#x27;;
+    return 1;
+  }
+}
+</code></pre></details><p>Shared example helpers: <a href="source/workflow_common.h" download><code>workflow_common.h</code></a>. Build the example from the source checkout using the commands above.</p><h2 id="api-used-here">API used here</h2><div class="api-links"><a href="function-compress-motion.html"><code>compress_motion</code></a><a href="function-save-compressed-motion.html"><code>save_compressed_motion</code></a><a href="function-load-compressed-motion.html"><code>load_compressed_motion</code></a><a href="function-update-state-machine.html"><code>update_state_machine</code></a><a href="function-compressed-motion-bundle.html"><code>compressed_motion_bundle</code></a></div><section class="next-reading"><h2 id="continue-from-here">Continue from here</h2><p>Use the background tutorials above to change one operation, or explore another <a href="examples.html">workflow example</a>.</p></section><nav class="lesson-nav" aria-label="Related learning pages"><a href="examples.html">All workflow examples</a><a href="tutorials.html">Browse individual operations</a></nav><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

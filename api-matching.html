@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Update a motion matching controller and inspect its selected frames and transitions. Include &lt;anima/matching.h&gt;."><title>matching.h · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a class="active" aria-current="location" href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="false" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources" hidden><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="api.html">API reference</a><span aria-hidden="true">/</span><span aria-current="page">matching.h</span></nav><h1>matching.h</h1><p>Update a motion matching controller and inspect its selected frames and transitions. Include <code>&lt;anima/matching.h&gt;</code>.</p><a href="source/matching.h" download>Download header</a><pre class="source"><code><span id="L1" class="source-line"><a class="line-no" href="#L1">1</a>// SPDX-License-Identifier: MPL-2.0</span>
+<span id="L2" class="source-line"><a class="line-no" href="#L2">2</a>// This Source Code Form is subject to the terms of the Mozilla Public</span>
+<span id="L3" class="source-line"><a class="line-no" href="#L3">3</a>// License, v. 2.0. If a copy of the MPL was not distributed with this</span>
+<span id="L4" class="source-line"><a class="line-no" href="#L4">4</a>// file, You can obtain one at https://mozilla.org/MPL/2.0/.</span>
+<span id="L5" class="source-line"><a class="line-no" href="#L5">5</a></span>
+<span id="L6" class="source-line"><a class="line-no" href="#L6">6</a>#pragma once</span>
+<span id="L7" class="source-line"><a class="line-no" href="#L7">7</a>#include &quot;features.h&quot;</span>
+<span id="L8" class="source-line"><a class="line-no" href="#L8">8</a>#include &quot;runtime.h&quot;</span>
+<span id="L9" class="source-line"><a class="line-no" href="#L9">9</a>#include &quot;transition.h&quot;</span>
+<span id="L10" class="source-line"><a class="line-no" href="#L10">10</a>#include &lt;atomic&gt;</span>
+<span id="L11" class="source-line"><a class="line-no" href="#L11">11</a>namespace anima {</span>
+<span id="L12" class="source-line"><a class="line-no" href="#L12">12</a>struct MotionMatchingOptions {</span>
+<span id="L13" class="source-line"><a class="line-no" href="#L13">13</a>  int root = 0;</span>
+<span id="L14" class="source-line"><a class="line-no" href="#L14">14</a>  std::size_t candidates = 8;</span>
+<span id="L15" class="source-line"><a class="line-no" href="#L15">15</a>  double search_interval = .1, transition_duration = .2, min_remaining = .1, switch_cost = .1;</span>
+<span id="L16" class="source-line"><a class="line-no" href="#L16">16</a>  std::size_t max_event_crossings = 10000;</span>
+<span id="L17" class="source-line"><a class="line-no" href="#L17">17</a>  // Limit local transition offsets and reanchor planar root placement for a</span>
+<span id="L18" class="source-line"><a class="line-no" href="#L18">18</a>  // smooth velocity change. Constant destination root velocities interpolate</span>
+<span id="L19" class="source-line"><a class="line-no" href="#L19">19</a>  // without overshoot; time-varying source motion is not globally speed-bounded.</span>
+<span id="L20" class="source-line"><a class="line-no" href="#L20">20</a>  bool limit_transition_overshoot = false;</span>
+<span id="L21" class="source-line"><a class="line-no" href="#L21">21</a>};</span>
+<span id="L22" class="source-line"><a class="line-no" href="#L22">22</a>enum class MatchingStatus { Matched, Continued, NoCandidate };</span>
+<span id="L23" class="source-line"><a class="line-no" href="#L23">23</a>template &lt;class S&gt; struct MotionMatchingConstraintsT {</span>
+<span id="L24" class="source-line"><a class="line-no" href="#L24">24</a>  std::vector&lt;PointSeparationT&lt;S&gt;&gt; clearances;</span>
+<span id="L25" class="source-line"><a class="line-no" href="#L25">25</a>  TransitionRefinementOptions refinement;</span>
+<span id="L26" class="source-line"><a class="line-no" href="#L26">26</a>  // Positive updates use dt as the planning grid so the history guard is the</span>
+<span id="L27" class="source-line"><a class="line-no" href="#L27">27</a>  // actual preceding output. Used for a source switch at zero elapsed time.</span>
+<span id="L28" class="source-line"><a class="line-no" href="#L28">28</a>  double fallback_interval = 1. / 60;</span>
+<span id="L29" class="source-line"><a class="line-no" href="#L29">29</a>  std::size_t max_transition_samples = 4096;</span>
+<span id="L30" class="source-line"><a class="line-no" href="#L30">30</a>};</span>
+<span id="L31" class="source-line"><a class="line-no" href="#L31">31</a>/// Source provenance for the corresponding ControllerFrame event. playback_time</span>
+<span id="L32" class="source-line"><a class="line-no" href="#L32">32</a>/// is on the matching controller&#x27;s elapsed clock; source_time is the authored</span>
+<span id="L33" class="source-line"><a class="line-no" href="#L33">33</a>/// clip timestamp. A switching update can dispatch events from its outgoing clip.</span>
+<span id="L34" class="source-line"><a class="line-no" href="#L34">34</a>struct MotionMatchingEvent {</span>
+<span id="L35" class="source-line"><a class="line-no" href="#L35">35</a>  DispatchedEvent event;</span>
+<span id="L36" class="source-line"><a class="line-no" href="#L36">36</a>  std::size_t clip = 0;</span>
+<span id="L37" class="source-line"><a class="line-no" href="#L37">37</a>  std::string source_id;</span>
+<span id="L38" class="source-line"><a class="line-no" href="#L38">38</a>  double source_time = 0;</span>
+<span id="L39" class="source-line"><a class="line-no" href="#L39">39</a>};</span>
+<span id="L40" class="source-line"><a class="line-no" href="#L40">40</a>/// Interval held by the selected destination at its current source time. Point</span>
+<span id="L41" class="source-line"><a class="line-no" href="#L41">41</a>/// events are excluded; intervals use [begin,end) with the crossing tolerance.</span>
+<span id="L42" class="source-line"><a class="line-no" href="#L42">42</a>/// This snapshot also exposes</span>
+<span id="L43" class="source-line"><a class="line-no" href="#L43">43</a>/// intervals entered or left through a jump without fabricating crossed events.</span>
+<span id="L44" class="source-line"><a class="line-no" href="#L44">44</a>struct MotionMatchingActiveEvent {</span>
+<span id="L45" class="source-line"><a class="line-no" href="#L45">45</a>  std::size_t index = 0, clip = 0;</span>
+<span id="L46" class="source-line"><a class="line-no" href="#L46">46</a>  std::string name, source_id;</span>
+<span id="L47" class="source-line"><a class="line-no" href="#L47">47</a>  double begin = 0, end = 0;</span>
+<span id="L48" class="source-line"><a class="line-no" href="#L48">48</a>};</span>
+<span id="L49" class="source-line"><a class="line-no" href="#L49">49</a>template &lt;class S&gt; struct MotionMatchingStateT {</span>
+<span id="L50" class="source-line"><a class="line-no" href="#L50">50</a>  bool initialized = false;</span>
+<span id="L51" class="source-line"><a class="line-no" href="#L51">51</a>  std::size_t clip = 0;</span>
+<span id="L52" class="source-line"><a class="line-no" href="#L52">52</a>  double time = 0, elapsed = 0, since_search = 0, transition_elapsed = 0;</span>
+<span id="L53" class="source-line"><a class="line-no" href="#L53">53</a>  TransformT&lt;S&gt; placement;</span>
+<span id="L54" class="source-line"><a class="line-no" href="#L54">54</a>  std::optional&lt;PoseT&lt;S&gt;&gt; output;</span>
+<span id="L55" class="source-line"><a class="line-no" href="#L55">55</a>  std::optional&lt;InertialTransitionT&lt;S&gt;&gt; transition;</span>
+<span id="L56" class="source-line"><a class="line-no" href="#L56">56</a>  std::optional&lt;SampledMotionT&lt;S&gt;&gt; refined_transition; // Controller-clock timestamps.</span>
+<span id="L57" class="source-line"><a class="line-no" href="#L57">57</a>  SearchResultT&lt;S&gt; candidates;</span>
+<span id="L58" class="source-line"><a class="line-no" href="#L58">58</a>  // Compensated source-time summation prevents event drift for small updates</span>
+<span id="L59" class="source-line"><a class="line-no" href="#L59">59</a>  // on clips whose authored timestamps have a large nonzero offset.</span>
+<span id="L60" class="source-line"><a class="line-no" href="#L60">60</a>  double time_compensation = 0;</span>
+<span id="L61" class="source-line"><a class="line-no" href="#L61">61</a>  void reset() { *this = {}; }</span>
+<span id="L62" class="source-line"><a class="line-no" href="#L62">62</a>};</span>
+<span id="L63" class="source-line"><a class="line-no" href="#L63">63</a>template &lt;class S&gt; struct MotionMatchingResultT {</span>
+<span id="L64" class="source-line"><a class="line-no" href="#L64">64</a>  MatchingStatus status = MatchingStatus::NoCandidate;</span>
+<span id="L65" class="source-line"><a class="line-no" href="#L65">65</a>  std::optional&lt;ControllerFrameT&lt;S&gt;&gt; frame;</span>
+<span id="L66" class="source-line"><a class="line-no" href="#L66">66</a>  NeighborT&lt;S&gt; selected;</span>
+<span id="L67" class="source-line"><a class="line-no" href="#L67">67</a>  SearchResultT&lt;S&gt; candidates;</span>
+<span id="L68" class="source-line"><a class="line-no" href="#L68">68</a>  std::optional&lt;IKResultT&lt;S&gt;&gt; contact_result;</span>
+<span id="L69" class="source-line"><a class="line-no" href="#L69">69</a>  std::vector&lt;MotionMatchingEvent&gt; source_events;</span>
+<span id="L70" class="source-line"><a class="line-no" href="#L70">70</a>  std::vector&lt;MotionMatchingActiveEvent&gt; active_events;</span>
+<span id="L71" class="source-line"><a class="line-no" href="#L71">71</a>  std::optional&lt;TransitionRefinementT&lt;S&gt;&gt; transition_refinement;</span>
+<span id="L72" class="source-line"><a class="line-no" href="#L72">72</a>  std::optional&lt;PriorityIKResultT&lt;S&gt;&gt; constraint_result;</span>
+<span id="L73" class="source-line"><a class="line-no" href="#L73">73</a>};</span>
+<span id="L74" class="source-line"><a class="line-no" href="#L74">74</a>/// Classical nearest-neighbor selection with a switch cost, continuation option,</span>
+<span id="L75" class="source-line"><a class="line-no" href="#L75">75</a>/// root-position/heading alignment, and finite-duration inertial transitions.</span>
+<span id="L76" class="source-line"><a class="line-no" href="#L76">76</a>/// Raw query uses database normalization. Indexed search is optional; custom</span>
+<span id="L77" class="source-line"><a class="line-no" href="#L77">77</a>/// distances use exact search. Sources must share a skeleton and morph layout.</span>
+<span id="L78" class="source-line"><a class="line-no" href="#L78">78</a>/// The optional index must be built from this database and rebuilt after edits.</span>
+<span id="L79" class="source-line"><a class="line-no" href="#L79">79</a>/// Forward events cross (old,new] with the player&#x27;s four-epsilon tolerance.</span>
+<span id="L80" class="source-line"><a class="line-no" href="#L80">80</a>/// Each successful initialized update traverses the previous source up to its</span>
+<span id="L81" class="source-line"><a class="line-no" href="#L81">81</a>/// clamped continuation time, then selects/continues the destination. A jump</span>
+<span id="L82" class="source-line"><a class="line-no" href="#L82">82</a>/// dispatches no skipped source times; initial selection/reset dispatches none.</span>
+<span id="L83" class="source-line"><a class="line-no" href="#L83">83</a>/// During inertial transitions only the selected source advances. source_events</span>
+<span id="L84" class="source-line"><a class="line-no" href="#L84">84</a>/// matches frame.events in order and supplies provenance; active_events reports</span>
+<span id="L85" class="source-line"><a class="line-no" href="#L85">85</a>/// the destination&#x27;s held intervals even after a jump. cycle is zero and reverse</span>
+<span id="L86" class="source-line"><a class="line-no" href="#L86">86</a>/// is false. Event-budget exhaustion throws without committing state.</span>
+<span id="L87" class="source-line"><a class="line-no" href="#L87">87</a>/// Output owns its world root in the pose. NoCandidate leaves state unchanged</span>
+<span id="L88" class="source-line"><a class="line-no" href="#L88">88</a>/// and produces neither events nor an active-interval snapshot.</span>
+<span id="L89" class="source-line"><a class="line-no" href="#L89">89</a>/// Optional world-space contact schedules use the same public IK implementation.</span>
+<span id="L90" class="source-line"><a class="line-no" href="#L90">90</a>/// With transition_constraints, switches use coupled trajectory refinement:</span>
+<span id="L91" class="source-line"><a class="line-no" href="#L91">91</a>/// joint velocity clamps are disabled, while limit_transition_overshoot still</span>
+<span id="L92" class="source-line"><a class="line-no" href="#L92">92</a>/// controls planar root placement. Contacts and clearances are protected during</span>
+<span id="L93" class="source-line"><a class="line-no" href="#L93">93</a>/// smoothing and checked at the returned time, including between stored samples.</span>
+<span id="L94" class="source-line"><a class="line-no" href="#L94">94</a>/// Inspect transition_refinement and constraint_result for unresolved targets.</span>
+<span id="L95" class="source-line"><a class="line-no" href="#L95">95</a>/// Refinement runs when switching and refreshes overlapping continuation windows</span>
+<span id="L96" class="source-line"><a class="line-no" href="#L96">96</a>/// so that contact entry/release also works without a source switch. Include</span>
+<span id="L97" class="source-line"><a class="line-no" href="#L97">97</a>/// these updates when measuring controller cost.</span>
+<span id="L98" class="source-line"><a class="line-no" href="#L98">98</a>template &lt;class S&gt;</span>
+<span id="L99" class="source-line"><a class="line-no" href="#L99">99</a>MotionMatchingResultT&lt;S&gt;</span>
+<span id="L100" class="source-line"><a class="line-no" href="#L100">100</a>update_motion_matching(const FeatureDatabaseT&lt;S&gt; &amp;database, const FeatureVectorT&lt;S&gt; &amp;query,</span>
+<span id="L101" class="source-line"><a class="line-no" href="#L101">101</a>                       MotionMatchingStateT&lt;S&gt; &amp;state, double dt,</span>
+<span id="L102" class="source-line"><a class="line-no" href="#L102">102</a>                       const MotionMatchingOptions &amp;options = {}, const SearchFilter &amp;filter = {},</span>
+<span id="L103" class="source-line"><a class="line-no" href="#L103">103</a>                       const FeatureIndexT&lt;S&gt; *index = nullptr, FeatureDistanceT&lt;S&gt; distance = {},</span>
+<span id="L104" class="source-line"><a class="line-no" href="#L104">104</a>                       const ContactScheduleT&lt;S&gt; *contacts = nullptr,</span>
+<span id="L105" class="source-line"><a class="line-no" href="#L105">105</a>                       const IKOptions &amp;ik_options = {},</span>
+<span id="L106" class="source-line"><a class="line-no" href="#L106">106</a>                       const MotionMatchingConstraintsT&lt;S&gt; *transition_constraints = nullptr);</span>
+<span id="L107" class="source-line"><a class="line-no" href="#L107">107</a>/// Each reader holds one immutable database and its matching search index.</span>
+<span id="L108" class="source-line"><a class="line-no" href="#L108">108</a>template &lt;class S&gt; class IndexedMotionLibraryT {</span>
+<span id="L109" class="source-line"><a class="line-no" href="#L109">109</a>public:</span>
+<span id="L110" class="source-line"><a class="line-no" href="#L110">110</a>  struct Snapshot {</span>
+<span id="L111" class="source-line"><a class="line-no" href="#L111">111</a>    explicit Snapshot(FeatureDatabaseT&lt;S&gt; input) : database(std::move(input)), index(database) {}</span>
+<span id="L112" class="source-line"><a class="line-no" href="#L112">112</a>    const FeatureDatabaseT&lt;S&gt; database;</span>
+<span id="L113" class="source-line"><a class="line-no" href="#L113">113</a>    const FeatureIndexT&lt;S&gt; index;</span>
+<span id="L114" class="source-line"><a class="line-no" href="#L114">114</a>  };</span>
+<span id="L115" class="source-line"><a class="line-no" href="#L115">115</a>  explicit IndexedMotionLibraryT(FeatureDatabaseT&lt;S&gt; database) { replace(std::move(database)); }</span>
+<span id="L116" class="source-line"><a class="line-no" href="#L116">116</a>  IndexedMotionLibraryT(const IndexedMotionLibraryT &amp;) = delete;</span>
+<span id="L117" class="source-line"><a class="line-no" href="#L117">117</a>  IndexedMotionLibraryT &amp;operator=(const IndexedMotionLibraryT &amp;) = delete;</span>
+<span id="L118" class="source-line"><a class="line-no" href="#L118">118</a>  void replace(FeatureDatabaseT&lt;S&gt; database) {</span>
+<span id="L119" class="source-line"><a class="line-no" href="#L119">119</a>    auto replacement = std::make_shared&lt;const Snapshot&gt;(std::move(database));</span>
+<span id="L120" class="source-line"><a class="line-no" href="#L120">120</a>    std::atomic_store(&amp;current_, std::move(replacement));</span>
+<span id="L121" class="source-line"><a class="line-no" href="#L121">121</a>  }</span>
+<span id="L122" class="source-line"><a class="line-no" href="#L122">122</a>  std::shared_ptr&lt;const Snapshot&gt; snapshot() const { return std::atomic_load(&amp;current_); }</span>
+<span id="L123" class="source-line"><a class="line-no" href="#L123">123</a>  struct Playback {</span>
+<span id="L124" class="source-line"><a class="line-no" href="#L124">124</a>    std::shared_ptr&lt;const Snapshot&gt; source;</span>
+<span id="L125" class="source-line"><a class="line-no" href="#L125">125</a>    MotionMatchingStateT&lt;S&gt; state;</span>
+<span id="L126" class="source-line"><a class="line-no" href="#L126">126</a>  };</span>
+<span id="L127" class="source-line"><a class="line-no" href="#L127">127</a>  /// A successful first match on a replacement starts a fresh controller clock.</span>
+<span id="L128" class="source-line"><a class="line-no" href="#L128">128</a>  /// Running readers can also retain a snapshot for the duration of an existing shot.</span>
+<span id="L129" class="source-line"><a class="line-no" href="#L129">129</a>  MotionMatchingResultT&lt;S&gt; update(Playback &amp;player, const FeatureVectorT&lt;S&gt; &amp;query, double dt,</span>
+<span id="L130" class="source-line"><a class="line-no" href="#L130">130</a>                                  const MotionMatchingOptions &amp;options = {},</span>
+<span id="L131" class="source-line"><a class="line-no" href="#L131">131</a>                                  const SearchFilter &amp;filter = {}) const {</span>
+<span id="L132" class="source-line"><a class="line-no" href="#L132">132</a>    auto source = snapshot();</span>
+<span id="L133" class="source-line"><a class="line-no" href="#L133">133</a>    if (source == player.source)</span>
+<span id="L134" class="source-line"><a class="line-no" href="#L134">134</a>      return update_motion_matching(source-&gt;database, query, player.state, dt, options, filter,</span>
+<span id="L135" class="source-line"><a class="line-no" href="#L135">135</a>                                    &amp;source-&gt;index);</span>
+<span id="L136" class="source-line"><a class="line-no" href="#L136">136</a>    MotionMatchingStateT&lt;S&gt; fresh;</span>
+<span id="L137" class="source-line"><a class="line-no" href="#L137">137</a>    auto result =</span>
+<span id="L138" class="source-line"><a class="line-no" href="#L138">138</a>        update_motion_matching(source-&gt;database, query, fresh, dt, options, filter, &amp;source-&gt;index);</span>
+<span id="L139" class="source-line"><a class="line-no" href="#L139">139</a>    if (result.frame) {</span>
+<span id="L140" class="source-line"><a class="line-no" href="#L140">140</a>      player.source = std::move(source);</span>
+<span id="L141" class="source-line"><a class="line-no" href="#L141">141</a>      player.state = std::move(fresh);</span>
+<span id="L142" class="source-line"><a class="line-no" href="#L142">142</a>    }</span>
+<span id="L143" class="source-line"><a class="line-no" href="#L143">143</a>    return result;</span>
+<span id="L144" class="source-line"><a class="line-no" href="#L144">144</a>  }</span>
+<span id="L145" class="source-line"><a class="line-no" href="#L145">145</a></span>
+<span id="L146" class="source-line"><a class="line-no" href="#L146">146</a>private:</span>
+<span id="L147" class="source-line"><a class="line-no" href="#L147">147</a>  std::shared_ptr&lt;const Snapshot&gt; current_;</span>
+<span id="L148" class="source-line"><a class="line-no" href="#L148">148</a>};</span>
+<span id="L149" class="source-line"><a class="line-no" href="#L149">149</a>using IndexedMotionLibrary = IndexedMotionLibraryT&lt;double&gt;;</span>
+<span id="L150" class="source-line"><a class="line-no" href="#L150">150</a>using MotionMatchingState = MotionMatchingStateT&lt;double&gt;;</span>
+<span id="L151" class="source-line"><a class="line-no" href="#L151">151</a>using MotionMatchingResult = MotionMatchingResultT&lt;double&gt;;</span>
+<span id="L152" class="source-line"><a class="line-no" href="#L152">152</a>using MotionMatchingConstraints = MotionMatchingConstraintsT&lt;double&gt;;</span>
+<span id="L153" class="source-line"><a class="line-no" href="#L153">153</a>} // namespace anima</span></code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

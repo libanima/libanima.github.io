@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Capture a joint’s relationship to a surface and adapt its target when that surface changes."><title>26_relationships.cpp · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="true" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources"><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a class="active" aria-current="location" href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="resources.html">Resources</a><span aria-hidden="true">/</span><a href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><span aria-hidden="true">/</span><a href="source-examples.html">Example source catalog</a><span aria-hidden="true">/</span><span aria-current="page">26_relationships.cpp</span></nav><h1>26_relationships.cpp</h1><p>Capture a joint’s relationship to a surface and adapt its target when that surface changes.</p><p>For build instructions and usage, see <a href="tutorial-relationships.html">Adapt motion to a changed surface</a>.</p><a href="source/26_relationships.cpp" download>Download source</a><pre><code>// SPDX-License-Identifier: MPL-2.0
+#include &quot;method_view.h&quot;
+#include &quot;procedural.h&quot;
+#include &lt;iostream&gt;
+int main(int argc, char **argv) {
+  using namespace anima;
+  try {
+    auto source = examples::locomotion(&quot;humanoid&quot;, 0, 2, 30).motion;
+    const int wrist = source.skeleton-&gt;find_joint(&quot;LeftWrist&quot;);
+    const int shoulder = source.skeleton-&gt;find_joint(&quot;LeftShoulder&quot;),
+              elbow = source.skeleton-&gt;find_joint(&quot;LeftElbow&quot;);
+    // A static arm pose isolates environment adaptation from gait synthesis.
+    auto calibration = sample(source, 0);
+    for (size_t f = 0; f &lt; source.frames(); ++f)
+      for (int j : subtree(*source.skeleton, shoulder))
+        source.frame(f)[j] = calibration.local[j];
+    auto environment = examples::box({.18, .25, .22});
+    auto old_pose = rest_pose(environment.skeleton);
+    old_pose.local[0].translation =
+        joint_positions(calibration)[size_t(wrist)] + Eigen::Vector3d(.12, 0, 0);
+    auto new_pose = old_pose;
+    new_pose.local[0].translation += Eigen::Vector3d(0, .06, .04);
+    auto landmarks = sample_relationship_surface(environment, old_pose, source, {wrist});
+    auto old_surface = surface_descriptors(environment, old_pose, landmarks);
+    auto new_surface = surface_descriptors(environment, new_pose, landmarks);
+    PriorityIKOptions options;
+    options.active_joints = {shoulder, elbow};
+    auto adapted = source;
+    double error = 0;
+    size_t uncovered = 0;
+    for (size_t f = 0; f &lt; source.frames(); ++f) {
+      auto pose = sample(source, f * source.interval);
+      auto result = adapt_relationships(pose, pose, old_surface, new_surface, {wrist}, 0., options);
+      uncovered += result.uncovered_joints.size();
+      std::copy(result.result.pose.local.begin(), result.result.pose.local.end(),
+                adapted.frame(f).begin());
+      for (const auto &amp;t : result.targets)
+        error = std::max(
+            error, (joint_positions(result.result.pose)[size_t(t.joint)] - *t.position).norm());
+    }
+    // Check the rendered capsules against this axis-aligned demonstration box.
+    // This local check does not implement general mesh collision detection.
+    auto display = stick_geometry(*source.skeleton);
+    const Eigen::Vector3d lo = environment.meshes[0].positions.colwise().minCoeff().transpose()
+                             + new_pose.local[0].translation;
+    const Eigen::Vector3d hi = environment.meshes[0].positions.colwise().maxCoeff().transpose()
+                             + new_pose.local[0].translation;
+    double clearance = std::numeric_limits&lt;double&gt;::infinity();
+    auto distance = [&amp;](const Eigen::Vector3d &amp;p) {
+      return (lo-p).cwiseMax(Eigen::Vector3d::Zero()).cwiseMax(p-hi).norm();
+    };
+    for (size_t f=0; f&lt;adapted.frames(); ++f) {
+      const auto p = joint_positions(sample(adapted, f*adapted.interval));
+      for (size_t j=0; j&lt;p.size(); ++j) {
+        clearance = std::min(clearance, distance(p[j])-display.joint_radii[j]);
+        int parent=source.skeleton-&gt;joints()[j].parent;
+        if (parent &lt; 0) continue;
+        double a=0,b=1;
+        for(int iteration=0;iteration&lt;50;++iteration) {
+          double u=(2*a+b)/3,v=(a+2*b)/3;
+          if(distance((1-u)*p[parent]+u*p[j]) &lt; distance((1-v)*p[parent]+v*p[j])) b=v;
+          else a=u;
+        }
+        double u=(a+b)*.5;
+        clearance=std::min(clearance,distance((1-u)*p[parent]+u*p[j])-display.bone_radii[j]);
+      }
+    }
+    std::cout &lt;&lt; &quot;Capsule-box clearance: &quot; &lt;&lt; clearance &lt;&lt; &quot; m\n&quot;;
+    if (clearance &lt; 0) throw std::runtime_error(&quot;Demonstration character intersects the box&quot;);
+    std::cout &lt;&lt; landmarks.size() &lt;&lt; &quot; surface descriptor(s); uncovered joints: &quot; &lt;&lt; uncovered
+              &lt;&lt; &quot;; maximum target error: &quot; &lt;&lt; error &lt;&lt; &quot; m\n&quot;;
+    if (uncovered || error &gt; .002)
+      return 1;
+    if (argc &gt; 1) {
+#ifdef ANIMA_CLASSICAL_VIEWER
+      Viewer viewer;
+      viewer.add_motion(adapted, &quot;Adapted hand relationship&quot;);
+      viewer.add_object(environment, &quot;Moved surface&quot;, new_pose.local[0]);
+      method_view(viewer, argc, argv);
+#else
+      throw std::invalid_argument(&quot;Build with ANIMA_BUILD_VIEWER for preview&quot;);
+#endif
+    }
+  } catch (const std::exception &amp;e) {
+    std::cerr &lt;&lt; e.what() &lt;&lt; &#x27;\n&#x27;;
+    return 1;
+  }
+}
+</code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

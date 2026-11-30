@@ -1,0 +1,14 @@
+[
+  {
+    "package": "mathjax",
+    "version": "4.1.3",
+    "tarball_sha256": "b7109f516f3d842de62b95d653e35fa0976dc223706a2a77440e7f7723f0c54d",
+    "license": "Apache-2.0"
+  },
+  {
+    "package": "mathjax-tex-font",
+    "version": "4.1.3",
+    "tarball_sha256": "98eaefe05263ca997f42973701b2888ec395d666d4bc26e2cd8b7a51f0decb01",
+    "license": "Apache-2.0"
+  }
+]

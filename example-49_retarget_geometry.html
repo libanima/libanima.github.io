@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Transfer one motion to different body shapes, correct forearm/torso intersections, and compare the resulting meshes."><title>49_retarget_geometry.cpp · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="true" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources"><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a class="active" aria-current="location" href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="resources.html">Resources</a><span aria-hidden="true">/</span><a href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><span aria-hidden="true">/</span><a href="source-examples.html">Example source catalog</a><span aria-hidden="true">/</span><span aria-current="page">49_retarget_geometry.cpp</span></nav><h1>49_retarget_geometry.cpp</h1><p>Transfer one motion to different body shapes, correct forearm/torso intersections, and compare the resulting meshes.</p><p>For build instructions and usage, see <a href="tutorial-retarget-geometry.html">Retarget across character geometries</a>.</p><a href="source/49_retarget_geometry.cpp" download>Download source</a><pre><code>// SPDX-License-Identifier: MPL-2.0
+#include &quot;rigged_capsules.h&quot;
+#include &quot;workflow_common.h&quot;
+#include &lt;anima/character_setup.h&gt;
+#include &lt;anima/gltf.h&gt;
+#include &lt;anima/io.h&gt;
+#include &lt;anima/asset_io.h&gt;
+#include &lt;fstream&gt;
+#include &lt;set&gt;
+using namespace anima;
+
+// A local correction recipe for a forward reaching action. The original target
+// skin supplies the seed extent and the final triangle-intersection query.
+// Region membership is reviewed separately from skeleton mapping.
+namespace geometry_example {
+struct Selection {
+  Character character;
+  std::vector&lt;int&gt; groups;
+};
+bool descendant(const Skeleton &amp;s, int j, int ancestor) {
+  while (j &gt;= 0) {
+    if (j == ancestor)
+      return true;
+    j = s.joints()[j].parent;
+  }
+  return false;
+}
+SkinnedMesh subset(const SkinnedMesh &amp;m, const std::vector&lt;Eigen::Vector3i&gt; &amp;faces) {
+  auto out = m;
+  std::map&lt;int, int&gt; indices;
+  for (auto face : faces)
+    for (int k = 0; k &lt; 3; ++k)
+      indices.emplace(face[k], 0);
+  int count = 0;
+  for (auto &amp;kv : indices)
+    kv.second = count++;
+  auto copy_rows = [&amp;](const Matrix&lt;double&gt; &amp;src, Matrix&lt;double&gt; &amp;dst) {
+    if (!src.rows()) {
+      dst.resize(0, 0);
+      return;
+    }
+    dst.resize(count, src.cols());
+    for (auto kv : indices)
+      dst.row(kv.second) = src.row(kv.first);
+  };
+  copy_rows(m.positions, out.positions);
+  copy_rows(m.normals, out.normals);
+  copy_rows(m.tangents, out.tangents);
+  copy_rows(m.texcoords, out.texcoords);
+  copy_rows(m.colors, out.colors);
+  out.weights.resize(count, m.weights.cols());
+  for (auto kv : indices)
+    out.weights.row(kv.second) = m.weights.row(kv.first);
+  for (std::size_t i = 0; i &lt; m.morph_targets.size(); ++i) {
+    copy_rows(m.morph_targets[i].positions, out.morph_targets[i].positions);
+    copy_rows(m.morph_targets[i].normals, out.morph_targets[i].normals);
+    copy_rows(m.morph_targets[i].tangents, out.morph_targets[i].tangents);
+  }
+  out.triangles.resize(faces.size(), 3);
+  for (std::size_t f = 0; f &lt; faces.size(); ++f)
+    for (int k = 0; k &lt; 3; ++k)
+      out.triangles(f, k) = indices.at(faces[f][k]);
+  return out;
+}
+Selection select_regions(const Character &amp;target, const RetargetProfile &amp;profile) {
+  auto mapped = [&amp;](const char *name) {
+    int source = profile.source_reference.skeleton-&gt;find_joint(name);
+    for (std::size_t j = 0; j &lt; profile.map.target_to_source.size(); ++j)
+      if (profile.map.target_to_source[j] == source &amp;&amp; source &gt;= 0)
+        return int(j);
+    throw std::runtime_error(std::string(&quot;Map required joint: &quot;) + name);
+  };
+  int forearm = mapped(&quot;LeftElbow&quot;), spine = mapped(&quot;Spine&quot;), left = mapped(&quot;LeftShoulder&quot;),
+      right = mapped(&quot;RightShoulder&quot;), neck = mapped(&quot;Neck&quot;);
+  Selection out;
+  out.character.skeleton = target.skeleton;
+  for (const auto &amp;mesh : target.meshes) {
+    if (!mesh.weights.cols())
+      continue;
+    for (int group = 0; group &lt; 2; ++group) {
+      std::vector&lt;Eigen::Vector3i&gt; faces;
+      for (int f = 0; f &lt; mesh.triangles.rows(); ++f) {
+        double weight = 0;
+        for (int k = 0; k &lt; 3; ++k)
+          for (std::size_t j = 0; j &lt; mesh.joint_nodes.size(); ++j) {
+            int joint = mesh.joint_nodes[j];
+            bool belongs = group == 0 ? descendant(*target.skeleton, joint, forearm)
+                                      : descendant(*target.skeleton, joint, spine) &amp;&amp;
+                                            !descendant(*target.skeleton, joint, left) &amp;&amp;
+                                            !descendant(*target.skeleton, joint, right) &amp;&amp;
+                                            !descendant(*target.skeleton, joint, neck);
+            if (belongs)
+              weight += mesh.weights(mesh.triangles(f, k), j);
+          }
+        // A triangle belongs to a region when its mean region weight exceeds 1/2.
+        if (weight &gt; 1.5)
+          faces.push_back(mesh.triangles.row(f));
+      }
+      if (!faces.empty()) {
+        auto part = subset(mesh, faces);
+        part.name = group == 0 ? &quot;Left forearm and hand&quot; : &quot;Torso&quot;;
+        out.character.meshes.push_back(std::move(part));
+        out.groups.push_back(group);
+      }
+    }
+  }
+  workflows::require(std::count(out.groups.begin(), out.groups.end(), 0) &amp;&amp;
+                         std::count(out.groups.begin(), out.groups.end(), 1),
+                     &quot;Review skin weights and anatomical region selection&quot;);
+  return out;
+}
+SampledMotion reach_motion() {
+  auto fixture = examples::locomotion(&quot;humanoid&quot;, 0, 1, 15);
+  auto base = workflows::standing(fixture);
+  auto s = base.skeleton;
+  int shoulder = s-&gt;find_joint(&quot;LeftShoulder&quot;), elbow = s-&gt;find_joint(&quot;LeftElbow&quot;),
+      wrist = s-&gt;find_joint(&quot;LeftWrist&quot;), chest = s-&gt;find_joint(&quot;Chest&quot;);
+  auto x = joint_positions(base);
+  auto motion = workflows::recording(s, 15);
+  for (int f = 0; f &lt;= 180; ++f) {
+    const double t = f / 15.;
+    // Two smooth approach/withdrawal cycles, with a small lateral reach variation.
+    const double u = .5 - .5 * std::cos(2 * std::acos(-1.) * t / 6.);
+    IKTarget goal;
+    goal.joint = wrist;
+    goal.position = x[chest] + Eigen::Vector3d(.20 - .28 * u, -.16 + .06 * u, .34 - .24 * u);
+    IKOptions options;
+    options.method = IKMethod::TwoBone;
+    options.chain = {shoulder, elbow, wrist};
+    options.pole_target = x[shoulder] + Eigen::Vector3d(.15, -.4, .15);
+    auto solve = solve_ik(base, {goal}, options);
+    workflows::require(solve.status == SolverStatus::Converged, &quot;Source reach failed&quot;);
+    workflows::append(motion, solve.pose);
+  }
+  motion.name = &quot;Reach across the torso&quot;;
+  return motion;
+}
+RetargetProfile rocketbox_profile(const SampledMotion &amp;motion, const Character &amp;target) {
+  SkeletonMap map;
+  map.target_to_source.assign(target.skeleton-&gt;size(), -1);
+  auto pair = [&amp;](const std::string &amp;source, const std::string &amp;name) {
+    int j = target.skeleton-&gt;find_joint(name);
+    workflows::require(j &gt;= 0, &quot;Provide --profile for a non-Rocketbox skeleton&quot;);
+    map.target_to_source[j] = motion.skeleton-&gt;find_joint(source);
+  };
+  pair(&quot;Root&quot;, &quot;Bip01&quot;);
+  pair(&quot;Spine&quot;, &quot;Bip01 Spine1&quot;);
+  pair(&quot;Chest&quot;, &quot;Bip01 Spine2&quot;);
+  pair(&quot;Neck&quot;, &quot;Bip01 Neck&quot;);
+  pair(&quot;Head&quot;, &quot;Bip01 Head&quot;);
+  ReferenceCalibrationOptions calibration;
+  for (const std::string side : {&quot;Left&quot;, &quot;Right&quot;}) {
+    std::string p = side == &quot;Left&quot; ? &quot;Bip01 L &quot; : &quot;Bip01 R &quot;;
+    pair(side + &quot;Shoulder&quot;, p + &quot;UpperArm&quot;);
+    pair(side + &quot;Elbow&quot;, p + &quot;Forearm&quot;);
+    pair(side + &quot;Wrist&quot;, p + &quot;Hand&quot;);
+    pair(side + &quot;Hip&quot;, p + &quot;Thigh&quot;);
+    pair(side + &quot;Knee&quot;, p + &quot;Calf&quot;);
+    pair(side + &quot;Ankle&quot;, p + &quot;Foot&quot;);
+    for (const std::string part : {&quot;UpperArm&quot;, &quot;Forearm&quot;, &quot;Thigh&quot;, &quot;Calf&quot;, &quot;Foot&quot;})
+      calibration.target_joints.push_back(target.skeleton-&gt;find_joint(p + part));
+  }
+  RetargetOptions options;
+  options.source_root = 0;
+  options.target_root = target.skeleton-&gt;find_joint(&quot;Bip01&quot;);
+  auto profile = make_retarget_profile(motion.skeleton, target.skeleton, map, options);
+  profile.source_reference =
+      calibrate_reference(profile.source_reference, profile.target_reference, map, calibration)
+          .source;
+  return profile;
+}
+MeshCollisionOptions region_query(const Selection &amp;selected) {
+  MeshCollisionOptions query;
+  query.clearance = .003;
+  query.containment = false;
+  for (std::size_t i = 0; i &lt; selected.groups.size(); ++i)
+    for (std::size_t j = i; j &lt; selected.groups.size(); ++j)
+      if (selected.groups[i] == selected.groups[j])
+        query.ignored_mesh_pairs.push_back({i, j});
+  return query;
+}
+struct ReachClearanceOptions {
+  double approach_margin = .03; // metres; anticipate contact before a triangle crossing.
+  double wrist_offset_fraction = .5, pole_offset_fraction = .55; // limb-length fractions.
+};
+PriorityIKResult separate_forward(const Selection &amp;selected, const Pose &amp;pose,
+                                  const PriorityIKOptions &amp;solver, int wrist,
+                                  const ReachClearanceOptions &amp;settings = {}) {
+  auto approach = region_query(selected);
+  approach.clearance = settings.approach_margin;
+  if (self_mesh_collisions(collision_surface(selected.character, pose), approach).pairs.empty()) {
+    PriorityIKResult unchanged;
+    unchanged.pose = pose;
+    unchanged.status = SolverStatus::Converged;
+    unchanged.levels.resize(1);
+    unchanged.levels[0].satisfied = true;
+    return unchanged;
+  }
+  double front = -1e9;
+  for (std::size_t m = 0; m &lt; selected.groups.size(); ++m)
+    if (selected.groups[m] == 1)
+      front = std::max(front,
+                       deform_mesh(selected.character.meshes[m], pose).positions.col(2).maxCoeff());
+  auto positions = joint_positions(pose);
+  IKTarget reach;
+  reach.joint = wrist;
+  auto desired = positions[wrist];
+  const double forearm_length = (positions[wrist] - positions[solver.active_joints[1]]).norm();
+  const double upper_length =
+      (positions[solver.active_joints[1]] - positions[solver.active_joints[0]]).norm();
+  desired.z() = std::max(desired.z(), front + settings.wrist_offset_fraction * forearm_length);
+  reach.position = desired;
+  IKOptions arm;
+  arm.method = IKMethod::TwoBone;
+  arm.chain = {solver.active_joints[0], solver.active_joints[1], wrist};
+  arm.pole_target =
+      positions[arm.chain[1]] + Eigen::Vector3d(0, 0, settings.pole_offset_fraction * upper_length);
+  auto seed = solve_ik(pose, {reach}, arm).pose;
+  SelfCollisionOptions options;
+  options.collision = region_query(selected);
+  options.solver = solver;
+  options.solver.max_iterations = 15;
+  options.max_iterations = 12;
+  options.max_step_radians = .06;
+  options.max_total_radians = .35;
+  auto corrected = correct_self_mesh_collisions(selected.character, seed, {}, options);
+  PriorityIKResult result;
+  result.pose = corrected.pose;
+  result.status = corrected.status;
+  result.levels.resize(1);
+  result.levels[0].satisfied = corrected.collision_free;
+  return result;
+}
+
+void self_test() {
+  auto source = reach_motion();
+  auto target = examples::rigged_capsules(source.skeleton, 2.5, 12);
+  auto map = map_by_name(*source.skeleton, *source.skeleton);
+  auto profile = make_retarget_profile(source.skeleton, source.skeleton, map);
+  auto selected = select_regions(target, profile);
+  auto pose = sample(source, 3.);
+  auto original = pose;
+  auto query = region_query(selected);
+  auto before = self_mesh_collisions(collision_surface(selected.character, pose), query);
+  PriorityIKOptions solver;
+  solver.active_joints = {source.skeleton-&gt;find_joint(&quot;LeftShoulder&quot;),
+                          source.skeleton-&gt;find_joint(&quot;LeftElbow&quot;)};
+  auto solved = separate_forward(selected, pose, solver, source.skeleton-&gt;find_joint(&quot;LeftWrist&quot;));
+  auto after = self_mesh_collisions(collision_surface(selected.character, solved.pose), query);
+  workflows::require(before.has_intersections(), &quot;Regression must exercise an actual crossing&quot;);
+  workflows::require(!after.has_intersections() &amp;&amp; after.pairs.empty(),
+                     &quot;Actual mesh crossing remains&quot;);
+  for (std::size_t j = 0; j &lt; pose.local.size(); ++j) {
+    workflows::require(pose.local[j].matrix().isApprox(original.local[j].matrix()),
+                       &quot;Input changed&quot;);
+    if (std::find(solver.active_joints.begin(), solver.active_joints.end(), int(j)) ==
+        solver.active_joints.end())
+      workflows::require(pose.local[j].matrix().isApprox(solved.pose.local[j].matrix()),
+                         &quot;Inactive joint changed&quot;);
+  }
+  std::cout &lt;&lt; &quot;Procedural target: actual crossing removed; input and inactive joints preserved\n&quot;;
+}
+
+} // namespace geometry_example
+
+int main(int argc, char **argv) {
+  try {
+    if (argc == 2 &amp;&amp; std::string(argv[1]) == &quot;--self-test&quot;) {
+      geometry_example::self_test();
+      return 0;
+    }
+    std::filesystem::path target_path, texture_dir, output = &quot;retarget-geometry-output&quot;,
+                                                    profile_path, capture, sequence;
+    bool view = false, cached = false;
+    for (int i = 1; i &lt; argc; ++i) {
+      std::string key = argv[i];
+      if (key == &quot;--view&quot;) {
+        view = true;
+        continue;
+      }
+      if (key == &quot;--cached&quot;) {
+        cached = true;
+        continue;
+      }
+      workflows::require(i + 1 &lt; argc, &quot;Missing option value&quot;);
+      std::string value = argv[++i];
+      if (key == &quot;--target&quot;)
+        target_path = value;
+      else if (key == &quot;--textures&quot;)
+        texture_dir = value;
+      else if (key == &quot;--profile&quot;)
+        profile_path = value;
+      else if (key == &quot;--output&quot;)
+        output = value;
+      else if (key == &quot;--capture&quot;)
+        capture = value;
+      else if (key == &quot;--sequence&quot;)
+        sequence = value;
+      else
+        throw std::invalid_argument(&quot;Unknown option &quot; + key);
+    }
+    workflows::require(
+        !target_path.empty(),
+        &quot;Use --target model.glb (or FBX with adapter) --textures directory --output directory&quot;);
+    AssetLoadOptions import;
+    import.fbx.texture_directory = texture_dir;
+    import.fbx.strict_textures = !texture_dir.empty();
+    auto asset = load_asset(target_path, import);
+    for (const auto &amp;warning : asset.warnings) std::cerr &lt;&lt; warning &lt;&lt; &#x27;\n&#x27;;
+    auto target = prepare_retarget_target(asset.character).character;
+    // Keep this Rocketbox example&#x27;s established preview material choices.
+    // File decoding and UV orientation belong to the shared importer.
+    if (!texture_dir.empty()) for (auto &amp;mesh : target.meshes) {
+      mesh.material.base_color.setOnes();
+      mesh.material.metallic=0; mesh.material.roughness=.9;
+      if (mesh.material.name.find(&quot;opacity&quot;) != std::string::npos) {
+        mesh.material.alpha_mode=AlphaMode::Mask;
+        mesh.material.double_sided=true;
+      }
+    }
+    std::filesystem::create_directories(output);
+    auto source = geometry_example::reach_motion();
+    auto profile = profile_path.empty() ? geometry_example::rocketbox_profile(source, target)
+                                        : load_retarget_profile(profile_path);
+    save_retarget_profile(output / &quot;profile.json&quot;, profile);
+    auto baseline = retarget(source, profile).motion;
+    // Stationary demonstration: place the lowest visible shoe vertex on the floor.
+    auto rest = sample(baseline, 0.);
+    double ground = 1e9;
+    for (const auto &amp;mesh : target.meshes) {
+      auto deformed = deform_mesh(mesh, rest);
+      for (int f = 0; f &lt; mesh.triangles.rows(); ++f)
+        for (int k = 0; k &lt; 3; ++k)
+          ground = std::min(ground, deformed.positions(mesh.triangles(f, k), 1));
+    }
+    for (std::size_t f = 0; f &lt; baseline.frames(); ++f)
+      baseline.frame(f)[0].translation.y() -= ground;
+    auto selected = geometry_example::select_regions(target, profile);
+    auto query = geometry_example::region_query(selected);
+    int shoulder = -1, elbow = -1, wrist = -1;
+    for (std::size_t j = 0; j &lt; profile.map.target_to_source.size(); ++j) {
+      if (profile.map.target_to_source[j] == source.skeleton-&gt;find_joint(&quot;LeftShoulder&quot;))
+        shoulder = int(j);
+      if (profile.map.target_to_source[j] == source.skeleton-&gt;find_joint(&quot;LeftElbow&quot;))
+        elbow = int(j);
+      if (profile.map.target_to_source[j] == source.skeleton-&gt;find_joint(&quot;LeftWrist&quot;))
+        wrist = int(j);
+    }
+    workflows::require(shoulder &gt;= 0 &amp;&amp; elbow &gt;= 0, &quot;Map the active arm joints&quot;);
+    PriorityIKOptions solver;
+    solver.active_joints = {shoulder, elbow};
+    solver.max_iterations = 35;
+    solver.position_tolerance = 2e-4;
+    auto corrected = baseline;
+    if (cached) {
+      corrected = load_motion(output / &quot;corrected.anima&quot;).motion;
+      workflows::require(corrected.frames() == baseline.frames() &amp;&amp;
+                             compatible(*corrected.skeleton, *baseline.skeleton),
+                         &quot;Cached motion does not match the target&quot;);
+    } else {
+      std::vector&lt;bool&gt; changed(baseline.frames(), false);
+      for (std::size_t f = 0; f &lt; baseline.frames(); ++f) {
+        double time = f * baseline.interval;
+        auto pose = sample(baseline, time);
+        auto solve = geometry_example::separate_forward(selected, pose, solver, wrist);
+        changed[f] =
+            pose.local[shoulder].rotation.angularDistance(solve.pose.local[shoulder].rotation) &gt;
+                1e-8 ||
+            pose.local[elbow].rotation.angularDistance(solve.pose.local[elbow].rotation) &gt; 1e-8;
+        std::copy(solve.pose.local.begin(), solve.pose.local.end(), corrected.frame(f).begin());
+      }
+      // Retain gradual arm motion across independently satisfied geometric poses.
+      // Smoothing is followed by a new full triangle query; its output is never
+      // assumed collision-free simply because the unsmoothed poses were clear.
+      corrected = smooth(corrected, 3, 1.5);
+      for (std::size_t f = 0; f &lt; corrected.frames(); ++f) {
+        bool affected = false;
+        for (int d = -3; d &lt;= 3; ++d)
+          if (int(f) + d &gt;= 0 &amp;&amp; int(f) + d &lt; int(changed.size()))
+            affected |= changed[int(f) + d];
+        if (!affected)
+          std::copy(baseline.frame(f).begin(), baseline.frame(f).end(), corrected.frame(f).begin());
+      }
+      for (std::size_t f = 0; f &lt; corrected.frames(); ++f)
+        for (std::size_t j = 0; j &lt; corrected.skeleton-&gt;size(); ++j)
+          if (int(j) != shoulder &amp;&amp; int(j) != elbow)
+            corrected.frame(f)[j] = baseline.frame(f)[j];
+    }
+    Json rows = Json::array();
+    std::size_t before_frames = 0, after_frames = 0, clearance_failures = 0;
+    double max_step = 0, max_change = 0, max_support_change = 0, min_separation = 1e9;
+    for (std::size_t f = 0; f &lt; baseline.frames(); ++f) {
+      double time = f * baseline.interval;
+      auto p = sample(baseline, time), result = sample(corrected, time);
+      auto before = self_mesh_collisions(collision_surface(selected.character, p), query);
+      auto after = self_mesh_collisions(collision_surface(selected.character, result), query);
+      before_frames += before.has_intersections();
+      after_frames += after.has_intersections();
+      clearance_failures += !after.pairs.empty();
+      double forearm_front = 1e9, torso_front = -1e9;
+      for (std::size_t m = 0; m &lt; selected.groups.size(); ++m) {
+        auto x = deform_mesh(selected.character.meshes[m], result).positions;
+        if (selected.groups[m] == 0)
+          forearm_front = std::min(forearm_front, x.col(2).minCoeff());
+        else
+          torso_front = std::max(torso_front, x.col(2).maxCoeff());
+      }
+      min_separation = std::min(min_separation, forearm_front - torso_front);
+      for (std::size_t j = 0; j &lt; p.local.size(); ++j) {
+        double change = p.local[j].rotation.angularDistance(result.local[j].rotation);
+        max_change = std::max(max_change, change);
+        if (int(j) != shoulder &amp;&amp; int(j) != elbow)
+          workflows::require(change &lt; 1e-7 &amp;&amp;
+                                 p.local[j].translation.isApprox(result.local[j].translation),
+                             &quot;Correction modified an inactive joint&quot;);
+        if (f)
+          max_step = std::max(max_step, corrected.frame(f - 1)[j].rotation.angularDistance(
+                                            result.local[j].rotation));
+      }
+      auto a = joint_positions(p), b = joint_positions(result);
+      for (std::size_t j = 0; j &lt; profile.map.target_to_source.size(); ++j)
+        if (profile.map.target_to_source[j] == source.skeleton-&gt;find_joint(&quot;LeftAnkle&quot;) ||
+            profile.map.target_to_source[j] == source.skeleton-&gt;find_joint(&quot;RightAnkle&quot;))
+          max_support_change = std::max(max_support_change, (a[j] - b[j]).norm());
+      rows.push_back({{&quot;time&quot;, time},
+                      {&quot;before_intersecting&quot;, before.has_intersections()},
+                      {&quot;after_intersecting&quot;, after.has_intersections()},
+                      {&quot;before_pairs&quot;, before.pairs.size()},
+                      {&quot;after_pairs&quot;, after.pairs.size()},
+                      {&quot;forearm_torso_forward_gap_m&quot;, forearm_front - torso_front}});
+      if (f % 30 == 0)
+        std::cout &lt;&lt; f &lt;&lt; &#x27;/&#x27; &lt;&lt; baseline.frames() &lt;&lt; &quot; checked frames\n&quot; &lt;&lt; std::flush;
+    }
+    save_motion(output / &quot;source.anima&quot;, MotionAsset{&quot;source&quot;, source});
+    save_motion(output / &quot;baseline.anima&quot;, MotionAsset{&quot;baseline&quot;, baseline});
+    save_motion(output / &quot;corrected.anima&quot;, MotionAsset{&quot;corrected&quot;, corrected});
+    Json report = {
+        {&quot;frames&quot;, baseline.frames()},
+        {&quot;duration&quot;, baseline.end()},
+        {&quot;before_intersecting_frames&quot;, before_frames},
+        {&quot;after_intersecting_frames&quot;, after_frames},
+        {&quot;after_clearance_violation_frames&quot;, clearance_failures},
+        {&quot;maximum_joint_change_radians&quot;, max_change},
+        {&quot;maximum_joint_step_radians&quot;, max_step},
+        {&quot;maximum_ankle_displacement_m&quot;, max_support_change},
+        {&quot;minimum_forward_gap_m&quot;, min_separation},
+        {&quot;smoothing_radius_frames&quot;, 3},
+        {&quot;smoothing_sigma_frames&quot;, 1.5},
+        {&quot;scope&quot;, &quot;Selected actual forearm/hand and torso triangles; forward reach seed and local &quot;
+                  &quot;triangle correction; no whole-body or continuous collision guarantee.&quot;},
+        {&quot;frames_report&quot;, rows}};
+    if (!cached)
+      write_json(output / &quot;report.json&quot;, report);
+    std::cout &lt;&lt; before_frames &lt;&lt; &quot; intersecting frames before; &quot; &lt;&lt; after_frames
+              &lt;&lt; &quot; after; maximum ankle displacement &quot; &lt;&lt; max_support_change &lt;&lt; &quot; m\n&quot;;
+    workflows::require(
+        clearance_failures == 0 &amp;&amp; max_step &lt;= .25,
+        &quot;Unresolved geometry or abrupt arm transition; inspect report.json before display&quot;);
+#ifdef ANIMA_WORKFLOW_VIEWER
+    if (view || !capture.empty() || !sequence.empty()) {
+      Viewer viewer;
+      viewer.add_character(target, baseline, &quot;Skeletal transfer&quot;);
+      viewer.add_character(target, corrected, &quot;Geometry correction&quot;);
+      workflows::style(viewer);
+      viewer.set_root_trails_visible(false);
+      viewer.set_mesh_visible(true);
+      viewer.set_skeleton_visible(false);
+      viewer.look_at({1.7f, 1.55f, 2.8f}, {0, .95f, 0});
+      ViewerCapture settings;
+      settings.width = 1440;
+      settings.height = 800;
+      settings.begin = 3;
+      settings.fps = 15;
+      if (!capture.empty())
+        viewer.capture_image(capture, settings);
+      if (!sequence.empty()) {
+        settings.width = 1440;
+        settings.height = 800;
+        settings.begin = 0;
+        settings.end = baseline.end();
+        viewer.capture_sequence(sequence, settings);
+      }
+      if (view) {
+        viewer.set_playing(true);
+        ViewerOptions options;
+        options.title = &quot;libanima | Geometry-aware retargeting&quot;;
+        viewer.launch(options);
+      }
+    }
+#else
+    workflows::require(!view &amp;&amp; capture.empty() &amp;&amp; sequence.empty(), &quot;Enable the viewer build&quot;);
+#endif
+  } catch (const std::exception &amp;error) {
+    std::cerr &lt;&lt; error.what() &lt;&lt; &#x27;\n&#x27;;
+    return 1;
+  }
+}
+</code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

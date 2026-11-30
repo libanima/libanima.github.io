@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Wrap native or application-defined controllers in a common update interface. Include &lt;anima/controller_methods.h&gt;."><title>controller_methods.h · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a class="active" aria-current="location" href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="false" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources" hidden><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="api.html">API reference</a><span aria-hidden="true">/</span><span aria-current="page">controller_methods.h</span></nav><h1>controller_methods.h</h1><p>Wrap native or application-defined controllers in a common update interface. Include <code>&lt;anima/controller_methods.h&gt;</code>.</p><a href="source/controller_methods.h" download>Download header</a><pre class="source"><code><span id="L1" class="source-line"><a class="line-no" href="#L1">1</a>// SPDX-License-Identifier: MPL-2.0</span>
+<span id="L2" class="source-line"><a class="line-no" href="#L2">2</a>#pragma once</span>
+<span id="L3" class="source-line"><a class="line-no" href="#L3">3</a>#include &quot;methods.h&quot;</span>
+<span id="L4" class="source-line"><a class="line-no" href="#L4">4</a>#include &quot;procedural_controller.h&quot;</span>
+<span id="L5" class="source-line"><a class="line-no" href="#L5">5</a></span>
+<span id="L6" class="source-line"><a class="line-no" href="#L6">6</a>namespace anima {</span>
+<span id="L7" class="source-line"><a class="line-no" href="#L7">7</a>struct ControllerRequest {</span>
+<span id="L8" class="source-line"><a class="line-no" href="#L8">8</a>  RuntimeInput input;</span>
+<span id="L9" class="source-line"><a class="line-no" href="#L9">9</a>  double dt = 0;</span>
+<span id="L10" class="source-line"><a class="line-no" href="#L10">10</a>};</span>
+<span id="L11" class="source-line"><a class="line-no" href="#L11">11</a>template &lt;class S&gt; struct ControllerStepT {</span>
+<span id="L12" class="source-line"><a class="line-no" href="#L12">12</a>  ControllerFrameT&lt;S&gt; frame;</span>
+<span id="L13" class="source-line"><a class="line-no" href="#L13">13</a>  bool accepted = true;</span>
+<span id="L14" class="source-line"><a class="line-no" href="#L14">14</a>};</span>
+<span id="L15" class="source-line"><a class="line-no" href="#L15">15</a>void check_controller_request(const ControllerRequest &amp;request);</span>
+<span id="L16" class="source-line"><a class="line-no" href="#L16">16</a>template &lt;class S&gt;</span>
+<span id="L17" class="source-line"><a class="line-no" href="#L17">17</a>void check_controller_step(const ControllerStepT&lt;S&gt; &amp;step, const SkeletonT&lt;S&gt; &amp;skeleton,</span>
+<span id="L18" class="source-line"><a class="line-no" href="#L18">18</a>                           RootOwnership root_owner);</span>
+<span id="L19" class="source-line"><a class="line-no" href="#L19">19</a></span>
+<span id="L20" class="source-line"><a class="line-no" href="#L20">20</a>/// Optional value-state adapter for native or application controllers.</span>
+<span id="L21" class="source-line"><a class="line-no" href="#L21">21</a>/// A copy is a checkpoint. reset() restores the supplied initial state and callable.</span>
+<span id="L22" class="source-line"><a class="line-no" href="#L22">22</a>/// Rejected/throwing updates do not commit the adapter&#x27;s owned state. This requires</span>
+<span id="L23" class="source-line"><a class="line-no" href="#L23">23</a>/// independent value semantics: mutations through shared pointers, external</span>
+<span id="L24" class="source-line"><a class="line-no" href="#L24">24</a>/// resources, or references captured by an application callable cannot be undone.</span>
+<span id="L25" class="source-line"><a class="line-no" href="#L25">25</a>/// This adapter copies state for safety; use direct update_* functions when the</span>
+<span id="L26" class="source-line"><a class="line-no" href="#L26">26</a>/// application manages its own state and requires allocation-sensitive execution.</span>
+<span id="L27" class="source-line"><a class="line-no" href="#L27">27</a>template &lt;class S&gt; class ControllerMethodT {</span>
+<span id="L28" class="source-line"><a class="line-no" href="#L28">28</a>  struct Operation {</span>
+<span id="L29" class="source-line"><a class="line-no" href="#L29">29</a>    virtual ~Operation() = default;</span>
+<span id="L30" class="source-line"><a class="line-no" href="#L30">30</a>    virtual std::unique_ptr&lt;Operation&gt; clone() const = 0;</span>
+<span id="L31" class="source-line"><a class="line-no" href="#L31">31</a>    virtual ControllerStepT&lt;S&gt; update(const ControllerRequest &amp;) = 0;</span>
+<span id="L32" class="source-line"><a class="line-no" href="#L32">32</a>    virtual void reset() = 0;</span>
+<span id="L33" class="source-line"><a class="line-no" href="#L33">33</a>  };</span>
+<span id="L34" class="source-line"><a class="line-no" href="#L34">34</a>  template &lt;class State, class Function&gt; struct Model final : Operation {</span>
+<span id="L35" class="source-line"><a class="line-no" href="#L35">35</a>    State state, initial;</span>
+<span id="L36" class="source-line"><a class="line-no" href="#L36">36</a>    std::function&lt;ControllerStepT&lt;S&gt;(State &amp;, const ControllerRequest &amp;)&gt; function,</span>
+<span id="L37" class="source-line"><a class="line-no" href="#L37">37</a>        initial_function;</span>
+<span id="L38" class="source-line"><a class="line-no" href="#L38">38</a>    Model(State s, Function f)</span>
+<span id="L39" class="source-line"><a class="line-no" href="#L39">39</a>        : state(s), initial(std::move(s)), function(f), initial_function(std::move(f)) {</span>
+<span id="L40" class="source-line"><a class="line-no" href="#L40">40</a>      if (!function)</span>
+<span id="L41" class="source-line"><a class="line-no" href="#L41">41</a>        throw std::invalid_argument(&quot;Empty controller operation&quot;);</span>
+<span id="L42" class="source-line"><a class="line-no" href="#L42">42</a>    }</span>
+<span id="L43" class="source-line"><a class="line-no" href="#L43">43</a>    std::unique_ptr&lt;Operation&gt; clone() const override { return std::make_unique&lt;Model&gt;(*this); }</span>
+<span id="L44" class="source-line"><a class="line-no" href="#L44">44</a>    ControllerStepT&lt;S&gt; update(const ControllerRequest &amp;r) override { return function(state, r); }</span>
+<span id="L45" class="source-line"><a class="line-no" href="#L45">45</a>    void reset() override {</span>
+<span id="L46" class="source-line"><a class="line-no" href="#L46">46</a>      state = initial;</span>
+<span id="L47" class="source-line"><a class="line-no" href="#L47">47</a>      function = initial_function;</span>
+<span id="L48" class="source-line"><a class="line-no" href="#L48">48</a>    }</span>
+<span id="L49" class="source-line"><a class="line-no" href="#L49">49</a>  };</span>
+<span id="L50" class="source-line"><a class="line-no" href="#L50">50</a></span>
+<span id="L51" class="source-line"><a class="line-no" href="#L51">51</a>public:</span>
+<span id="L52" class="source-line"><a class="line-no" href="#L52">52</a>  template &lt;class State, class Function&gt;</span>
+<span id="L53" class="source-line"><a class="line-no" href="#L53">53</a>  ControllerMethodT(MethodDescriptor descriptor, std::shared_ptr&lt;const SkeletonT&lt;S&gt;&gt; skeleton,</span>
+<span id="L54" class="source-line"><a class="line-no" href="#L54">54</a>                    RootOwnership root_owner, State initial, Function operation)</span>
+<span id="L55" class="source-line"><a class="line-no" href="#L55">55</a>      : descriptor_(std::move(descriptor)), skeleton_(std::move(skeleton)), root_owner_(root_owner),</span>
+<span id="L56" class="source-line"><a class="line-no" href="#L56">56</a>        operation_(</span>
+<span id="L57" class="source-line"><a class="line-no" href="#L57">57</a>            std::make_unique&lt;Model&lt;State, Function&gt;&gt;(std::move(initial), std::move(operation))) {</span>
+<span id="L58" class="source-line"><a class="line-no" href="#L58">58</a>    if (descriptor_.name.empty() || descriptor_.version &lt;= 0 || !skeleton_ ||</span>
+<span id="L59" class="source-line"><a class="line-no" href="#L59">59</a>        !descriptor_.capabilities.count(&quot;controller&quot;) ||</span>
+<span id="L60" class="source-line"><a class="line-no" href="#L60">60</a>        (root_owner_ != RootOwnership::Pose &amp;&amp; root_owner_ != RootOwnership::Separate))</span>
+<span id="L61" class="source-line"><a class="line-no" href="#L61">61</a>      throw std::invalid_argument(&quot;Invalid controller adapter&quot;);</span>
+<span id="L62" class="source-line"><a class="line-no" href="#L62">62</a>    validate(rest_pose(skeleton_));</span>
+<span id="L63" class="source-line"><a class="line-no" href="#L63">63</a>  }</span>
+<span id="L64" class="source-line"><a class="line-no" href="#L64">64</a>  ControllerMethodT(const ControllerMethodT &amp;other)</span>
+<span id="L65" class="source-line"><a class="line-no" href="#L65">65</a>      : descriptor_(other.descriptor_), skeleton_(other.skeleton_), root_owner_(other.root_owner_),</span>
+<span id="L66" class="source-line"><a class="line-no" href="#L66">66</a>        operation_(other.operation_ ? other.operation_-&gt;clone() : nullptr) {}</span>
+<span id="L67" class="source-line"><a class="line-no" href="#L67">67</a>  ControllerMethodT(ControllerMethodT &amp;&amp;) noexcept = default;</span>
+<span id="L68" class="source-line"><a class="line-no" href="#L68">68</a>  ControllerMethodT &amp;operator=(const ControllerMethodT &amp;other) {</span>
+<span id="L69" class="source-line"><a class="line-no" href="#L69">69</a>    if (this != &amp;other) {</span>
+<span id="L70" class="source-line"><a class="line-no" href="#L70">70</a>      ControllerMethodT candidate(other);</span>
+<span id="L71" class="source-line"><a class="line-no" href="#L71">71</a>      *this = std::move(candidate);</span>
+<span id="L72" class="source-line"><a class="line-no" href="#L72">72</a>    }</span>
+<span id="L73" class="source-line"><a class="line-no" href="#L73">73</a>    return *this;</span>
+<span id="L74" class="source-line"><a class="line-no" href="#L74">74</a>  }</span>
+<span id="L75" class="source-line"><a class="line-no" href="#L75">75</a>  ControllerMethodT &amp;operator=(ControllerMethodT &amp;&amp;) noexcept = default;</span>
+<span id="L76" class="source-line"><a class="line-no" href="#L76">76</a>  const MethodDescriptor &amp;descriptor() const { return descriptor_; }</span>
+<span id="L77" class="source-line"><a class="line-no" href="#L77">77</a>  const std::shared_ptr&lt;const SkeletonT&lt;S&gt;&gt; &amp;skeleton() const { return skeleton_; }</span>
+<span id="L78" class="source-line"><a class="line-no" href="#L78">78</a>  RootOwnership root_owner() const { return root_owner_; }</span>
+<span id="L79" class="source-line"><a class="line-no" href="#L79">79</a>  void reset() {</span>
+<span id="L80" class="source-line"><a class="line-no" href="#L80">80</a>    if (!operation_)</span>
+<span id="L81" class="source-line"><a class="line-no" href="#L81">81</a>      throw std::logic_error(&quot;Moved-from controller adapter&quot;);</span>
+<span id="L82" class="source-line"><a class="line-no" href="#L82">82</a>    auto candidate = operation_-&gt;clone();</span>
+<span id="L83" class="source-line"><a class="line-no" href="#L83">83</a>    candidate-&gt;reset();</span>
+<span id="L84" class="source-line"><a class="line-no" href="#L84">84</a>    operation_ = std::move(candidate);</span>
+<span id="L85" class="source-line"><a class="line-no" href="#L85">85</a>  }</span>
+<span id="L86" class="source-line"><a class="line-no" href="#L86">86</a>  MethodRun&lt;ControllerStepT&lt;S&gt;&gt; operator()(const ControllerRequest &amp;request) {</span>
+<span id="L87" class="source-line"><a class="line-no" href="#L87">87</a>    check_controller_request(request);</span>
+<span id="L88" class="source-line"><a class="line-no" href="#L88">88</a>    if (!operation_)</span>
+<span id="L89" class="source-line"><a class="line-no" href="#L89">89</a>      throw std::logic_error(&quot;Moved-from controller adapter&quot;);</span>
+<span id="L90" class="source-line"><a class="line-no" href="#L90">90</a>    auto candidate = operation_-&gt;clone();</span>
+<span id="L91" class="source-line"><a class="line-no" href="#L91">91</a>    auto result = candidate-&gt;update(request);</span>
+<span id="L92" class="source-line"><a class="line-no" href="#L92">92</a>    check_controller_step(result, *skeleton_, root_owner_);</span>
+<span id="L93" class="source-line"><a class="line-no" href="#L93">93</a>    MethodDiagnostics diagnostics{</span>
+<span id="L94" class="source-line"><a class="line-no" href="#L94">94</a>        result.accepted ? &quot;accepted&quot; : &quot;rejected&quot;,</span>
+<span id="L95" class="source-line"><a class="line-no" href="#L95">95</a>        {{&quot;step_duration&quot;, &quot;s&quot;, &quot;&quot;, request.dt},</span>
+<span id="L96" class="source-line"><a class="line-no" href="#L96">96</a>         {&quot;event_count&quot;, &quot;count&quot;, &quot;&quot;, double(result.frame.events.size())}},</span>
+<span id="L97" class="source-line"><a class="line-no" href="#L97">97</a>        {}};</span>
+<span id="L98" class="source-line"><a class="line-no" href="#L98">98</a>    validate_method_diagnostics(diagnostics);</span>
+<span id="L99" class="source-line"><a class="line-no" href="#L99">99</a>    if (result.accepted)</span>
+<span id="L100" class="source-line"><a class="line-no" href="#L100">100</a>      operation_ = std::move(candidate);</span>
+<span id="L101" class="source-line"><a class="line-no" href="#L101">101</a>    return {descriptor_, std::move(result), std::move(diagnostics)};</span>
+<span id="L102" class="source-line"><a class="line-no" href="#L102">102</a>  }</span>
+<span id="L103" class="source-line"><a class="line-no" href="#L103">103</a></span>
+<span id="L104" class="source-line"><a class="line-no" href="#L104">104</a>private:</span>
+<span id="L105" class="source-line"><a class="line-no" href="#L105">105</a>  MethodDescriptor descriptor_;</span>
+<span id="L106" class="source-line"><a class="line-no" href="#L106">106</a>  std::shared_ptr&lt;const SkeletonT&lt;S&gt;&gt; skeleton_;</span>
+<span id="L107" class="source-line"><a class="line-no" href="#L107">107</a>  RootOwnership root_owner_;</span>
+<span id="L108" class="source-line"><a class="line-no" href="#L108">108</a>  std::unique_ptr&lt;Operation&gt; operation_;</span>
+<span id="L109" class="source-line"><a class="line-no" href="#L109">109</a>};</span>
+<span id="L110" class="source-line"><a class="line-no" href="#L110">110</a></span>
+<span id="L111" class="source-line"><a class="line-no" href="#L111">111</a>/// Player input parameters must be empty; playback settings are fixed at construction.</span>
+<span id="L112" class="source-line"><a class="line-no" href="#L112">112</a>template &lt;class S&gt;</span>
+<span id="L113" class="source-line"><a class="line-no" href="#L113">113</a>ControllerMethodT&lt;S&gt; make_player_controller(const SampledMotionT&lt;S&gt; &amp;motion,</span>
+<span id="L114" class="source-line"><a class="line-no" href="#L114">114</a>                                            const PlaybackOptions &amp;options = {},</span>
+<span id="L115" class="source-line"><a class="line-no" href="#L115">115</a>                                            const PlaybackStateT&lt;S&gt; &amp;initial = {});</span>
+<span id="L116" class="source-line"><a class="line-no" href="#L116">116</a>template &lt;class S&gt;</span>
+<span id="L117" class="source-line"><a class="line-no" href="#L117">117</a>ControllerMethodT&lt;S&gt; make_player_controller(const CompressedMotionT&lt;S&gt; &amp;motion,</span>
+<span id="L118" class="source-line"><a class="line-no" href="#L118">118</a>                                            const PlaybackOptions &amp;options = {},</span>
+<span id="L119" class="source-line"><a class="line-no" href="#L119">119</a>                                            const PlaybackStateT&lt;S&gt; &amp;initial = {});</span>
+<span id="L120" class="source-line"><a class="line-no" href="#L120">120</a>/// Transition predicates define accepted parameter names; inputs remain open.</span>
+<span id="L121" class="source-line"><a class="line-no" href="#L121">121</a>template &lt;class S&gt;</span>
+<span id="L122" class="source-line"><a class="line-no" href="#L122">122</a>ControllerMethodT&lt;S&gt; make_state_machine_controller(const StateMachineT&lt;S&gt; &amp;machine,</span>
+<span id="L123" class="source-line"><a class="line-no" href="#L123">123</a>                                                   const StateMachineStateT&lt;S&gt; &amp;initial = {});</span>
+<span id="L124" class="source-line"><a class="line-no" href="#L124">124</a>template &lt;class S&gt;</span>
+<span id="L125" class="source-line"><a class="line-no" href="#L125">125</a>ControllerMethodT&lt;S&gt; make_blend_tree_controller(const BlendTreeT&lt;S&gt; &amp;tree,</span>
+<span id="L126" class="source-line"><a class="line-no" href="#L126">126</a>                                                const BlendTreeStateT&lt;S&gt; &amp;initial = {});</span>
+<span id="L127" class="source-line"><a class="line-no" href="#L127">127</a>/// Runtime parameters speed, turn_rate, period, and foot_lift override defaults.</span>
+<span id="L128" class="source-line"><a class="line-no" href="#L128">128</a>/// Rejected gait steps retain their diagnostic pose and do not advance state.</span>
+<span id="L129" class="source-line"><a class="line-no" href="#L129">129</a>template &lt;class S&gt;</span>
+<span id="L130" class="source-line"><a class="line-no" href="#L130">130</a>ControllerMethodT&lt;S&gt; make_gait_controller(const GaitRigT&lt;S&gt; &amp;rig, const GaitPattern &amp;pattern,</span>
+<span id="L131" class="source-line"><a class="line-no" href="#L131">131</a>                                          const GaitControl &amp;defaults = {});</span>
+<span id="L132" class="source-line"><a class="line-no" href="#L132">132</a>/// Same adapter with explicit idle and command-response policies.</span>
+<span id="L133" class="source-line"><a class="line-no" href="#L133">133</a>template &lt;class S&gt;</span>
+<span id="L134" class="source-line"><a class="line-no" href="#L134">134</a>ControllerMethodT&lt;S&gt; make_gait_controller(const GaitRigT&lt;S&gt; &amp;rig, const GaitPattern &amp;pattern,</span>
+<span id="L135" class="source-line"><a class="line-no" href="#L135">135</a>                                          const GaitControl &amp;defaults,</span>
+<span id="L136" class="source-line"><a class="line-no" href="#L136">136</a>                                          const GaitControllerOptions &amp;options);</span>
+<span id="L137" class="source-line"><a class="line-no" href="#L137">137</a>using ControllerStep = ControllerStepT&lt;double&gt;;</span>
+<span id="L138" class="source-line"><a class="line-no" href="#L138">138</a>using ControllerMethod = ControllerMethodT&lt;double&gt;;</span>
+<span id="L139" class="source-line"><a class="line-no" href="#L139">139</a>} // namespace anima</span></code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

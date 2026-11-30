@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Generate corresponding body and finger surface points from a skeletal mapping, then inspect or override them."><title>27_surface_atlas.cpp · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="true" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources"><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a class="active" aria-current="location" href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="resources.html">Resources</a><span aria-hidden="true">/</span><a href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><span aria-hidden="true">/</span><a href="source-examples.html">Example source catalog</a><span aria-hidden="true">/</span><span aria-current="page">27_surface_atlas.cpp</span></nav><h1>27_surface_atlas.cpp</h1><p>Generate corresponding body and finger surface points from a skeletal mapping, then inspect or override them.</p><p>For build instructions and usage, see <a href="tutorial-surface-atlas.html">Match surfaces across character shapes</a>.</p><a href="source/27_surface_atlas.cpp" download>Download source</a><pre><code>// SPDX-License-Identifier: MPL-2.0
+#include &quot;method_view.h&quot;
+#include &quot;procedural.h&quot;
+#include &quot;rigged_capsules.h&quot;
+#include &lt;iostream&gt;
+int main(int argc, char **argv) {
+  using namespace anima;
+  try {
+    auto fixture = examples::locomotion(&quot;humanoid&quot;, 0, 2, 30);
+    auto source = examples::rigged_capsules(fixture.motion.skeleton);
+    auto joints = source.skeleton-&gt;joints();
+    for (auto &amp;j : joints) {
+      if (j.name.find(&quot;Elbow&quot;) != std::string::npos || j.name.find(&quot;Wrist&quot;) != std::string::npos)
+        j.rest.translation *= 1.15;
+    }
+    auto target = examples::rigged_capsules(std::make_shared&lt;const Skeleton&gt;(joints), 1.4, 32);
+    auto mapping = map_by_name(*source.skeleton, *target.skeleton);
+    SurfaceAtlasOptions options;
+    auto atlas = build_surface_atlas(source, target, mapping, options);
+    std::cout &lt;&lt; atlas.matched &lt;&lt; &quot; body pairs; &quot; &lt;&lt; atlas.unresolved &lt;&lt; &quot; unresolved samples\n&quot;;
+    if (atlas.matched &lt; 200)
+      throw std::runtime_error(&quot;Insufficient body atlas coverage&quot;);
+    // More densely sample the articulated hand without requiring surface vectors.
+    auto hf = examples::locomotion(&quot;humanoid-hands&quot;, 0, 1, 30);
+    auto handSource = examples::rigged_capsules(hf.motion.skeleton);
+    auto hj = hf.motion.skeleton-&gt;joints();
+    for (auto &amp;j : hj)
+      if (j.name.find(&quot;Index&quot;) != std::string::npos || j.name.find(&quot;Middle&quot;) != std::string::npos)
+        j.rest.translation *= 1.08;
+    auto handTarget = examples::rigged_capsules(std::make_shared&lt;const Skeleton&gt;(hj), 1.05, 32);
+    SurfaceAtlasOptions handOptions;
+    handOptions.target_bones =
+        subtree(*handTarget.skeleton, handTarget.skeleton-&gt;find_joint(&quot;LeftWrist&quot;));
+    handOptions.target_bones.erase(handOptions.target_bones.begin());
+    handOptions.stations = {.15, .325, .5, .675, .85};
+    handOptions.radial_samples = 12;
+    auto hands =
+        build_surface_atlas(handSource, handTarget,
+                            map_by_name(*handSource.skeleton, *handTarget.skeleton), handOptions);
+    std::cout &lt;&lt; hands.matched &lt;&lt; &quot; hand pairs; &quot; &lt;&lt; hands.unresolved &lt;&lt; &quot; unresolved samples\n&quot;;
+    for (const auto *result : {&amp;atlas, &amp;hands}) {
+      std::map&lt;std::string, int&gt; reasons;
+      for (const auto &amp;sample : result-&gt;samples)
+        if (sample.correspondence &lt; 0)
+          ++reasons[atlas_status_name(sample.status)];
+      for (const auto &amp;entry : reasons)
+        std::cout &lt;&lt; entry.first &lt;&lt; &quot;: &quot; &lt;&lt; entry.second &lt;&lt; &#x27;\n&#x27;;
+    }
+    if (hands.matched &lt; 200)
+      throw std::runtime_error(&quot;Insufficient hand atlas coverage&quot;);
+    // Directly reusable as the surface-retargeting correspondence list. Keep the
+    // caller&#x27;s contact and relationship choices explicit; sampling alone creates no goals.
+    SurfaceRetargetOptions transfer;
+    transfer.correspondences = atlas.correspondences;
+    auto retargeted = retarget_surfaces(source, fixture.motion, target, mapping, transfer).motion;
+    double binding_error = 0;
+    const auto calibration = rest_pose(source.skeleton);
+    for (const auto &amp;s : atlas.samples)
+      if (s.status == AtlasStatus::Matched) {
+        const auto &amp;p = atlas.correspondences[s.correspondence].source;
+        binding_error = std::max(binding_error,
+                                 (skin_point(calibration, bind_landmark(source, calibration, p)) -
+                                  s.source_hits[0].position)
+                                     .norm());
+      }
+    std::cout &lt;&lt; &quot;Maximum material-point binding error: &quot; &lt;&lt; binding_error &lt;&lt; &quot; m\n&quot;;
+    if (binding_error &gt; 1e-10)
+      throw std::runtime_error(&quot;Atlas binding mismatch&quot;);
+    if (argc &gt; 1) {
+#ifdef ANIMA_CLASSICAL_VIEWER
+      // Material markers follow the same stored barycentric points as retargeting.
+      // Select one ring per long bone so the display remains readable.
+      auto add_markers = [&amp;](Character &amp;c, bool targetSide) {
+        auto cp = rest_pose(c.skeleton);
+        for (const auto &amp;s : atlas.samples)
+          if (s.status == AtlasStatus::Matched &amp;&amp; s.key.station == 1 &amp;&amp; s.key.angle % 2 == 0) {
+            const auto &amp;pair = atlas.correspondences[s.correspondence];
+            const auto &amp;lm = targetSide ? pair.target : pair.source;
+            auto point = bind_landmark(c, cp, lm);
+            Vec3&lt;double&gt; center = skin_point(cp, point);
+            auto marker = examples::box({.014, .014, .014}).meshes[0];
+            marker.positions.rowwise() += (center - Vec3&lt;double&gt;(0, .007, 0)).transpose();
+            marker.mesh_node = point.influences[0].joint;
+            marker.joint_nodes = {marker.mesh_node};
+            marker.inverse_bind = {forward_kinematics(cp)[marker.mesh_node].inverse()};
+            marker.weights = Matrix&lt;double&gt;::Ones(marker.positions.rows(), 1);
+            marker.material.base_color = {.12, .30, .48, 1};
+            c.meshes.push_back(std::move(marker));
+          }
+      };
+      // Rebuild the two views with markers only for this procedural rigid-skin fixture.
+      for (auto &amp;m : target.meshes)
+        m.material.base_color = {.48, .64, .76, 1};
+      Viewer marked;
+      add_markers(source, false);
+      add_markers(target, true);
+      marked.add_character(source, fixture.motion, &quot;Source surface&quot;);
+      marked.add_character(target, retargeted, &quot;Target surface&quot;);
+      marked.set_mesh_visible(true);
+      marked.set_skeleton_visible(false);
+      method_view(marked, argc, argv, .5);
+#else
+      throw std::invalid_argument(&quot;Build with ANIMA_BUILD_VIEWER for preview&quot;);
+#endif
+    }
+  } catch (const std::exception &amp;e) {
+    std::cerr &lt;&lt; e.what() &lt;&lt; &#x27;\n&#x27;;
+    return 1;
+  }
+}
+</code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

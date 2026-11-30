@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Save a branching processing recipe, reuse intermediate results, and recompute affected outputs after an edit."><title>Save and update animation workflows · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a class="active" aria-current="location" href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="false" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources" hidden><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="examples.html">Workflow examples</a><span aria-hidden="true">/</span><span aria-current="page">Save and update animation workflows</span></nav><div class="eyebrow"><a href="examples.html">Workflow example</a> · I/O module</div><h1>Save and update animation workflows</h1><p class="lead">Save a branching processing recipe, reuse intermediate results, and recompute affected outputs after an edit.</p><details class="page-contents"><summary>On this page</summary><nav aria-label="On this page"><a href="#build-and-run" class="toc-level-2">Build and run</a><a href="#create-a-reusable-recipe" class="toc-level-2">Create a reusable recipe</a><a href="#branch-and-update" class="toc-level-2">Branch and update</a><a href="#preserve-contact-intent" class="toc-level-2">Preserve contact intent</a><a href="#save-and-execute" class="toc-level-2">Save and execute</a><a href="#register-an-operation" class="toc-level-2">Register an operation</a><a href="#expected-output" class="toc-level-2">Expected output</a><a href="#example-program" class="toc-level-2">Example program</a><a href="#api-used-here" class="toc-level-2">API used here</a><a href="#continue-from-here" class="toc-level-2">Continue from here</a></nav></details><div class="lesson-context"><span>Useful background</span><div><a href="tutorial-timing.html">Edit timing and motion curves</a> · <a href="tutorial-evaluation.html">Datasets and motion measurements</a> · <a href="tutorial-extensions.html">Extend a research workflow</a></div></div><figure class="tutorial-image"><a href="assets/tutorial-reusable-workflows.png"><img src="assets/tutorial-reusable-workflows.png?v=1decc4fa129b" alt="Two executions of the same processing recipe at the same playback time, with speed factors of 1.25 on the left and 0.8 on the right."></a><figcaption>Two executions of the same processing recipe at the same playback time, with speed factors of 1.25 on the left and 0.8 on the right. <a href="assets/tutorial-reusable-workflows.png">Open full-size image</a>.</figcaption></figure><h2 id="build-and-run">Build and run</h2>
+<p>Run these commands from the libanima source directory. Optional dependency details are in <a href="modules.html">Modules</a>.</p>
+<pre><code>cmake -S . -B build-io -DCMAKE_BUILD_TYPE=Release -DANIMA_BUILD_IO=ON
+cmake --build build-io --target anima_reusable_workflow anima_cli --parallel</code></pre><pre><code>./build-io/anima_reusable_workflow --output recipe-output</code></pre><details class="viewer-build"><summary>Enable interactive viewing</summary><p>To inspect the motion in the viewer, build and run the example with these settings.</p><pre><code>cmake -S . -B build-viewer -DCMAKE_BUILD_TYPE=Release -DANIMA_BUILD_IO=ON -DANIMA_BUILD_VIEWER=ON
+cmake --build build-viewer --target anima_reusable_workflow --parallel
+./build-viewer/anima_reusable_workflow --output recipe-output --view</code></pre></details><h2 id="create-a-reusable-recipe">Create a reusable recipe</h2>
+<p>Link <code>anima::workflow</code> and include <code>&lt;anima/workflow.h&gt;</code>. This optional target is available with IO and uses the shared character/motion loader. The numerical core remains usable by itself. A recipe stores named operations, their inputs, parameters, and desired exports; the same recipe runs in C++ or through the CLI.</p>
+<pre><code>anima::WorkflowRecipe recipe;
+recipe.nodes = {
+  {&quot;source&quot;, &quot;load_motion&quot;, {}, {{&quot;path&quot;, &quot;walk.bvh&quot;}, {&quot;up&quot;, &quot;auto&quot;}}},
+  {&quot;timed&quot;, &quot;retime&quot;, {&quot;source&quot;}, {{&quot;speed&quot;, 1.25}}},
+  {&quot;measures&quot;, &quot;evaluate&quot;, {&quot;timed&quot;}}
+};
+recipe.exports = {{&quot;timed&quot;, &quot;edited.anima&quot;}, {&quot;measures&quot;, &quot;metrics.csv&quot;}};
+anima::Workflow workflow(recipe, anima::builtin_workflow_operations(), &quot;assets&quot;);
+auto run = anima::export_workflow(workflow, &quot;output&quot;);</code></pre>
+<p>The input path resolves against the supplied resource directory. Exports resolve against the separately chosen output directory. Loading options include clip selection, sampling rate, BVH units and up axis, AMC&#x27;s ASF companion, and texture paths. Automatic BVH up estimation is conservative; inspect its warning and override it when the rig is ambiguous. The <a href="formats.html">format guide</a> explains adapter coverage.</p>
+<h2 id="branch-and-update">Branch and update</h2>
+<p>Several nodes can share one input. The engine evaluates only the requested outputs and missing dependencies, retaining immutable snapshots. Updating a node invalidates that node and every downstream consumer, while unrelated branches remain cached.</p>
+<pre><code>workflow.set_parameters(&quot;timed&quot;, {{&quot;speed&quot;, 0.8}});
+auto next = workflow.evaluate({&quot;measures&quot;});
+auto metrics = std::get&lt;anima::EvaluationResult&gt;(*next.outputs.at(&quot;measures&quot;));</code></pre>
+<p><code>set_parameters()</code> replaces the full parameter object; it is not a patch. Invalid parameters, missing inputs, incompatible kinds, and cycles are rejected before committing the edit. An unchanged parameter object retains its cache. <code>run.stages</code> records executed stages and reused outputs, with diagnostics and elapsed call times. A failed stage throws with its name and leaves that result unavailable; successful dependencies can be reused on retry.</p>
+<p>The graph tracks declared dependencies, not changes to files or captured C++ state. After replacing an input file or changing callback state, call <code>workflow.invalidate(&quot;source&quot;)</code> on the affected node. Call <code>bind_motion()</code> again for a changed in-memory input. Returned snapshots stay valid across later updates. Use an independent workflow object for concurrent mutation.</p>
+<h2 id="preserve-contact-intent">Preserve contact intent</h2>
+<p>A <code>detect_contacts</code> node derives observations from its motion input. <code>contact_schedule</code> explicitly turns those observations into requested anchors. Alternatively, <code>load_schedule</code> loads an authored schedule as an independent input. Connect that schedule to <code>correct_contacts</code> or <code>refine_contacts</code>; changing the motion then reruns correction without silently changing the authored contact targets.</p>
+<p>Derived observations become stale when a processing operation changes the motion. Redetect them on the edited motion before using contact features. Merely calling <code>attach_contacts</code> does not make stale observations valid. Schedule and motion rigs and time ranges must agree. <code>refine_contacts</code> preserves the existing distinction between optimization termination and whether the requested constraints are satisfied.</p>
+<h2 id="save-and-execute">Save and execute</h2>
+<pre><code>anima::write_json(&quot;recipe.json&quot;, anima::encode(recipe));
+auto restored = anima::decode_workflow(anima::read_json(&quot;recipe.json&quot;));</code></pre>
+<p>Build the command-line tool and replay the recipe saved by the example:</p>
+<pre><code>cmake --build build-io --target anima_cli --parallel
+./build-io/anima workflow recipe-output/recipe.json recipe-output/cli</code></pre>
+<p>This command writes declared exports and <code>workflow-run.json</code>, including the recipe and stage diagnostics. In CLI execution, resource paths resolve beside the recipe. Built-in operations cover loading, retargeting, timing, smoothing, contact detection/correction/refinement, features, and measurements. See the <a href="workflow-recipes.html">workflow reference</a> for operation names and parameters.</p>
+<p>Motion exports support BVH and native <code>.anima</code>; glTF/GLB and FBX require their respective adapters. Native motion bundles retain motion and contact data, while glTF and FBX carry character geometry and the selected clip. FBX export uses sampled Euler curves; its report retains byte/key counts and material warnings. Feature <code>.anima</code> bundles include raw and normalized rows, normalization, and frame identifiers; CSV exports rows for inspection. Measurements support JSON and CSV, and contact tracks/schedules use JSON. Exports are sequential, so an I/O error can leave earlier files written. Known input paths are protected from overwrite.</p>
+<h2 id="register-an-operation">Register an operation</h2>
+<pre><code>auto registry = anima::builtin_workflow_operations();
+registry.add(&quot;my_filter&quot;, {
+  &quot;My motion filter&quot;, {anima::WorkflowKind::Motion}, anima::WorkflowKind::Motion,
+  [](const anima::Json &amp;p) { if (!p.empty()) throw std::invalid_argument(&quot;No settings&quot;); },
+  [](const anima::WorkflowContext &amp;, const anima::Json &amp;, const anima::WorkflowInputs &amp;i) {
+    auto asset = std::get&lt;anima::ImportedAsset&gt;(*i[0]);
+    // Apply your algorithm and return its result and diagnostics.
+    return anima::WorkflowResult{std::move(asset), anima::Json::object()};
+  }
+});</code></pre>
+<p>The application registers C++ code; recipe files cannot load executable plugins. Declare every data dependency and keep callback behavior deterministic. The graph checks output kinds and basic data validity, but it cannot establish the scientific correctness of a custom method. Recipes orchestrate double-precision assets; direct float and double algorithms remain accessible.</p>
+<h2 id="expected-output">Expected output</h2>
+<p>The example creates <code>recipe.json</code>, the generated <code>source.anima</code>, two result directories, and two execution reports. The first run uses speed 1.25. The update uses 0.8, reuses the loaded source, and recomputes processing, features, and measurements. Provide <code>--source motion.bvh --up z --units 0.01</code> when those conventions match your own file.</p>
+<p>For a custom objective inside a solver, see <a href="tutorial-custom-optimization.html">custom optimization terms</a>.</p><h2 id="example-program">Example program</h2><p><a href="source/57_reusable_workflow.cpp" download>Download 57_reusable_workflow.cpp</a>. This is the source used by the build target above.</p><details class="declaration"><summary>Read the C++ source</summary><pre><code>// SPDX-License-Identifier: MPL-2.0
+#include &quot;workflow_common.h&quot;
+#include &lt;anima/workflow.h&gt;
+using namespace anima;
+int main(int argc, char **argv) {
+  try {
+    workflows::Args args(argc, argv);
+    std::filesystem::create_directories(args.output);
+    WorkflowRecipe recipe;
+    if (args.source.empty()) {
+      MotionAsset asset;
+      asset.id = &quot;procedural-humanoid&quot;;
+      asset.motion = examples::locomotion(&quot;humanoid&quot;, .45, 2, 30).motion;
+      save_motion(args.output / &quot;source.anima&quot;, asset);
+      recipe.nodes.push_back({&quot;source&quot;, &quot;load_motion&quot;, {}, {{&quot;path&quot;, &quot;source.anima&quot;}}});
+    } else {
+      recipe.nodes.push_back({&quot;source&quot;,
+                              &quot;load_motion&quot;,
+                              {},
+                              {{&quot;path&quot;, std::filesystem::absolute(args.source).string()},
+                               {&quot;unit_scale&quot;, args.units},
+                               {&quot;up&quot;, args.up}}});
+    }
+    recipe.nodes.push_back({&quot;timed&quot;, &quot;retime&quot;, {&quot;source&quot;}, {{&quot;speed&quot;, 1.25}}});
+    recipe.nodes.push_back({&quot;smoothed&quot;, &quot;smooth&quot;, {&quot;timed&quot;}, {{&quot;radius&quot;, 1}}});
+    recipe.nodes.push_back(
+        {&quot;features&quot;, &quot;features&quot;, {&quot;smoothed&quot;}, {{&quot;joints&quot;, {0}}, {&quot;stride&quot;, 2}}});
+    recipe.nodes.push_back({&quot;measurements&quot;, &quot;evaluate&quot;, {&quot;smoothed&quot;}});
+    recipe.exports = {{&quot;smoothed&quot;, &quot;motion.anima&quot;},
+                      {&quot;features&quot;, &quot;features.anima&quot;},
+                      {&quot;measurements&quot;, &quot;measurements.csv&quot;}};
+    write_json(args.output / &quot;recipe.json&quot;, encode(recipe));
+    Workflow workflow(recipe, builtin_workflow_operations(), args.output);
+    auto first = export_workflow(workflow, args.output / &quot;first&quot;);
+    write_json(args.output / &quot;first-run.json&quot;, encode(first));
+    workflow.set_parameters(&quot;timed&quot;, {{&quot;speed&quot;, .8}});
+    workflows::require(!workflow.dirty(&quot;source&quot;) &amp;&amp; workflow.dirty(&quot;features&quot;),
+                       &quot;Dependency update failed&quot;);
+    auto updated = export_workflow(workflow, args.output / &quot;updated&quot;);
+    write_json(args.output / &quot;updated-run.json&quot;, encode(updated));
+    std::cout &lt;&lt; &quot;Saved recipe and two runs; changing speed reused the loaded source.\n&quot;;
+#ifdef ANIMA_WORKFLOW_VIEWER
+    if (args.visual()) {
+      Viewer viewer;
+      viewer.add_motion(std::get&lt;ImportedAsset&gt;(*first.outputs.at(&quot;smoothed&quot;)).motion.motion,
+                        &quot;Speed 1.25&quot;);
+      viewer.add_motion(std::get&lt;ImportedAsset&gt;(*updated.outputs.at(&quot;smoothed&quot;)).motion.motion,
+                        &quot;Speed 0.8&quot;);
+      workflows::style(viewer);
+      viewer.set_root_trails_visible(false);
+      viewer.set_layout(ViewerLayout::Comparison);
+      workflows::show(viewer, args, .5);
+    }
+#endif
+  } catch (const std::exception &amp;e) {
+    std::cerr &lt;&lt; e.what() &lt;&lt; &#x27;\n&#x27;;
+    return 1;
+  }
+}
+</code></pre></details><p>Shared example helpers: <a href="source/workflow_common.h" download><code>workflow_common.h</code></a>. Build the example from the source checkout using the commands above.</p><h2 id="api-used-here">API used here</h2><div class="api-links"><a href="type-workflow.html"><code>Workflow</code></a><a href="type-workflowrecipe.html"><code>WorkflowRecipe</code></a><a href="type-workflowregistry.html"><code>WorkflowRegistry</code></a><a href="function-decode-workflow.html"><code>decode_workflow</code></a><a href="function-export-workflow.html"><code>export_workflow</code></a></div><section class="next-reading"><h2 id="continue-from-here">Continue from here</h2><p>Use the background tutorials above to change one operation, or explore another <a href="examples.html">workflow example</a>.</p></section><nav class="lesson-nav" aria-label="Related learning pages"><a href="examples.html">All workflow examples</a><a href="tutorials.html">Browse individual operations</a></nav><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

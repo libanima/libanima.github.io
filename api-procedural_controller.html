@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Drive a gait with speed and turn commands while tracking stance and swing. Include &lt;anima/procedural_controller.h&gt;."><title>procedural_controller.h · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a class="active" aria-current="location" href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="false" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources" hidden><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="api.html">API reference</a><span aria-hidden="true">/</span><span aria-current="page">procedural_controller.h</span></nav><h1>procedural_controller.h</h1><p>Drive a gait with speed and turn commands while tracking stance and swing. Include <code>&lt;anima/procedural_controller.h&gt;</code>.</p><a href="source/procedural_controller.h" download>Download header</a><pre class="source"><code><span id="L1" class="source-line"><a class="line-no" href="#L1">1</a>// SPDX-License-Identifier: MPL-2.0</span>
+<span id="L2" class="source-line"><a class="line-no" href="#L2">2</a>#pragma once</span>
+<span id="L3" class="source-line"><a class="line-no" href="#L3">3</a>#include &quot;gait.h&quot;</span>
+<span id="L4" class="source-line"><a class="line-no" href="#L4">4</a>#include &quot;runtime.h&quot;</span>
+<span id="L5" class="source-line"><a class="line-no" href="#L5">5</a>#include &quot;terrain.h&quot;</span>
+<span id="L6" class="source-line"><a class="line-no" href="#L6">6</a>#include &lt;cmath&gt;</span>
+<span id="L7" class="source-line"><a class="line-no" href="#L7">7</a></span>
+<span id="L8" class="source-line"><a class="line-no" href="#L8">8</a>namespace anima {</span>
+<span id="L9" class="source-line"><a class="line-no" href="#L9">9</a>struct GaitControl {</span>
+<span id="L10" class="source-line"><a class="line-no" href="#L10">10</a>  double speed = .45;     // Signed distance/second along the current heading.</span>
+<span id="L11" class="source-line"><a class="line-no" href="#L11">11</a>  double turn_rate = 0;   // Radians/second about the rig&#x27;s up direction.</span>
+<span id="L12" class="source-line"><a class="line-no" href="#L12">12</a>  double period = 1;      // Seconds per stride; integrated, never used to reset phase.</span>
+<span id="L13" class="source-line"><a class="line-no" href="#L13">13</a>  double foot_lift = .10; // Captured at liftoff, so edits do not move an airborne foot abruptly.</span>
+<span id="L14" class="source-line"><a class="line-no" href="#L14">14</a>};</span>
+<span id="L15" class="source-line"><a class="line-no" href="#L15">15</a>struct GaitRouteOptions {</span>
+<span id="L16" class="source-line"><a class="line-no" href="#L16">16</a>  double arrival_radius = .04, turn_gain = 3, maximum_turn_rate = 2;</span>
+<span id="L17" class="source-line"><a class="line-no" href="#L17">17</a>};</span>
+<span id="L18" class="source-line"><a class="line-no" href="#L18">18</a>/// Shortest walkable route by Euclidean edge length on a caller&#x27;s navigation graph.</span>
+<span id="L19" class="source-line"><a class="line-no" href="#L19">19</a>/// Connections are directed. An empty path denotes an unreachable goal.</span>
+<span id="L20" class="source-line"><a class="line-no" href="#L20">20</a>std::vector&lt;std::size_t&gt; gait_route(const std::vector&lt;Eigen::Vector3d&gt; &amp;points,</span>
+<span id="L21" class="source-line"><a class="line-no" href="#L21">21</a>                                    const std::vector&lt;std::pair&lt;std::size_t, std::size_t&gt;&gt; &amp;edges,</span>
+<span id="L22" class="source-line"><a class="line-no" href="#L22">22</a>                                    std::size_t start, std::size_t goal);</span>
+<span id="L23" class="source-line"><a class="line-no" href="#L23">23</a>enum class GaitIdleMode { StepInPlace, Plant };</span>
+<span id="L24" class="source-line"><a class="line-no" href="#L24">24</a>struct GaitControllerOptions {</span>
+<span id="L25" class="source-line"><a class="line-no" href="#L25">25</a>  GaitIdleMode idle = GaitIdleMode::Plant;</span>
+<span id="L26" class="source-line"><a class="line-no" href="#L26">26</a>  double response_time = .25;   // Seconds for a smooth speed/yaw command response.</span>
+<span id="L27" class="source-line"><a class="line-no" href="#L27">27</a>  double idle_threshold = 1e-4; // Applied separately to speed and turn rate.</span>
+<span id="L28" class="source-line"><a class="line-no" href="#L28">28</a>};</span>
+<span id="L29" class="source-line"><a class="line-no" href="#L29">29</a>enum class GaitTerrainStatus {</span>
+<span id="L30" class="source-line"><a class="line-no" href="#L30">30</a>  NotRequested,</span>
+<span id="L31" class="source-line"><a class="line-no" href="#L31">31</a>  Placed,</span>
+<span id="L32" class="source-line"><a class="line-no" href="#L32">32</a>  NoSurface,</span>
+<span id="L33" class="source-line"><a class="line-no" href="#L33">33</a>  TooSteep,</span>
+<span id="L34" class="source-line"><a class="line-no" href="#L34">34</a>  StepTooHigh,</span>
+<span id="L35" class="source-line"><a class="line-no" href="#L35">35</a>  SwingBlocked</span>
+<span id="L36" class="source-line"><a class="line-no" href="#L36">36</a>};</span>
+<span id="L37" class="source-line"><a class="line-no" href="#L37">37</a>template &lt;class S&gt; struct GaitTerrainT {</span>
+<span id="L38" class="source-line"><a class="line-no" href="#L38">38</a>  CollisionSurfaceT&lt;S&gt; surface;</span>
+<span id="L39" class="source-line"><a class="line-no" href="#L39">39</a>  // Empty resolves landmarks from the calibration skeleton. Supply the result</span>
+<span id="L40" class="source-line"><a class="line-no" href="#L40">40</a>  // of setup_foot_landmarks(..., meshes).limbs() for geometry-derived soles.</span>
+<span id="L41" class="source-line"><a class="line-no" href="#L41">41</a>  std::vector&lt;FootLimbT&lt;S&gt;&gt; feet;</span>
+<span id="L42" class="source-line"><a class="line-no" href="#L42">42</a>  TerrainFootOptions placement; // Up follows the gait rig; local_up stays editable.</span>
+<span id="L43" class="source-line"><a class="line-no" href="#L43">43</a>  int swing_samples = 32;</span>
+<span id="L44" class="source-line"><a class="line-no" href="#L44">44</a>  double max_step_height = .4, max_lift = .5;</span>
+<span id="L45" class="source-line"><a class="line-no" href="#L45">45</a>  double body_height_softness = .01; // Metres, smooth approach to leg-reach height bounds.</span>
+<span id="L46" class="source-line"><a class="line-no" href="#L46">46</a>};</span>
+<span id="L47" class="source-line"><a class="line-no" href="#L47">47</a>template &lt;class S&gt; struct GaitControllerFrameT : ControllerFrameT&lt;S&gt; {</span>
+<span id="L48" class="source-line"><a class="line-no" href="#L48">48</a>  std::vector&lt;Vec3&lt;S&gt;&gt; foot_targets;</span>
+<span id="L49" class="source-line"><a class="line-no" href="#L49">49</a>  std::vector&lt;double&gt; phases;</span>
+<span id="L50" class="source-line"><a class="line-no" href="#L50">50</a>  std::vector&lt;bool&gt; stance;</span>
+<span id="L51" class="source-line"><a class="line-no" href="#L51">51</a>  std::vector&lt;S&gt; residuals;</span>
+<span id="L52" class="source-line"><a class="line-no" href="#L52">52</a>  bool accepted = true; // False: closest pose returned, controller state unchanged, no events.</span>
+<span id="L53" class="source-line"><a class="line-no" href="#L53">53</a>  bool idle = false;</span>
+<span id="L54" class="source-line"><a class="line-no" href="#L54">54</a>  std::vector&lt;GaitTerrainStatus&gt; terrain_status;</span>
+<span id="L55" class="source-line"><a class="line-no" href="#L55">55</a>  S terrain_body_shift = 0;</span>
+<span id="L56" class="source-line"><a class="line-no" href="#L56">56</a>};</span>
+<span id="L57" class="source-line"><a class="line-no" href="#L57">57</a>/// Kinematic, continuously cycling controller on the calibration ground plane.</span>
+<span id="L58" class="source-line"><a class="line-no" href="#L58">58</a>/// Integrates forward motion, yaw, and stride phase; locks stance feet and plans</span>
+<span id="L59" class="source-line"><a class="line-no" href="#L59">59</a>/// each swing at liftoff using the current command. At zero speed, the idle mode</span>
+<span id="L60" class="source-line"><a class="line-no" href="#L60">60</a>/// controls whether the feet plant or step in place. Turns, speed, and period</span>
+<span id="L61" class="source-line"><a class="line-no" href="#L61">61</a>/// may change between calls. transition_gait() changes the pattern on the same rig.</span>
+<span id="L62" class="source-line"><a class="line-no" href="#L62">62</a>/// Optional terrain fits sole endpoints, plans swing lift, and adjusts body height.</span>
+<span id="L63" class="source-line"><a class="line-no" href="#L63">63</a>/// Use gait_route() and follow_route() to travel along a navigation graph.</span>
+<span id="L64" class="source-line"><a class="line-no" href="#L64">64</a>/// Copying the controller saves a deterministic checkpoint; reset restarts it.</span>
+<span id="L65" class="source-line"><a class="line-no" href="#L65">65</a>template &lt;class S&gt; class ProceduralGaitControllerT {</span>
+<span id="L66" class="source-line"><a class="line-no" href="#L66">66</a>public:</span>
+<span id="L67" class="source-line"><a class="line-no" href="#L67">67</a>  ProceduralGaitControllerT(const GaitRigT&lt;S&gt; &amp;rig, const GaitPattern &amp;pattern);</span>
+<span id="L68" class="source-line"><a class="line-no" href="#L68">68</a>  /// Opt into planted idle and smooth speed/yaw changes. Existing two-argument</span>
+<span id="L69" class="source-line"><a class="line-no" href="#L69">69</a>  /// construction retains continuously cycling controls. With Plant, a stop</span>
+<span id="L70" class="source-line"><a class="line-no" href="#L70">70</a>  /// suppresses new liftoffs, lets airborne feet land, and then holds every foot.</span>
+<span id="L71" class="source-line"><a class="line-no" href="#L71">71</a>  ProceduralGaitControllerT(const GaitRigT&lt;S&gt; &amp;rig, const GaitPattern &amp;pattern,</span>
+<span id="L72" class="source-line"><a class="line-no" href="#L72">72</a>                            const GaitControllerOptions &amp;options);</span>
+<span id="L73" class="source-line"><a class="line-no" href="#L73">73</a>  ProceduralGaitControllerT(const GaitRigT&lt;S&gt; &amp;rig, const GaitPattern &amp;pattern,</span>
+<span id="L74" class="source-line"><a class="line-no" href="#L74">74</a>                            const GaitControllerOptions &amp;options, const GaitTerrainT&lt;S&gt; &amp;terrain);</span>
+<span id="L75" class="source-line"><a class="line-no" href="#L75">75</a>  /// dt in [0,10] seconds. Integration splits at support events and at most 1/120 s.</span>
+<span id="L76" class="source-line"><a class="line-no" href="#L76">76</a>  /// Unreachable IK at any internal step rejects the whole update atomically.</span>
+<span id="L77" class="source-line"><a class="line-no" href="#L77">77</a>  /// accepted=false returns the failed candidate for diagnostics, not committed motion.</span>
+<span id="L78" class="source-line"><a class="line-no" href="#L78">78</a>  /// Initial commands determine the initial cyclic pose. Later dt=0 calls leave it fixed.</span>
+<span id="L79" class="source-line"><a class="line-no" href="#L79">79</a>  GaitControllerFrameT&lt;S&gt; update(const GaitControl &amp;input, double dt);</span>
+<span id="L80" class="source-line"><a class="line-no" href="#L80">80</a>  /// Follow supplied world waypoints in order, braking and turning in the rig&#x27;s</span>
+<span id="L81" class="source-line"><a class="line-no" href="#L81">81</a>  /// ground plane. The cursor advances only after an accepted controller update.</span>
+<span id="L82" class="source-line"><a class="line-no" href="#L82">82</a>  GaitControllerFrameT&lt;S&gt; follow_route(const std::vector&lt;Vec3&lt;S&gt;&gt; &amp;points, std::size_t &amp;cursor,</span>
+<span id="L83" class="source-line"><a class="line-no" href="#L83">83</a>                                       const GaitControl &amp;control, double dt,</span>
+<span id="L84" class="source-line"><a class="line-no" href="#L84">84</a>                                       const GaitRouteOptions &amp;options = {});</span>
+<span id="L85" class="source-line"><a class="line-no" href="#L85">85</a>  /// Blend footfall schedules over stride cycles without resetting phase or</span>
+<span id="L86" class="source-line"><a class="line-no" href="#L86">86</a>  /// moving planted feet. Existing swings and scheduled liftoffs are retained;</span>
+<span id="L87" class="source-line"><a class="line-no" href="#L87">87</a>  /// later steps progressively align to the requested pattern. A foot can take</span>
+<span id="L88" class="source-line"><a class="line-no" href="#L88">88</a>  /// up to two further strides to settle after the interpolation interval.</span>
+<span id="L89" class="source-line"><a class="line-no" href="#L89">89</a>  /// A new request replaces the pending target from the current schedule.</span>
+<span id="L90" class="source-line"><a class="line-no" href="#L90">90</a>  void transition_gait(const GaitPattern &amp;pattern, double cycles = 1);</span>
+<span id="L91" class="source-line"><a class="line-no" href="#L91">91</a>  bool transitioning() const;</span>
+<span id="L92" class="source-line"><a class="line-no" href="#L92">92</a>  void reset();</span>
+<span id="L93" class="source-line"><a class="line-no" href="#L93">93</a>  double time() const { return time_; }</span>
+<span id="L94" class="source-line"><a class="line-no" href="#L94">94</a>  double phase() const { return phase_ - std::floor(phase_); }</span>
+<span id="L95" class="source-line"><a class="line-no" href="#L95">95</a>  const GaitRigT&lt;S&gt; &amp;rig() const { return rig_; }</span>
+<span id="L96" class="source-line"><a class="line-no" href="#L96">96</a>  const GaitPattern &amp;pattern() const { return pattern_; }</span>
+<span id="L97" class="source-line"><a class="line-no" href="#L97">97</a></span>
+<span id="L98" class="source-line"><a class="line-no" href="#L98">98</a>private:</span>
+<span id="L99" class="source-line"><a class="line-no" href="#L99">99</a>  struct Foot {</span>
+<span id="L100" class="source-line"><a class="line-no" href="#L100">100</a>    Vec3&lt;S&gt; start = Vec3&lt;S&gt;::Zero(), end = Vec3&lt;S&gt;::Zero();</span>
+<span id="L101" class="source-line"><a class="line-no" href="#L101">101</a>    Quat&lt;S&gt; start_rotation = Quat&lt;S&gt;::Identity(), end_rotation = Quat&lt;S&gt;::Identity();</span>
+<span id="L102" class="source-line"><a class="line-no" href="#L102">102</a>    double lift = 0;</span>
+<span id="L103" class="source-line"><a class="line-no" href="#L103">103</a>    bool stance = true;</span>
+<span id="L104" class="source-line"><a class="line-no" href="#L104">104</a>    double swing_begin = 0, swing_duration = 1, next_liftoff = 0;</span>
+<span id="L105" class="source-line"><a class="line-no" href="#L105">105</a>    GaitTerrainStatus terrain_status = GaitTerrainStatus::NotRequested;</span>
+<span id="L106" class="source-line"><a class="line-no" href="#L106">106</a>  };</span>
+<span id="L107" class="source-line"><a class="line-no" href="#L107">107</a>  struct Response {</span>
+<span id="L108" class="source-line"><a class="line-no" href="#L108">108</a>    double start = 0, slope = 0, target = 0, elapsed = 0;</span>
+<span id="L109" class="source-line"><a class="line-no" href="#L109">109</a>  };</span>
+<span id="L110" class="source-line"><a class="line-no" href="#L110">110</a>  GaitControllerOptions options_;</span>
+<span id="L111" class="source-line"><a class="line-no" href="#L111">111</a>  Response speed_response_, turn_response_;</span>
+<span id="L112" class="source-line"><a class="line-no" href="#L112">112</a>  bool idle_ = true;</span>
+<span id="L113" class="source-line"><a class="line-no" href="#L113">113</a>  GaitControllerFrameT&lt;S&gt; update_planted(const GaitControl &amp;input, double dt);</span>
+<span id="L114" class="source-line"><a class="line-no" href="#L114">114</a>  GaitRigT&lt;S&gt; rig_;</span>
+<span id="L115" class="source-line"><a class="line-no" href="#L115">115</a>  GaitPattern pattern_, initial_pattern_;</span>
+<span id="L116" class="source-line"><a class="line-no" href="#L116">116</a>  struct PatternTransition {</span>
+<span id="L117" class="source-line"><a class="line-no" href="#L117">117</a>    GaitPattern from, target;</span>
+<span id="L118" class="source-line"><a class="line-no" href="#L118">118</a>    double begin = 0, cycles = 1;</span>
+<span id="L119" class="source-line"><a class="line-no" href="#L119">119</a>  };</span>
+<span id="L120" class="source-line"><a class="line-no" href="#L120">120</a>  std::optional&lt;PatternTransition&gt; pattern_transition_;</span>
+<span id="L121" class="source-line"><a class="line-no" href="#L121">121</a>  GaitPattern pattern_at(double phase) const;</span>
+<span id="L122" class="source-line"><a class="line-no" href="#L122">122</a>  void schedule_stance(std::size_t foot);</span>
+<span id="L123" class="source-line"><a class="line-no" href="#L123">123</a>  std::vector&lt;Vec3&lt;S&gt;&gt; nominal_;</span>
+<span id="L124" class="source-line"><a class="line-no" href="#L124">124</a>  std::vector&lt;Quat&lt;S&gt;&gt; foot_rotation_;</span>
+<span id="L125" class="source-line"><a class="line-no" href="#L125">125</a>  std::vector&lt;Foot&gt; feet_;</span>
+<span id="L126" class="source-line"><a class="line-no" href="#L126">126</a>  Vec3&lt;S&gt; origin_, center_;</span>
+<span id="L127" class="source-line"><a class="line-no" href="#L127">127</a>  Quat&lt;S&gt; heading_ = Quat&lt;S&gt;::Identity();</span>
+<span id="L128" class="source-line"><a class="line-no" href="#L128">128</a>  double time_ = 0, phase_ = 0;</span>
+<span id="L129" class="source-line"><a class="line-no" href="#L129">129</a>  bool initialized_ = false;</span>
+<span id="L130" class="source-line"><a class="line-no" href="#L130">130</a>  std::optional&lt;GaitTerrainT&lt;S&gt;&gt; terrain_;</span>
+<span id="L131" class="source-line"><a class="line-no" href="#L131">131</a>  std::vector&lt;Vec3&lt;S&gt;&gt; sole_up_;</span>
+<span id="L132" class="source-line"><a class="line-no" href="#L132">132</a>  void initialize_terrain();</span>
+<span id="L133" class="source-line"><a class="line-no" href="#L133">133</a>  void plan_terrain_swing(std::size_t foot);</span>
+<span id="L134" class="source-line"><a class="line-no" href="#L134">134</a>  GaitTerrainStatus project_terrain(std::size_t foot, Vec3&lt;S&gt; &amp;position, Quat&lt;S&gt; &amp;rotation) const;</span>
+<span id="L135" class="source-line"><a class="line-no" href="#L135">135</a>  std::optional&lt;MeshRayHitT&lt;S&gt;&gt; terrain_hit(const Vec3&lt;S&gt; &amp;point) const;</span>
+<span id="L136" class="source-line"><a class="line-no" href="#L136">136</a>  S terrain_height() const;</span>
+<span id="L137" class="source-line"><a class="line-no" href="#L137">137</a>  void initialize(const GaitControl &amp;input);</span>
+<span id="L138" class="source-line"><a class="line-no" href="#L138">138</a>  void advance_root(const GaitControl &amp;input, double dt);</span>
+<span id="L139" class="source-line"><a class="line-no" href="#L139">139</a>  GaitControllerFrameT&lt;S&gt; solve() const;</span>
+<span id="L140" class="source-line"><a class="line-no" href="#L140">140</a>};</span>
+<span id="L141" class="source-line"><a class="line-no" href="#L141">141</a>using GaitControllerFrame = GaitControllerFrameT&lt;double&gt;;</span>
+<span id="L142" class="source-line"><a class="line-no" href="#L142">142</a>using ProceduralGaitController = ProceduralGaitControllerT&lt;double&gt;;</span>
+<span id="L143" class="source-line"><a class="line-no" href="#L143">143</a>using GaitTerrain = GaitTerrainT&lt;double&gt;;</span>
+<span id="L144" class="source-line"><a class="line-no" href="#L144">144</a>} // namespace anima</span></code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

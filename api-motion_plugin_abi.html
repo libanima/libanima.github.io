@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Implement the C interface for exchanging motion buffers with a native plug-in. Include &lt;anima/motion_plugin_abi.h&gt;."><title>motion_plugin_abi.h · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a class="active" aria-current="location" href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="false" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources" hidden><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="api.html">API reference</a><span aria-hidden="true">/</span><span aria-current="page">motion_plugin_abi.h</span></nav><h1>motion_plugin_abi.h</h1><p>Implement the C interface for exchanging motion buffers with a native plug-in. Include <code>&lt;anima/motion_plugin_abi.h&gt;</code>.</p><a href="source/motion_plugin_abi.h" download>Download header</a><pre class="source"><code><span id="L1" class="source-line"><a class="line-no" href="#L1">1</a>// SPDX-License-Identifier: MPL-2.0</span>
+<span id="L2" class="source-line"><a class="line-no" href="#L2">2</a>#ifndef ANIMA_MOTION_PLUGIN_ABI_H</span>
+<span id="L3" class="source-line"><a class="line-no" href="#L3">3</a>#define ANIMA_MOTION_PLUGIN_ABI_H</span>
+<span id="L4" class="source-line"><a class="line-no" href="#L4">4</a>#include &lt;stdint.h&gt;</span>
+<span id="L5" class="source-line"><a class="line-no" href="#L5">5</a></span>
+<span id="L6" class="source-line"><a class="line-no" href="#L6">6</a>#if defined(_WIN32)</span>
+<span id="L7" class="source-line"><a class="line-no" href="#L7">7</a>#define ANIMA_PLUGIN_EXPORT __declspec(dllexport)</span>
+<span id="L8" class="source-line"><a class="line-no" href="#L8">8</a>#define ANIMA_PLUGIN_CALL __cdecl</span>
+<span id="L9" class="source-line"><a class="line-no" href="#L9">9</a>#else</span>
+<span id="L10" class="source-line"><a class="line-no" href="#L10">10</a>#define ANIMA_PLUGIN_EXPORT __attribute__((visibility(&quot;default&quot;)))</span>
+<span id="L11" class="source-line"><a class="line-no" href="#L11">11</a>#define ANIMA_PLUGIN_CALL</span>
+<span id="L12" class="source-line"><a class="line-no" href="#L12">12</a>#endif</span>
+<span id="L13" class="source-line"><a class="line-no" href="#L13">13</a>#ifdef __cplusplus</span>
+<span id="L14" class="source-line"><a class="line-no" href="#L14">14</a>extern &quot;C&quot; {</span>
+<span id="L15" class="source-line"><a class="line-no" href="#L15">15</a>#endif</span>
+<span id="L16" class="source-line"><a class="line-no" href="#L16">16</a></span>
+<span id="L17" class="source-line"><a class="line-no" href="#L17">17</a>/* Native ABI v1, for a common OS, architecture and C calling convention.</span>
+<span id="L18" class="source-line"><a class="line-no" href="#L18">18</a>   The host owns every buffer. Only transforms and morph weights are writable.</span>
+<span id="L19" class="source-line"><a class="line-no" href="#L19">19</a>   A module must not retain any pointer after process returns or throw across this ABI. */</span>
+<span id="L20" class="source-line"><a class="line-no" href="#L20">20</a>typedef struct AnimaTransformV1 {</span>
+<span id="L21" class="source-line"><a class="line-no" href="#L21">21</a>  double translation[3], rotation_xyzw[4], scale[3];</span>
+<span id="L22" class="source-line"><a class="line-no" href="#L22">22</a>} AnimaTransformV1;</span>
+<span id="L23" class="source-line"><a class="line-no" href="#L23">23</a>typedef struct AnimaEventV1 {</span>
+<span id="L24" class="source-line"><a class="line-no" href="#L24">24</a>  const char *name;</span>
+<span id="L25" class="source-line"><a class="line-no" href="#L25">25</a>  double begin, end;</span>
+<span id="L26" class="source-line"><a class="line-no" href="#L26">26</a>  uint64_t name_bytes;</span>
+<span id="L27" class="source-line"><a class="line-no" href="#L27">27</a>} AnimaEventV1;</span>
+<span id="L28" class="source-line"><a class="line-no" href="#L28">28</a>typedef struct AnimaMorphsV1 {</span>
+<span id="L29" class="source-line"><a class="line-no" href="#L29">29</a>  int32_t joint;</span>
+<span id="L30" class="source-line"><a class="line-no" href="#L30">30</a>  uint32_t reserved;</span>
+<span id="L31" class="source-line"><a class="line-no" href="#L31">31</a>  uint64_t targets;</span>
+<span id="L32" class="source-line"><a class="line-no" href="#L32">32</a>  double *weights; /* Frame-major [frames][targets]. */</span>
+<span id="L33" class="source-line"><a class="line-no" href="#L33">33</a>} AnimaMorphsV1;</span>
+<span id="L34" class="source-line"><a class="line-no" href="#L34">34</a>typedef struct AnimaMotionV1 {</span>
+<span id="L35" class="source-line"><a class="line-no" href="#L35">35</a>  uint32_t struct_bytes, reserved;</span>
+<span id="L36" class="source-line"><a class="line-no" href="#L36">36</a>  uint64_t frames, joints;</span>
+<span id="L37" class="source-line"><a class="line-no" href="#L37">37</a>  double start, interval; /* Absolute seconds, last time = start + (frames-1)*interval. */</span>
+<span id="L38" class="source-line"><a class="line-no" href="#L38">38</a>  const char *const *joint_names;</span>
+<span id="L39" class="source-line"><a class="line-no" href="#L39">39</a>  const uint64_t *joint_name_bytes;</span>
+<span id="L40" class="source-line"><a class="line-no" href="#L40">40</a>  const int32_t *parents; /* -1 is a root. Joints need not be in traversal order. */</span>
+<span id="L41" class="source-line"><a class="line-no" href="#L41">41</a>  const AnimaTransformV1 *rest;</span>
+<span id="L42" class="source-line"><a class="line-no" href="#L42">42</a>  AnimaTransformV1 *local; /* Frame-major local TRS in metres, unit quaternion, diagonal scale. */</span>
+<span id="L43" class="source-line"><a class="line-no" href="#L43">43</a>  uint64_t events_count, morph_tracks_count;</span>
+<span id="L44" class="source-line"><a class="line-no" href="#L44">44</a>  const AnimaEventV1 *events;</span>
+<span id="L45" class="source-line"><a class="line-no" href="#L45">45</a>  const AnimaMorphsV1 *morph_tracks;</span>
+<span id="L46" class="source-line"><a class="line-no" href="#L46">46</a>} AnimaMotionV1;</span>
+<span id="L47" class="source-line"><a class="line-no" href="#L47">47</a>typedef struct AnimaMotionPluginV1 {</span>
+<span id="L48" class="source-line"><a class="line-no" href="#L48">48</a>  uint32_t abi_version, struct_bytes; /* v1 is 1. */</span>
+<span id="L49" class="source-line"><a class="line-no" href="#L49">49</a>  const char *name;                   /* Persistent, nonempty UTF-8. */</span>
+<span id="L50" class="source-line"><a class="line-no" href="#L50">50</a>  /* Zero means success. Write a message into the bounded error buffer on failure.</span>
+<span id="L51" class="source-line"><a class="line-no" href="#L51">51</a>     The parameter string is host-supplied UTF-8. C++ workflow callers pass JSON.</span>
+<span id="L52" class="source-line"><a class="line-no" href="#L52">52</a>     Concurrent calls may use separate motion buffers. */</span>
+<span id="L53" class="source-line"><a class="line-no" href="#L53">53</a>  int32_t(ANIMA_PLUGIN_CALL *process)(const AnimaMotionV1 *motion, const char *parameters,</span>
+<span id="L54" class="source-line"><a class="line-no" href="#L54">54</a>                                      char *error, uint64_t error_capacity);</span>
+<span id="L55" class="source-line"><a class="line-no" href="#L55">55</a>} AnimaMotionPluginV1;</span>
+<span id="L56" class="source-line"><a class="line-no" href="#L56">56</a>typedef const AnimaMotionPluginV1 *(ANIMA_PLUGIN_CALL *AnimaQueryMotionPluginV1)(void);</span>
+<span id="L57" class="source-line"><a class="line-no" href="#L57">57</a>/* Define the native entry point as ANIMA_PLUGIN_ENTRY { return &amp;descriptor; }. */</span>
+<span id="L58" class="source-line"><a class="line-no" href="#L58">58</a>#ifdef __cplusplus</span>
+<span id="L59" class="source-line"><a class="line-no" href="#L59">59</a>}</span>
+<span id="L60" class="source-line"><a class="line-no" href="#L60">60</a>#define ANIMA_PLUGIN_LINKAGE extern &quot;C&quot;</span>
+<span id="L61" class="source-line"><a class="line-no" href="#L61">61</a>#else</span>
+<span id="L62" class="source-line"><a class="line-no" href="#L62">62</a>#define ANIMA_PLUGIN_LINKAGE</span>
+<span id="L63" class="source-line"><a class="line-no" href="#L63">63</a>#endif</span>
+<span id="L64" class="source-line"><a class="line-no" href="#L64">64</a>#define ANIMA_PLUGIN_ENTRY                                                                         \</span>
+<span id="L65" class="source-line"><a class="line-no" href="#L65">65</a>  ANIMA_PLUGIN_LINKAGE ANIMA_PLUGIN_EXPORT const AnimaMotionPluginV1 *ANIMA_PLUGIN_CALL            \</span>
+<span id="L66" class="source-line"><a class="line-no" href="#L66">66</a>  anima_get_motion_plugin_v1(void)</span>
+<span id="L67" class="source-line"><a class="line-no" href="#L67">67</a>#endif</span></code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

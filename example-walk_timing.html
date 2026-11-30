@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Fit periodic body and swing-foot height corrections while keeping the planted feet fixed."><title>walk_timing.h · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="true" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources"><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a class="active" aria-current="location" href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="resources.html">Resources</a><span aria-hidden="true">/</span><a href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><span aria-hidden="true">/</span><a href="source-examples.html">Example source catalog</a><span aria-hidden="true">/</span><span aria-current="page">walk_timing.h</span></nav><h1>walk_timing.h</h1><p>Fit periodic body and swing-foot height corrections while keeping the planted feet fixed.</p><p>See the <a href="build.html">build guide</a> for build options and dependencies.</p><a href="source/walk_timing.h" download>Download source</a><pre><code>// SPDX-License-Identifier: MPL-2.0
+#pragma once
+#include &lt;Eigen/Cholesky&gt;
+
+namespace examples::walk_detail {
+// Fit one periodic stride, independent of the requested duration or frame rate.
+// The body correction is periodic. Swing corrections and their first two
+// derivatives vanish at contact boundaries, so planted feet remain untouched.
+constexpr int body_terms = 17, swing_terms = 7, terms = body_terms+swing_terms;
+inline Eigen::RowVectorXd body_basis(double phase) {
+  Eigen::RowVectorXd b = Eigen::RowVectorXd::Zero(terms);
+  b[0] = 1;
+  for (int k = 1; k &lt;= 8; ++k) {
+    b[2*k-1] = std::cos(2*std::acos(-1.)*k*phase);
+    b[2*k] = std::sin(2*std::acos(-1.)*k*phase);
+  }
+  return b;
+}
+inline Eigen::RowVectorXd swing_basis(double phase, double stance) {
+  Eigen::RowVectorXd b = Eigen::RowVectorXd::Zero(terms);
+  phase -= std::floor(phase);
+  if (phase &lt;= stance) return b;
+  const double u = (phase-stance)/(1-stance), angle = std::acos(-1.)*u;
+  const double envelope = std::pow(std::sin(angle), 3);
+  for (int k = 0; k &lt; swing_terms; ++k)
+    b[body_terms+k] = envelope*std::cos(k*angle);
+  return b;
+}
+struct LegPath {
+  Eigen::VectorXd vertical, horizontal2, clearance;
+  double upper = 0, lower = 0;
+};
+inline Eigen::VectorXd coordinate_stride(const Eigen::VectorXd &amp;height,
+    const std::array&lt;LegPath,2&gt; &amp;legs, double period, double stance) {
+  const int n = int(height.size());
+  const double dt = period/n, inv_dt2 = 1/(dt*dt);
+  Eigen::MatrixXd body(n,terms);
+  std::array&lt;Eigen::MatrixXd,2&gt; foot, distance_basis;
+  std::array&lt;Eigen::VectorXd,2&gt; reference;
+  for (int i = 0; i &lt; n; ++i) body.row(i) = body_basis(double(i)/n);
+  auto acceleration = [=](const Eigen::MatrixXd &amp;x) {
+    Eigen::MatrixXd a(x.rows(), x.cols());
+    for (int i = 0; i &lt; n; ++i)
+      a.row(i) = (x.row((i+1)%n)-2*x.row(i)+x.row((i+n-1)%n))*inv_dt2;
+    return a;
+  };
+  for (int leg = 0; leg &lt; 2; ++leg) {
+    foot[leg].resize(n,terms);
+    for (int i = 0; i &lt; n; ++i)
+      foot[leg].row(i) = swing_basis(double(i)/n+(leg ? .5 : 0), stance);
+    distance_basis[leg] = body-foot[leg];
+    const auto &amp;l = legs[leg];
+    Eigen::VectorXd angle(n);
+    for (int i = 0; i &lt; n; ++i)
+      angle[i] = std::acos(std::clamp((l.horizontal2[i]+l.vertical[i]*l.vertical[i]-
+          l.upper*l.upper-l.lower*l.lower)/(2*l.upper*l.lower), -1., 1.));
+    // A low-frequency reference retains the stride&#x27;s flexion and timing while
+    // removing the narrow extension notch. It is a kinematic shaping target.
+    reference[leg] = Eigen::VectorXd::Constant(n, angle.mean());
+    for (int k = 1; k &lt;= 3; ++k) {
+      const Eigen::VectorXd c = body.col(2*k-1), s = body.col(2*k);
+      reference[leg] += (2./n)*(angle.dot(c)*c+angle.dot(s)*s);
+    }
+  }
+  const Eigen::MatrixXd body_acceleration = acceleration(body);
+  auto evaluate = [&amp;](const Eigen::VectorXd &amp;q, Eigen::VectorXd &amp;residual,
+                      Eigen::MatrixXd &amp;jacobian) {
+    const Eigen::VectorXd dh = body*q;
+    if (dh.cwiseAbs().maxCoeff() &gt; .045) return false;
+    residual.resize(8*n); jacobian.resize(8*n,terms);
+    residual.segment(0,n) = dh/.02;
+    jacobian.middleRows(0,n) = body/.02;
+    residual.segment(n,n) = acceleration(height+dh).col(0)/3;
+    jacobian.middleRows(n,n) = body_acceleration/3;
+    for (int leg = 0; leg &lt; 2; ++leg) {
+      const auto &amp;l = legs[leg];
+      const Eigen::VectorXd df = foot[leg]*q, v = l.vertical+distance_basis[leg]*q;
+      if (df.cwiseAbs().maxCoeff() &gt; .05 || (l.clearance+df).minCoeff() &lt; -1e-10)
+        return false;
+      Eigen::VectorXd angle(n); Eigen::MatrixXd derivative(n,terms);
+      for (int i = 0; i &lt; n; ++i) {
+        const double cosine = (l.horizontal2[i]+v[i]*v[i]-l.upper*l.upper-l.lower*l.lower)/
+                              (2*l.upper*l.lower);
+        if (cosine &gt;= std::cos(7*std::acos(-1.)/180) || cosine &lt;= -1) return false;
+        angle[i] = std::acos(cosine);
+        derivative.row(i) = -v[i]/(l.upper*l.lower*std::sqrt(1-cosine*cosine))*
+                            distance_basis[leg].row(i);
+      }
+      const int row = (2+3*leg)*n;
+      residual.segment(row,n) = (angle-reference[leg])/.08;
+      jacobian.middleRows(row,n) = derivative/.08;
+      residual.segment(row+n,n) = acceleration(angle).col(0)/35;
+      jacobian.middleRows(row+n,n) = acceleration(derivative)/35;
+      residual.segment(row+2*n,n) = df/.04;
+      jacobian.middleRows(row+2*n,n) = foot[leg]/.04;
+    }
+    return true;
+  };
+  Eigen::VectorXd q = Eigen::VectorXd::Zero(terms), residual, trial_residual;
+  Eigen::MatrixXd jacobian, trial_jacobian;
+  if (!evaluate(q,residual,jacobian))
+    throw std::invalid_argument(&quot;Walk stride has insufficient leg or ground clearance&quot;);
+  for (int iteration = 0; iteration &lt; 32; ++iteration) {
+    Eigen::MatrixXd normal = jacobian.transpose()*jacobian;
+    normal.diagonal().array() += 1e-5;
+    const Eigen::VectorXd step = normal.ldlt().solve(-jacobian.transpose()*residual);
+    bool accepted = false; double weight = 1;
+    for (int line = 0; line &lt; 16; ++line, weight *= .5)
+      if (evaluate(q+weight*step,trial_residual,trial_jacobian) &amp;&amp;
+          trial_residual.squaredNorm() &lt; residual.squaredNorm()) {
+        q += weight*step; residual.swap(trial_residual); jacobian.swap(trial_jacobian);
+        accepted = true; break;
+      }
+    if (!accepted || (weight*step).norm() &lt; 1e-8) break;
+  }
+  return q;
+}
+} // namespace examples::walk_detail
+</code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

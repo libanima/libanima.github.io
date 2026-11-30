@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Explore eight-second motions on a quadruped, a two-legged creature, and an articulated hand, with tail edits and fingertip IK."><title>Edit tails and articulated hands · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a class="active" aria-current="location" href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="false" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources" hidden><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="examples.html">Workflow examples</a><span aria-hidden="true">/</span><span aria-current="page">Edit tails and articulated hands</span></nav><div class="eyebrow"><a href="examples.html">Workflow example</a> · Viewer</div><h1>Edit tails and articulated hands</h1><p class="lead">Explore eight-second motions on a quadruped, a two-legged creature, and an articulated hand, with tail edits and fingertip IK.</p><details class="page-contents"><summary>On this page</summary><nav aria-label="On this page"><a href="#build-and-run" class="toc-level-2">Build and run</a><a href="#select-an-original-example-rig" class="toc-level-2">Select an original example rig</a><a href="#keep-chain-selection-explicit" class="toc-level-2">Keep chain selection explicit</a><a href="#isolate-a-tail-action" class="toc-level-2">Isolate a tail action</a><a href="#move-a-finger-target" class="toc-level-2">Move a finger target</a><a href="#run-inspect-and-extend" class="toc-level-2">Run, inspect, and extend</a><a href="#example-program" class="toc-level-2">Example program</a><a href="#api-used-here" class="toc-level-2">API used here</a><a href="#continue-from-here" class="toc-level-2">Continue from here</a></nav></details><div class="lesson-context"><span>Useful background</span><div><a href="tutorial-skeletons.html">Skeletons, poses, and hierarchies</a> · <a href="tutorial-landmark-setup.html">Landmarks, attachments, and limb setup</a> · <a href="tutorial-inverse-kinematics.html">Solve inverse kinematics</a> · <a href="tutorial-quadruped-gaits.html">Quadruped walking, trotting, and galloping</a> · <a href="tutorial-biped-gaits.html">Two-legged creature walking and running</a></div></div><figure class="tutorial-image"><video id="motion-0" poster="assets/tutorial-workflow-quadruped.png?v=5e9c1486ffe7" controls playsinline preload="metadata" class="motion-video" aria-label="Eight seconds of a stylized quadruped diagonal gait. Left: source. Right: tail edit with unchanged foot placement."><source src="assets/workflow-quadruped.mp4?v=43303241cd91" type="video/mp4"></video><figcaption>Eight seconds of a stylized quadruped diagonal gait. Left: source. Right: tail edit with unchanged foot placement. <a href="assets/tutorial-workflow-quadruped.png">Open still image</a>.</figcaption></figure><figure class="tutorial-image"><video id="motion-1" poster="assets/tutorial-workflow-trex.png?v=d70f1ea21f13" controls playsinline preload="metadata" class="motion-video" aria-label="Eight seconds of two-legged creature motion. Left: source. Right: articulated tail edit."><source src="assets/workflow-trex.mp4?v=8449b56ba290" type="video/mp4"></video><figcaption>Eight seconds of two-legged creature motion. Left: source. Right: articulated tail edit. <a href="assets/tutorial-workflow-trex.png">Open still image</a>.</figcaption></figure><figure class="tutorial-image"><video id="motion-2" poster="assets/tutorial-workflow-hand.png?v=9c5b45db9bf0" controls playsinline preload="metadata" class="motion-video" aria-label="Four two-second hand grip cycles with varying closure strength. Left: source. Right: an additional index-finger IK target."><source src="assets/workflow-hand.mp4?v=ab9bf5cad050" type="video/mp4"></video><figcaption>Four two-second hand grip cycles with varying closure strength. Left: source. Right: an additional index-finger IK target. <a href="assets/tutorial-workflow-hand.png">Open still image</a>.</figcaption></figure><h2 id="build-and-run">Build and run</h2>
+<p>Run these commands from the libanima source directory. Optional dependency details are in <a href="modules.html">Modules</a>.</p>
+<pre><code>cmake -S . -B build-viewer -DCMAKE_BUILD_TYPE=Release -DANIMA_BUILD_VIEWER=ON
+cmake --build build-viewer --target anima_other_rigs_workflow --parallel</code></pre><pre><code>./build-viewer/anima_other_rigs_workflow --output workflow-output --view</code></pre><p>For named walking, trotting, galloping, or running presets and timing controls, start with <a href="tutorial-quadruped-gaits.html">quadruped gaits</a> or <a href="tutorial-biped-gaits.html">two-legged gaits</a>. This example focuses on independent tail and finger edits.</p>
+<h2 id="select-an-original-example-rig">Select an original example rig</h2>
+<p>The default is a quadruped. Append <code>--rig trex</code> for a two-legged creature or <code>--rig hand</code> for an articulated hand. Each preview shows eight seconds of original motion at normal speed, rendered with the library&#x27;s rounded stick geometry. The creatures continue their original motion while the tail edit changes; the hand performs four two-second grip cycles with different closure strengths. A hand includes a proportioned palm and fingers; the ordinary humanoid remains fingerless by default.</p>
+<h2 id="keep-chain-selection-explicit">Keep chain selection explicit</h2>
+<p>The quadruped and creature examples select their known ankle joints for <code>setup_foot_landmarks()</code>. The numerical setup works from the hierarchy and selected limbs rather than requiring a humanoid joint count. For your own rig, supply the intended chains and review the proposed sole landmarks. Unknown anatomy is not inferred from geometry alone.</p>
+<h2 id="isolate-a-tail-action">Isolate a tail action</h2>
+<p><code>subtree_mask()</code> selects the tail hierarchy. <code>additive_blend()</code> applies a changing tail rotation relative to the rest pose. The program checks every frame to confirm that this edit leaves the feet unchanged. This check concerns the masked edit; the source locomotion is an authored kinematic example rather than a physical gait simulation.</p>
+<h2 id="move-a-finger-target">Move a finger target</h2>
+<p>The hand example selects the index finger&#x27;s base, middle, and distal joint for two-bone IK. It rotates a target around the base while retaining the original base-to-target distance, keeping that target within the chain&#x27;s reach. The terminal segment follows the solved distal transform. The program reports and checks the largest target residual. Change the target or chain in the full source to experiment with another finger, and inspect clearance against neighboring fingers.</p>
+<h2 id="run-inspect-and-extend">Run, inspect, and extend</h2>
+<p>Append <code>--view</code> to open the viewer. <code>--capture result.png</code> writes a clean still, and <code>--sequence frames</code> writes a 1280 × 720 sequence at 30 fps with its timing record. These options need the viewer build and a window service. The embedded clips above use the program&#x27;s recorded motions at their original speed.</p>
+<p>See <a href="tutorial-scene-rendering.html">scene, camera, and capture</a> for cameras, rendering settings, and encoding a sequence as video.</p><h2 id="example-program">Example program</h2><p><a href="source/47_other_rigs_workflow.cpp" download>Download 47_other_rigs_workflow.cpp</a>. This is the source used by the build target above.</p><details class="declaration"><summary>Read the C++ source</summary><pre><code>// SPDX-License-Identifier: MPL-2.0
+#include &quot;workflow_common.h&quot;
+using namespace anima;
+int main(int argc, char **argv) {
+  try {
+    workflows::Args args(argc, argv);
+    if (args.rig != &quot;quadruped&quot; &amp;&amp; args.rig != &quot;trex&quot; &amp;&amp; args.rig != &quot;hand&quot;)
+      throw std::invalid_argument(&quot;Choose quadruped, trex, or hand&quot;);
+    auto fixture =
+        args.rig == &quot;hand&quot; ? examples::hand(2, 30) : examples::locomotion(args.rig, .3, 8, 30);
+    if (args.rig == &quot;hand&quot;) {
+      // Four grips at the original two-second tempo, with different closure strengths.
+      auto cycle = fixture.motion;
+      fixture.motion = workflows::recording(cycle.skeleton);
+      const std::array&lt;double, 4&gt; strengths{{.55, 1., .75, .4}};
+      const auto rest = rest_pose(cycle.skeleton);
+      for (int f = 0; f &lt;= 240; ++f) {
+        double time = f / 30.;
+        auto pose = sample(cycle, std::fmod(time, 2.));
+        workflows::append(fixture.motion, blend(rest, pose, strengths[std::min(3, int(time / 2))]));
+      }
+    }
+    auto result = fixture.motion;
+    double max_error = 0;
+    if (args.rig == &quot;hand&quot;) {
+      int base = result.skeleton-&gt;find_joint(&quot;IndexBase&quot;),
+          middle = result.skeleton-&gt;find_joint(&quot;IndexMiddle&quot;),
+          tip = result.skeleton-&gt;find_joint(&quot;IndexTip&quot;);
+      for (std::size_t f = 0; f &lt; result.frames(); ++f) {
+        auto p = sample(fixture.motion, f * result.interval);
+        auto points = joint_positions(p);
+        // Rotate the target around the base to retain the original reachable distance.
+        Eigen::Vector3d target =
+            points[base] +
+            Eigen::AngleAxisd(.12 * std::sin(std::acos(-1.) * f / 60.), Eigen::Vector3d::UnitX()) *
+                (points[tip] - points[base]);
+        IKTarget t;
+        t.joint = tip;
+        t.position = target;
+        IKOptions o;
+        o.method = IKMethod::TwoBone;
+        o.chain = {base, middle, tip};
+        auto r = solve_ik(p, {t}, o);
+        max_error = std::max(max_error, r.position_residuals[0]);
+        std::copy(r.pose.local.begin(), r.pose.local.end(), result.frame(f).begin());
+      }
+      workflows::require(max_error &lt; 1e-5, &quot;Finger target unresolved&quot;);
+    } else {
+      auto setup = setup_foot_landmarks(rest_pose(result.skeleton), fixture.feet);
+      workflows::require(setup.complete(), &quot;Explicit foot setup incomplete&quot;);
+      int tail = result.skeleton-&gt;find_joint(&quot;Tail&quot;);
+      auto mask = subtree_mask(*result.skeleton, tail);
+      auto reference = rest_pose(result.skeleton), edit = reference;
+      for (std::size_t f = 0; f &lt; result.frames(); ++f) {
+        edit.local[tail].rotation =
+            Quat&lt;double&gt;(Eigen::AngleAxisd(.18 * std::sin(f * .08), Eigen::Vector3d::UnitY()));
+        auto original = sample(fixture.motion, f * result.interval);
+        auto p = additive_blend(original, edit, reference, 1., mask);
+        for (int foot : fixture.feet)
+          max_error = std::max(max_error,
+                               (joint_positions(p)[foot] - joint_positions(original)[foot]).norm());
+        std::copy(p.local.begin(), p.local.end(), result.frame(f).begin());
+      }
+      workflows::require(max_error &lt; 1e-10, &quot;Tail mask changed feet&quot;);
+    }
+    validate(result);
+    std::cout &lt;&lt; args.rig &lt;&lt; &quot;: &quot; &lt;&lt; result.skeleton-&gt;size() &lt;&lt; &quot; joints; maximum &quot;
+              &lt;&lt; (args.rig == &quot;hand&quot; ? &quot;tip target residual&quot; : &quot;foot displacement&quot;) &lt;&lt; &quot; &quot;
+              &lt;&lt; max_error &lt;&lt; &quot; m\n&quot;;
+#ifdef ANIMA_WORKFLOW_VIEWER
+    if (args.visual()) {
+      Viewer v;
+      v.add_motion(fixture.motion, &quot;Source&quot;);
+      v.add_motion(result, &quot;Selected-chain edit&quot;);
+      workflows::style(v);
+      v.set_root_trails_visible(false);
+      v.set_plane_size(0, 200, 200);
+      if (args.rig == &quot;hand&quot;) {
+        auto environment = v.environment();
+        environment.shadow_mode = ViewerShadowMode::Projected;
+        environment.shadow_softness = .002f;
+        v.set_environment(environment);
+      }
+      if (args.rig == &quot;hand&quot;)
+        v.look_at({.29f, .72f, .43f}, {0, .35f, .10f});
+      else {
+        v.look_at({3.3f, 2.0f, 3.4f}, {0, .6f, .3f});
+        v.set_follow_target({0, -1, {0, .6f, 0}});
+        v.set_follow(true);
+      }
+      if (!args.capture.empty()) {
+        ViewerCapture capture;
+        capture.width = 1280;
+        capture.height = 720;
+        capture.begin = .8;
+        v.capture_image(args.capture, capture);
+      }
+      if (!args.sequence.empty()) {
+        ViewerCapture capture;
+        capture.width = 1280;
+        capture.height = 720;
+        capture.fps = 30;
+        capture.begin = 0;
+        capture.end = result.end();
+        v.capture_sequence(args.sequence, capture);
+      }
+      if (args.view || !args.interface.empty()) {
+        auto live = args;
+        live.capture.clear();
+        live.sequence.clear();
+        workflows::show(v, live, .8);
+      }
+    }
+#endif
+  } catch (const std::exception &amp;e) {
+    std::cerr &lt;&lt; e.what() &lt;&lt; &#x27;\n&#x27;;
+    return 1;
+  }
+}
+</code></pre></details><p>Shared example helpers: <a href="source/workflow_common.h" download><code>workflow_common.h</code></a>. Build the example from the source checkout using the commands above.</p><h2 id="api-used-here">API used here</h2><div class="api-links"><a href="function-subtree-mask.html"><code>subtree_mask</code></a><a href="function-additive-blend.html"><code>additive_blend</code></a><a href="function-setup-foot-landmarks.html"><code>setup_foot_landmarks</code></a><a href="function-solve-ik.html"><code>solve_ik</code></a></div><section class="next-reading"><h2 id="continue-from-here">Continue from here</h2><p>Use the background tutorials above to change one operation, or explore another <a href="examples.html">workflow example</a>.</p></section><nav class="lesson-nav" aria-label="Related learning pages"><a href="examples.html">All workflow examples</a><a href="tutorials.html">Browse individual operations</a></nav><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Create a floor, set a static or following camera, choose a rendering style, and capture output."><title>21_viewer_scene.cpp · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="true" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources"><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a class="active" aria-current="location" href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="resources.html">Resources</a><span aria-hidden="true">/</span><a href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><span aria-hidden="true">/</span><a href="source-examples.html">Example source catalog</a><span aria-hidden="true">/</span><span aria-current="page">21_viewer_scene.cpp</span></nav><h1>21_viewer_scene.cpp</h1><p>Create a floor, set a static or following camera, choose a rendering style, and capture output.</p><p>For build instructions and usage, see <a href="tutorial-scene-rendering.html">Scene, camera, and capture</a>.</p><a href="source/21_viewer_scene.cpp" download>Download source</a><pre><code>// SPDX-License-Identifier: MPL-2.0
+// See LICENSE in the libanima source distribution.
+#include &quot;procedural.h&quot;
+#include &lt;anima/viewer.h&gt;
+#include &lt;iostream&gt;
+int main(int argc, char **argv) {
+  using namespace anima;
+  try {
+    constexpr double duration = 12;
+    auto fixture = examples::locomotion(&quot;humanoid&quot;, .32, duration, 30);
+    auto neutral = examples::locomotion(&quot;humanoid&quot;, 0, 1.1, 30);
+    auto rig = setup_gait(sample(neutral.motion, 0), neutral.feet);
+    ProceduralGaitController controller(rig, biped_gait(BipedGait::Walk));
+    auto curved = fixture.motion;
+    curved.events.clear();
+    double maximum_residual = 0, stance_drift = 0, maximum_step = 0;
+    std::vector&lt;Eigen::Vector3d&gt; previous;
+    std::vector&lt;bool&gt; previous_stance;
+    for (std::size_t frame = 0; frame &lt; curved.frames(); ++frame) {
+      const double time = frame * curved.interval;
+      GaitControl command;
+      command.speed = .32;
+      command.period = 1.1;
+      command.turn_rate =
+          time &gt; 3 &amp;&amp; time &lt; 9 ? .24 * std::sin(std::acos(-1.) * (time - 3) / 6) : 0;
+      auto result = controller.update(command, frame ? curved.interval : 0);
+      if (!result.accepted)
+        throw std::runtime_error(&quot;Camera-follow gait exceeded leg reach&quot;);
+      // Preserve the source&#x27;s modest arm swing while the controller locks the feet through the
+      // turn.
+      auto source = sample(fixture.motion, time);
+      for (const auto &amp;name : {&quot;LeftShoulder&quot;, &quot;LeftElbow&quot;, &quot;RightShoulder&quot;, &quot;RightElbow&quot;}) {
+        const int joint = curved.skeleton-&gt;find_joint(name);
+        result.pose.local[joint].rotation = source.local[joint].rotation;
+      }
+      const auto positions = joint_positions(result.pose);
+      for (std::size_t foot = 0; foot &lt; fixture.feet.size(); ++foot) {
+        maximum_residual = std::max(maximum_residual, double(result.residuals[foot]));
+        if (!previous.empty() &amp;&amp; result.stance[foot] &amp;&amp; previous_stance[foot])
+          stance_drift = std::max(
+              stance_drift, (positions[fixture.feet[foot]] - previous[fixture.feet[foot]]).norm());
+      }
+      if (!previous.empty())
+        for (std::size_t j = 0; j &lt; positions.size(); ++j)
+          maximum_step = std::max(maximum_step, (positions[j] - previous[j]).norm());
+      previous = positions;
+      previous_stance = result.stance;
+      std::copy(result.pose.local.begin(), result.pose.local.end(), curved.frame(frame).begin());
+    }
+    const double travel =
+        (curved.frame(curved.frames() - 1)[0].translation - curved.frame(0)[0].translation).norm();
+    std::cout &lt;&lt; &quot;Camera-follow sequence: &quot; &lt;&lt; duration &lt;&lt; &quot; s; travel &quot; &lt;&lt; travel
+              &lt;&lt; &quot; m; foot residual &quot; &lt;&lt; maximum_residual &lt;&lt; &quot; m; stance drift &quot; &lt;&lt; stance_drift
+              &lt;&lt; &quot; m; maximum joint step &quot; &lt;&lt; maximum_step &lt;&lt; &quot; m\n&quot;;
+    if (maximum_residual &gt; 1e-4 || stance_drift &gt; 1e-4 || maximum_step &gt; .08 || travel &lt; 3)
+      throw std::runtime_error(&quot;Camera-follow demonstration exceeded motion checks&quot;);
+    fixture.motion = std::move(curved);
+    if (argc == 2 &amp;&amp; std::string(argv[1]) == &quot;--check&quot;)
+      return 0;
+    Viewer viewer;
+    auto actor = viewer.add_motion(fixture.motion, &quot;Character&quot;);
+    auto floor = viewer.add_plane(3, 3);
+    viewer.set_plane_size(floor, 200, 200);
+    auto environment = viewer_style(ViewerStyle::Studio);
+    environment.grid = true;
+    environment.grid_spacing = .5f;
+    environment.shadow_samples = 16;
+    viewer.set_environment(environment);
+    viewer.set_camera({{0, .85f, .2f}, .65f, .24f, 3.7f});
+    viewer.set_follow_target({actor, -1, {0, .85f, 0}});
+    viewer.set_time(.9);
+    viewer.set_playing(false);
+    ViewerCapture capture;
+    capture.width = 1600;
+    capture.height = 1000;
+    capture.begin = .9;
+    if (argc == 3 &amp;&amp; std::string(argv[1]) == &quot;--capture-dir&quot;) {
+      std::filesystem::create_directories(argv[2]);
+      for (const auto &amp;[style, name] : std::vector&lt;std::pair&lt;ViewerStyle, std::string&gt;&gt;{
+               {ViewerStyle::Preview, &quot;preview&quot;},
+               {ViewerStyle::Studio, &quot;studio&quot;},
+               {ViewerStyle::Technical, &quot;technical&quot;}}) {
+        auto settings = viewer_style(style);
+        settings.grid = false;
+        settings.shadow_samples = 16;
+        viewer.set_environment(settings);
+        viewer.capture_image(std::filesystem::path(argv[2]) / (name + &quot;.png&quot;), capture);
+        if (viewer.time() != .9)
+          throw std::runtime_error(&quot;Still capture changed playback time&quot;);
+      }
+    } else if (argc == 4 &amp;&amp; std::string(argv[1]) == &quot;--video&quot;) {
+      capture.width = 1280;
+      capture.height = 720;
+      capture.begin = 0;
+      capture.end = duration;
+      capture.fps = 15;
+      viewer.set_follow(true);
+      viewer.capture_video(argv[2], capture, argv[3]);
+      if (viewer.time() != .9)
+        throw std::runtime_error(&quot;Video capture changed playback time&quot;);
+    } else if (argc == 3 &amp;&amp; std::string(argv[1]) == &quot;--sequence&quot;) {
+      capture.width = 1280;
+      capture.height = 720;
+      capture.begin = 0;
+      capture.end = duration;
+      capture.fps = 15;
+      viewer.set_follow(true);
+      viewer.capture_sequence(argv[2], capture);
+      capture.begin = 6;
+      viewer.capture_image(std::filesystem::path(argv[2]).parent_path() / &quot;poster.png&quot;, capture);
+    } else if (argc == 1 || (argc == 2 &amp;&amp; std::string(argv[1]) == &quot;--view&quot;)) {
+      ViewerOptions options;
+      options.title = &quot;libanima | Scene and rendering&quot;;
+      options.samples = 8;
+      viewer.launch(options);
+    } else
+      throw std::invalid_argument(&quot;Use --view, --check, --capture-dir directory, --sequence &quot;
+                                  &quot;directory, or --video file.mp4 ffmpeg-path&quot;);
+  } catch (const std::exception &amp;e) {
+    std::cerr &lt;&lt; e.what() &lt;&lt; &#x27;\n&#x27;;
+    return 1;
+  }
+}
+</code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

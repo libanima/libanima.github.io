@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Turn a directory of motions into consistently processed clips, features, and a per-file report."><title>44_collection_workflow.cpp · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="true" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources"><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a class="active" aria-current="location" href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="resources.html">Resources</a><span aria-hidden="true">/</span><a href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><span aria-hidden="true">/</span><a href="source-examples.html">Example source catalog</a><span aria-hidden="true">/</span><span aria-current="page">44_collection_workflow.cpp</span></nav><h1>44_collection_workflow.cpp</h1><p>Turn a directory of motions into consistently processed clips, features, and a per-file report.</p><p>For build instructions and usage, see <a href="tutorial-motion-collection.html">Prepare a motion collection</a>.</p><a href="source/44_collection_workflow.cpp" download>Download source</a><pre><code>// SPDX-License-Identifier: MPL-2.0
+#include &quot;workflow_common.h&quot;
+#include &lt;anima/io.h&gt;
+#include &lt;fstream&gt;
+using namespace anima;
+int main(int argc, char **argv) {
+  try {
+    workflows::Args args(argc, argv);
+    std::filesystem::create_directories(args.output);
+    bool fixture = args.inputs.empty();
+    if (fixture) {
+      args.inputs = args.output / &quot;inputs&quot;;
+      std::filesystem::create_directories(args.inputs);
+      int i = 0;
+      for (double speed : {.25, .5, .75}) {
+        auto motion = examples::locomotion(&quot;humanoid&quot;, speed, 2, 30).motion;
+        motion.events.clear(); // BVH has no event channel.
+        save_bvh(args.inputs / (&quot;walk-&quot; + std::to_string(i++) + &quot;.bvh&quot;), motion);
+      }
+      std::ofstream(args.inputs / &quot;invalid.bvh&quot;)
+          &lt;&lt; &quot;deliberately invalid input for failure reporting\n&quot;;
+    }
+    DatasetManifest manifest;
+    manifest.name = &quot;motion-collection&quot;;
+    for (auto &amp;entry : std::filesystem::directory_iterator(args.inputs))
+      if (entry.path().extension() == &quot;.bvh&quot;) {
+        DatasetEntry e;
+        e.id = entry.path().stem().string();
+        e.motion = std::filesystem::absolute(entry.path());
+        manifest.entries.push_back(e);
+      }
+    std::sort(manifest.entries.begin(), manifest.entries.end(),
+              [](auto &amp;a, auto &amp;b) { return a.id &lt; b.id; });
+    AssetLoaderT&lt;double&gt; loader = [&amp;](const DatasetEntry &amp;e) {
+      MotionAsset a;
+      a.id = e.id;
+      a.motion = load_bvh(e.motion, args.bvh_options());
+      return a;
+    };
+    ProcessingStage stage;
+    stage.name = &quot;resample-60Hz&quot;;
+    stage.operation = [](MotionAsset &amp;a) { a.motion = resample(a.motion, 60); };
+    stage.contacts = DerivedContactPolicy::Invalidate;
+    ProcessingStage contact_stage;
+    contact_stage.name = &quot;detect-contacts&quot;;
+    contact_stage.contacts = DerivedContactPolicy::Preserve;
+    contact_stage.operation = [](MotionAsset &amp;a) {
+      std::vector&lt;int&gt; feet;
+      auto roles = suggest_mapping(*a.motion.skeleton, *a.motion.skeleton).source_roles;
+      for (std::size_t j = 0; j &lt; roles.size(); ++j)
+        if (roles[j] == &quot;left.foot&quot; || roles[j] == &quot;right.foot&quot;)
+          feet.push_back(int(j));
+      if (feet.size() == 2)
+        a.contacts = detect_foot_contacts(
+            a.motion, setup_foot_landmarks(rest_pose(a.motion.skeleton), feet).limbs());
+    };
+    auto batch = process_dataset&lt;double&gt;(manifest, loader, {stage, contact_stage});
+    Json report = {{&quot;outputs&quot;, Json::array()}, {&quot;failures&quot;, Json::array()}};
+    for (auto &amp;a : batch.outputs) {
+      save_motion(args.output / (a.id + &quot;.anima&quot;), a);
+      report[&quot;outputs&quot;].push_back({{&quot;id&quot;, a.id},
+                                   {&quot;frames&quot;, a.motion.frames()},
+                                   {&quot;contacts&quot;, a.contacts ? a.contacts-&gt;contacts.size() : 0}});
+    }
+    for (const auto &amp;failure : batch.failures)
+      report[&quot;failures&quot;].push_back(
+          {{&quot;id&quot;, failure.id}, {&quot;stage&quot;, failure.stage}, {&quot;message&quot;, failure.message}});
+    write_json(args.output / &quot;report.json&quot;, report);
+    write_json(args.output / &quot;manifest.json&quot;, encode(manifest));
+    workflows::require(!batch.outputs.empty(), &quot;No usable motions; inspect report.json&quot;);
+    if (!batch.outputs.empty()) {
+      auto database = build_database(batch.outputs);
+      write_features_csv(args.output / &quot;features.csv&quot;, database);
+    }
+    if (fixture)
+      workflows::require(batch.outputs.size() == 3 &amp;&amp; batch.failures.size() == 1,
+                         &quot;Per-file failure isolation changed&quot;);
+    std::cout &lt;&lt; batch.outputs.size() &lt;&lt; &quot; outputs; &quot; &lt;&lt; batch.failures.size()
+              &lt;&lt; &quot; reported failures\n&quot;;
+#ifdef ANIMA_WORKFLOW_VIEWER
+    if (args.visual() &amp;&amp; !batch.outputs.empty()) {
+      Viewer v;
+      for (const auto &amp;a : batch.outputs)
+        v.add_motion(a.motion, a.id);
+      workflows::style(v);
+      v.look_at({2.8f, 2.0f, 4.0f}, {0, .9f, .5f});
+      workflows::show(v, args, .8);
+    }
+#endif
+  } catch (const std::exception &amp;e) {
+    std::cerr &lt;&lt; e.what() &lt;&lt; &#x27;\n&#x27;;
+    return 1;
+  }
+}
+</code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

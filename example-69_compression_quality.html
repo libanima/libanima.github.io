@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Control joint and surface displacement error at stored and intermediate motion times."><title>69_compression_quality.cpp · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="true" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources"><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a class="active" aria-current="location" href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="resources.html">Resources</a><span aria-hidden="true">/</span><a href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><span aria-hidden="true">/</span><a href="source-examples.html">Example source catalog</a><span aria-hidden="true">/</span><span aria-current="page">69_compression_quality.cpp</span></nav><h1>69_compression_quality.cpp</h1><p>Control joint and surface displacement error at stored and intermediate motion times.</p><p>For build instructions and usage, see <a href="tutorial-compression-quality.html">Character-space compression accuracy</a>.</p><a href="source/69_compression_quality.cpp" download>Download source</a><pre><code>// SPDX-License-Identifier: MPL-2.0
+#include &quot;binding_scene.h&quot;
+#include &quot;procedural.h&quot;
+#include &lt;anima/compression.h&gt;
+#include &lt;anima/skin_binding.h&gt;
+#include &lt;chrono&gt;
+#include &lt;fstream&gt;
+#include &lt;iomanip&gt;
+#include &lt;iostream&gt;
+using namespace anima;
+namespace {
+void row(std::ostream &amp;out, const char *name, const QualityCompressedMotion &amp;result) {
+  Pose pose;
+  sample(result.motion, result.motion.start(), pose);
+  constexpr int count = 4000;
+  double checksum = 0;
+  const auto begin = std::chrono::steady_clock::now();
+  for (int i = 0; i &lt; count; ++i) {
+    double time = result.motion.start() + result.motion.duration() * double(i % 997) / 996;
+    sample(result.motion, time, pose);
+    checksum += pose.local.back().rotation.w();
+  }
+  const double microseconds =
+      std::chrono::duration&lt;double, std::micro&gt;(std::chrono::steady_clock::now() - begin).count() /
+      count;
+  const auto &amp;s = result.motion.statistics();
+  const auto &amp;r = result.report;
+  out &lt;&lt; name &lt;&lt; &#x27;,&#x27; &lt;&lt; s.source_value_bytes &lt;&lt; &#x27;,&#x27; &lt;&lt; s.encoded_value_bytes + s.descriptor_bytes
+      &lt;&lt; &#x27;,&#x27; &lt;&lt; r.initial.max_joint_error &lt;&lt; &#x27;,&#x27; &lt;&lt; r.final.max_joint_error &lt;&lt; &#x27;,&#x27;
+      &lt;&lt; r.initial.max_surface_error &lt;&lt; &#x27;,&#x27; &lt;&lt; r.final.max_surface_error &lt;&lt; &#x27;,&#x27; &lt;&lt; r.restored_tracks
+      &lt;&lt; &#x27;,&#x27; &lt;&lt; r.validation_samples &lt;&lt; &#x27;,&#x27; &lt;&lt; r.validation_passes &lt;&lt; &#x27;,&#x27; &lt;&lt; microseconds &lt;&lt; &#x27;\n&#x27;;
+  if (!r.passed || !std::isfinite(checksum))
+    throw std::runtime_error(&quot;Invalid quality compression result&quot;);
+}
+} // namespace
+int main(int argc, char **argv) {
+  try {
+    std::ofstream file;
+    if (argc == 3 &amp;&amp; std::string(argv[1]) == &quot;--output&quot;)
+      file.open(argv[2]);
+    else if (argc != 1)
+      throw std::invalid_argument(&quot;Use --output report.csv or no arguments&quot;);
+    if (argc == 3 &amp;&amp; !file)
+      throw std::runtime_error(&quot;Cannot open output report&quot;);
+    std::ostream &amp;out = argc == 3 ? file : std::cout;
+    out &lt;&lt; std::setprecision(9)
+        &lt;&lt; &quot;case,source_value_bytes,packed_values_and_descriptors,joint_before_m,joint_after_m,&quot;
+           &quot;surface_before_m,surface_after_m,restored_tracks,checked_times,validation_passes,&quot;
+           &quot;sample_us\n&quot;;
+    auto humanoid = examples::locomotion(&quot;humanoid&quot;, .4, 12, 30).motion;
+    CompressionQualityOptions quality;
+    quality.joints = {
+        humanoid.skeleton-&gt;find_joint(&quot;LeftHand&quot;), humanoid.skeleton-&gt;find_joint(&quot;RightHand&quot;),
+        humanoid.skeleton-&gt;find_joint(&quot;LeftToe&quot;), humanoid.skeleton-&gt;find_joint(&quot;RightToe&quot;)};
+    quality.joint_tolerance = 1e-5;
+    row(out, &quot;hands_and_feet&quot;, compress_motion_quality(humanoid, quality));
+    auto character = examples::binding_scene(15, 12);
+    character.meshes[0] = bind_skin(character.meshes[0], rest_pose(character.skeleton));
+    auto motion = examples::binding_motion(character.skeleton);
+    quality = {};
+    quality.check_joints = false;
+    quality.surface_tolerance = 1e-5;
+    quality.surfaces = {{0, {}, SkinningMethod::LinearBlend}};
+    row(out, &quot;linear_skin_surface&quot;, compress_motion_quality(character, motion, quality));
+    quality.surfaces[0].method = SkinningMethod::DualQuaternion;
+    row(out, &quot;dual_quaternion_surface&quot;, compress_motion_quality(character, motion, quality));
+    std::cerr &lt;&lt; &quot;Errors cover the declared source/intermediate validation grid, not a continuous &quot;
+                 &quot;bound.\n&quot;
+              &lt;&lt; &quot;Sampling timing uses 4000 calls with a reused pose on this machine; byte counts &quot;
+                 &quot;exclude shared skeletons and allocator overhead.\n&quot;;
+  } catch (const std::exception &amp;e) {
+    std::cerr &lt;&lt; e.what() &lt;&lt; &#x27;\n&#x27;;
+    return 1;
+  }
+}
+</code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

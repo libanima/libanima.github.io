@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Detect a floor crossing between stored poses and refine the transition to clear the floor."><title>71_transition_clearance.cpp · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="true" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources"><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a class="active" aria-current="location" href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="resources.html">Resources</a><span aria-hidden="true">/</span><a href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><span aria-hidden="true">/</span><a href="source-examples.html">Example source catalog</a><span aria-hidden="true">/</span><span aria-current="page">71_transition_clearance.cpp</span></nav><h1>71_transition_clearance.cpp</h1><p>Detect a floor crossing between stored poses and refine the transition to clear the floor.</p><p>See the <a href="build.html">build guide</a> for build options and dependencies.</p><a href="source/71_transition_clearance.cpp" download>Download source</a><pre><code>// SPDX-License-Identifier: MPL-2.0
+#include &quot;workflow_common.h&quot;
+#include &lt;fstream&gt;
+using namespace anima;
+int main(int argc, char **argv) {
+  try {
+    workflows::Args args(argc, argv);
+    // A moving one-metre link has clear stored poses, but its interpolated tip
+    // crosses the floor. Translation is allowed so the link can pass above it.
+    std::vector&lt;Joint&gt; joints(2);
+    joints[0].name = &quot;base&quot;;
+    joints[1].name = &quot;tip&quot;;
+    joints[1].parent = 0;
+    joints[1].rest.translation = {0, -1, 0};
+    SampledMotion input;
+    input.skeleton = std::make_shared&lt;const Skeleton&gt;(joints);
+    input.interval = 1;
+    for (double angle : {-.7, -.7, .7, .7, .7}) {
+      auto pose = rest_pose(input.skeleton);
+      pose.local[0].translation = {0, .9, 0};
+      pose.local[0].rotation = rotation_exp&lt;double&gt;({0, 0, angle});
+      input.local.insert(input.local.end(), pose.local.begin(), pose.local.end());
+    }
+    TransitionConstraints constraints;
+    constraints.clearances = {{joint_point&lt;double&gt;(1), Plane{}, 0, 1}};
+    const auto before = motion_clearance(input, constraints.clearances);
+    TransitionRefinementOptions options;
+    options.preserve_root_motion = false;
+    options.boundary_frames = 1;
+    options.temporal.solver.variables = PoseVariables{{}, {0}};
+    options.temporal.world_acceleration_weight = 0;
+    options.max_refinements = 8;
+    const auto result = refine_transition(input, constraints, options);
+    workflows::require(before.has_violation(), &quot;Expected interframe floor crossing&quot;);
+    workflows::require(result.trajectory.constraints_satisfied &amp;&amp; result.clearance.clear(),
+                       &quot;Transition clearance unresolved&quot;);
+    std::filesystem::create_directories(args.output);
+    save_bvh(args.output / &quot;input.bvh&quot;, input);
+    save_bvh(args.output / &quot;refined.bvh&quot;, result.trajectory.motion);
+    std::ofstream csv(args.output / &quot;tip-height.csv&quot;);
+    csv &lt;&lt; &quot;time,input_height,refined_height\n&quot;;
+    for (int f = 0; f &lt;= 400; ++f) {
+      const double t = f * .01;
+      csv &lt;&lt; t &lt;&lt; &#x27;,&#x27; &lt;&lt; skin_point(sample(input, t), constraints.clearances[0].point).y() &lt;&lt; &#x27;,&#x27;
+          &lt;&lt; skin_point(sample(result.trajectory.motion, t), constraints.clearances[0].point).y()
+          &lt;&lt; &#x27;\n&#x27;;
+    }
+    std::cout &lt;&lt; &quot;Interframe crossing detected; refined intervals clear within &quot;
+              &lt;&lt; options.clearance.tolerance &lt;&lt; &quot; m; subdivisions &quot; &lt;&lt; result.refinements
+              &lt;&lt; &quot;; output frames &quot; &lt;&lt; result.trajectory.motion.frames() &lt;&lt; &#x27;\n&#x27;;
+  } catch (const std::exception &amp;e) {
+    std::cerr &lt;&lt; e.what() &lt;&lt; &#x27;\n&#x27;;
+    return 1;
+  }
+}
+</code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

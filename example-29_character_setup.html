@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Inspect an imported rig and remove rest-joint scale while preserving its skinned rest surface."><title>29_character_setup.cpp · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="true" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources"><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a class="active" aria-current="location" href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="resources.html">Resources</a><span aria-hidden="true">/</span><a href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><span aria-hidden="true">/</span><a href="source-examples.html">Example source catalog</a><span aria-hidden="true">/</span><span aria-current="page">29_character_setup.cpp</span></nav><h1>29_character_setup.cpp</h1><p>Inspect an imported rig and remove rest-joint scale while preserving its skinned rest surface.</p><p>For build instructions and usage, see <a href="tutorial-character-setup.html">Prepare an imported character</a>.</p><a href="source/29_character_setup.cpp" download>Download source</a><pre><code>// SPDX-License-Identifier: MPL-2.0
+#include &quot;procedural.h&quot;
+#include &quot;rigged_capsules.h&quot;
+#include &lt;anima/character_setup.h&gt;
+#include &lt;iostream&gt;
+#ifdef ANIMA_SETUP_GLTF
+#include &lt;anima/gltf.h&gt;
+#endif
+#ifdef ANIMA_SETUP_FBX
+#include &lt;anima/fbx.h&gt;
+#endif
+#ifdef ANIMA_SETUP_VIEWER
+#include &lt;anima/viewer.h&gt;
+#endif
+using namespace anima;
+
+// An original procedural character with a centimetre-to-metre helper scale,
+// similar to the rest hierarchy encountered in some imported files.
+Character scaled_fixture() {
+  auto c = examples::rigged_capsules(examples::locomotion(&quot;humanoid&quot;, 0, 1, 10).motion.skeleton);
+  c.name = &quot;Scaled procedural character&quot;;
+  const auto before = forward_kinematics(rest_pose(c.skeleton));
+  auto joints = c.skeleton-&gt;joints();
+  for (auto &amp;joint : joints)
+    if (joint.parent &lt; 0)
+      joint.rest.scale.setConstant(.01);
+    else
+      joint.rest.translation *= 100;
+  c.skeleton = std::make_shared&lt;const Skeleton&gt;(joints);
+  const auto after = forward_kinematics(rest_pose(c.skeleton));
+  for (auto &amp;mesh : c.meshes)
+    for (std::size_t k = 0; k &lt; mesh.joint_nodes.size(); ++k) {
+      const int j = mesh.joint_nodes[k];
+      mesh.inverse_bind[k] = after[j].inverse() * before[j] * mesh.inverse_bind[k];
+    }
+  validate(c);
+  return c;
+}
+Character read_character(const std::filesystem::path &amp;path) {
+#ifdef ANIMA_SETUP_GLTF
+  if (path.extension() == &quot;.gltf&quot; || path.extension() == &quot;.glb&quot;)
+    return load_gltf(path);
+#endif
+#ifdef ANIMA_SETUP_FBX
+  if (path.extension() == &quot;.fbx&quot;)
+    return load_fbx(path);
+#endif
+  throw std::invalid_argument(&quot;Enable the matching glTF/FBX adapter for the supplied file&quot;);
+}
+int main(int argc, char **argv) {
+  try {
+    std::filesystem::path input, capture;
+    bool view = false;
+    for (int i = 1; i &lt; argc; ++i) {
+      const std::string a = argv[i];
+      if (a == &quot;--input&quot; &amp;&amp; i + 1 &lt; argc)
+        input = argv[++i];
+      else if (a == &quot;--capture&quot; &amp;&amp; i + 1 &lt; argc)
+        capture = argv[++i];
+      else if (a == &quot;--view&quot;)
+        view = true;
+      else
+        throw std::invalid_argument(
+            &quot;Usage: anima_character_setup [--input character.glb|character.fbx] &quot;
+            &quot;[--view | --capture image.png]&quot;);
+    }
+    const auto imported = input.empty() ? scaled_fixture() : read_character(input);
+    const auto inspection = inspect_character(imported);
+    std::cout &lt;&lt; inspection.joints &lt;&lt; &quot; joints; &quot; &lt;&lt; inspection.scaled_joints.size()
+              &lt;&lt; &quot; nonunit local scales\n&quot;;
+    for (const auto &amp;issue : inspection.issues) {
+      const char *level = issue.severity == CharacterIssueSeverity::Error     ? &quot;error&quot;
+                          : issue.severity == CharacterIssueSeverity::Warning ? &quot;warning&quot;
+                                                                              : &quot;info&quot;;
+      std::cout &lt;&lt; level &lt;&lt; &quot;: &quot; &lt;&lt; issue.message &lt;&lt; &#x27;\n&#x27;;
+    }
+    if (!inspection.can_prepare_target)
+      return 1;
+    const auto result = prepare_retarget_target(imported);
+    std::cout &lt;&lt; &quot;Rest joint preservation: &quot; &lt;&lt; result.max_joint_position_error
+              &lt;&lt; &quot; m\nRest surface preservation: &quot; &lt;&lt; result.max_vertex_position_error
+              &lt;&lt; &quot; m\nNormal change: &quot; &lt;&lt; result.max_normal_error
+              &lt;&lt; &quot;\nOriginal clips retained separately: &quot; &lt;&lt; result.original_clips.size()
+              &lt;&lt; &quot;\nPrepared character has unit joint scales: &quot;
+              &lt;&lt; inspect_character(result.character).rigid_rest &lt;&lt; &#x27;\n&#x27;;
+    if (view || !capture.empty()) {
+#ifdef ANIMA_SETUP_VIEWER
+      Viewer viewer;
+      // Display rest poses explicitly; original clips still use the original rig.
+      auto add_rest = [&amp;](const Character &amp;c, const std::string &amp;label) {
+        SampledMotion rest;
+        rest.skeleton = c.skeleton;
+        rest.local = rest_pose(c.skeleton).local;
+        rest.interval = 1. / 30;
+        viewer.add_character(c, rest, label);
+      };
+      add_rest(imported, &quot;Imported rest&quot;);
+      add_rest(result.character, &quot;Prepared rest&quot;);
+      viewer.set_mesh_visible(true);
+      viewer.set_skeleton_visible(imported.meshes.empty());
+      auto environment = viewer_style(ViewerStyle::Studio);
+      environment.grid = false;
+      viewer.set_environment(environment);
+      viewer.set_playing(false);
+      viewer.fit_camera();
+      auto camera = viewer.camera();
+      camera.yaw = .3f;
+      camera.pitch = .12f;
+      viewer.set_camera(camera);
+      if (!capture.empty()) {
+        ViewerCapture options;
+        options.width = 1400;
+        options.height = 850;
+        viewer.capture_image(capture, options);
+      } else {
+        ViewerOptions options;
+        options.title = &quot;libanima | Character preparation&quot;;
+        options.throw_on_render_error = true;
+        viewer.launch(options);
+      }
+#else
+      throw std::invalid_argument(&quot;Enable ANIMA_BUILD_VIEWER for rendering&quot;);
+#endif
+    }
+  } catch (const std::exception &amp;e) {
+    std::cerr &lt;&lt; e.what() &lt;&lt; &#x27;\n&#x27;;
+    return 1;
+  }
+}
+</code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

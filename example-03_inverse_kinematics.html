@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Build a joint hierarchy and convert local transforms into world-space joint positions."><title>03_inverse_kinematics.cpp · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="true" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources"><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a class="active" aria-current="location" href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="resources.html">Resources</a><span aria-hidden="true">/</span><a href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><span aria-hidden="true">/</span><a href="source-examples.html">Example source catalog</a><span aria-hidden="true">/</span><span aria-current="page">03_inverse_kinematics.cpp</span></nav><h1>03_inverse_kinematics.cpp</h1><p>Build a joint hierarchy and convert local transforms into world-space joint positions.</p><p>For build instructions and usage, see <a href="tutorial-skeletons.html">Skeletons, poses, and hierarchies</a> · <a href="tutorial-inverse-kinematics.html">Solve inverse kinematics</a>.</p><a href="source/03_inverse_kinematics.cpp" download>Download source</a><pre><code>// SPDX-License-Identifier: MPL-2.0
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+#include &lt;anima/anima.h&gt;
+#include &lt;iostream&gt;
+#ifdef ANIMA_IK_VIEWER
+#include &lt;anima/viewer.h&gt;
+#endif
+int main(int argc, char **argv) {
+  try {
+    std::vector&lt;anima::Joint&gt; joints(3);
+    joints[0].name = &quot;shoulder&quot;;
+    joints[1].name = &quot;elbow&quot;;
+    joints[1].parent = 0;
+    joints[1].rest.translation = {.3, 0, 0};
+    joints[2].name = &quot;wrist&quot;;
+    joints[2].parent = 1;
+    joints[2].rest.translation = {.3, 0, 0};
+    std::shared_ptr&lt;const anima::Skeleton&gt; skeleton =
+        std::make_shared&lt;const anima::Skeleton&gt;(joints);
+    auto pose = anima::rest_pose(skeleton);
+    anima::IKTarget target;
+    target.joint = skeleton-&gt;find_joint(&quot;wrist&quot;);
+    target.position = Eigen::Vector3d(.35, .25, 0);
+    auto result = anima::solve_ik(pose, std::vector&lt;anima::IKTarget&gt;{target});
+    std::cout &lt;&lt; &quot;Wrist residual: &quot; &lt;&lt; result.position_residuals[0] &lt;&lt; &quot; metres\n&quot;;
+    if (argc &gt; 1) {
+#ifdef ANIMA_IK_VIEWER
+      anima::SampledMotion before, after;
+      before.skeleton = after.skeleton = skeleton;
+      before.local = pose.local;
+      after.local = result.pose.local;
+      anima::Viewer viewer;
+      viewer.add_motion(before, &quot;Initial chain&quot;);
+      viewer.add_motion(after, &quot;Solved chain&quot;);
+      viewer.set_color(0, {.49f, .53f, .59f});
+      viewer.set_color(1, {.26f, .43f, .63f});
+      viewer.set_head_joint(0, -1);
+      viewer.set_head_joint(1, -1);
+      viewer.set_playing(false);
+      anima::ViewerTarget marker;
+      marker.target = target;
+      viewer.set_targets(0, {marker});
+      viewer.set_targets(1, {marker});
+      viewer.fit_camera();
+      auto camera = viewer.camera();
+      camera.yaw = 0;
+      camera.pitch = .4f;
+      viewer.set_camera(camera);
+      anima::ViewerOptions options;
+      options.width = 1100;
+      options.height = 600;
+      options.show_controls = false;
+      options.throw_on_render_error = true;
+      if (argc == 3 &amp;&amp; std::string(argv[1]) == &quot;--capture&quot;) {
+        options.visible = false;
+        options.frame_limit = 2;
+        options.capture = argv[2];
+      } else if (argc != 2 || std::string(argv[1]) != &quot;--view&quot;)
+        throw std::invalid_argument(&quot;Use --view or --capture file.ppm&quot;);
+      viewer.launch(options);
+#else
+      throw std::invalid_argument(&quot;Build the viewer for --view or --capture&quot;);
+#endif
+    }
+    return result.status == anima::SolverStatus::Converged ? 0 : 1;
+  } catch (const std::exception &amp;e) {
+    std::cerr &lt;&lt; e.what() &lt;&lt; &#x27;\n&#x27;;
+    return 1;
+  }
+}
+</code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

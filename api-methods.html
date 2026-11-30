@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Describe, validate, and invoke interchangeable animation methods. Include &lt;anima/methods.h&gt;."><title>methods.h · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a class="active" aria-current="location" href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="false" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources" hidden><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="api.html">API reference</a><span aria-hidden="true">/</span><span aria-current="page">methods.h</span></nav><h1>methods.h</h1><p>Describe, validate, and invoke interchangeable animation methods. Include <code>&lt;anima/methods.h&gt;</code>.</p><a href="source/methods.h" download>Download header</a><pre class="source"><code><span id="L1" class="source-line"><a class="line-no" href="#L1">1</a>// SPDX-License-Identifier: MPL-2.0</span>
+<span id="L2" class="source-line"><a class="line-no" href="#L2">2</a>#pragma once</span>
+<span id="L3" class="source-line"><a class="line-no" href="#L3">3</a>#include &quot;evaluation.h&quot;</span>
+<span id="L4" class="source-line"><a class="line-no" href="#L4">4</a>#include &quot;parameters.h&quot;</span>
+<span id="L5" class="source-line"><a class="line-no" href="#L5">5</a>namespace anima {</span>
+<span id="L6" class="source-line"><a class="line-no" href="#L6">6</a>struct MethodDescriptor {</span>
+<span id="L7" class="source-line"><a class="line-no" href="#L7">7</a>  std::string name, description, reference, adaptation;</span>
+<span id="L8" class="source-line"><a class="line-no" href="#L8">8</a>  std::set&lt;std::string&gt; capabilities;</span>
+<span id="L9" class="source-line"><a class="line-no" href="#L9">9</a>  std::string id; // Stable configuration identity; empty for legacy/custom adapters.</span>
+<span id="L10" class="source-line"><a class="line-no" href="#L10">10</a>  int version = 1;</span>
+<span id="L11" class="source-line"><a class="line-no" href="#L11">11</a>};</span>
+<span id="L12" class="source-line"><a class="line-no" href="#L12">12</a>struct MethodDiagnostic {</span>
+<span id="L13" class="source-line"><a class="line-no" href="#L13">13</a>  std::string name, unit, frame;</span>
+<span id="L14" class="source-line"><a class="line-no" href="#L14">14</a>  std::optional&lt;double&gt; value; // Absent means unavailable, not a measured zero.</span>
+<span id="L15" class="source-line"><a class="line-no" href="#L15">15</a>};</span>
+<span id="L16" class="source-line"><a class="line-no" href="#L16">16</a>struct MethodDiagnostics {</span>
+<span id="L17" class="source-line"><a class="line-no" href="#L17">17</a>  std::string outcome;</span>
+<span id="L18" class="source-line"><a class="line-no" href="#L18">18</a>  std::vector&lt;MethodDiagnostic&gt; measurements;</span>
+<span id="L19" class="source-line"><a class="line-no" href="#L19">19</a>  std::vector&lt;std::string&gt; warnings;</span>
+<span id="L20" class="source-line"><a class="line-no" href="#L20">20</a>};</span>
+<span id="L21" class="source-line"><a class="line-no" href="#L21">21</a>void validate_method_diagnostics(const MethodDiagnostics &amp;diagnostics);</span>
+<span id="L22" class="source-line"><a class="line-no" href="#L22">22</a>/// Generic extension point; overload for an application&#x27;s request/result types.</span>
+<span id="L23" class="source-line"><a class="line-no" href="#L23">23</a>template &lt;class Request, class Result&gt;</span>
+<span id="L24" class="source-line"><a class="line-no" href="#L24">24</a>MethodDiagnostics method_diagnostics(const Request &amp;, const Result &amp;) {</span>
+<span id="L25" class="source-line"><a class="line-no" href="#L25">25</a>  return {};</span>
+<span id="L26" class="source-line"><a class="line-no" href="#L26">26</a>}</span>
+<span id="L27" class="source-line"><a class="line-no" href="#L27">27</a>template &lt;class S&gt; struct IKRequestT {</span>
+<span id="L28" class="source-line"><a class="line-no" href="#L28">28</a>  PoseT&lt;S&gt; initial;</span>
+<span id="L29" class="source-line"><a class="line-no" href="#L29">29</a>  std::vector&lt;IKTargetT&lt;S&gt;&gt; targets;</span>
+<span id="L30" class="source-line"><a class="line-no" href="#L30">30</a>  IKOptions options;</span>
+<span id="L31" class="source-line"><a class="line-no" href="#L31">31</a>  std::vector&lt;IKTermT&lt;S&gt;&gt; custom_terms;</span>
+<span id="L32" class="source-line"><a class="line-no" href="#L32">32</a>};</span>
+<span id="L33" class="source-line"><a class="line-no" href="#L33">33</a>template &lt;class S&gt; struct RetargetRequestT {</span>
+<span id="L34" class="source-line"><a class="line-no" href="#L34">34</a>  PoseT&lt;S&gt; source;</span>
+<span id="L35" class="source-line"><a class="line-no" href="#L35">35</a>  std::shared_ptr&lt;const SkeletonT&lt;S&gt;&gt; target;</span>
+<span id="L36" class="source-line"><a class="line-no" href="#L36">36</a>  SkeletonMap mapping;</span>
+<span id="L37" class="source-line"><a class="line-no" href="#L37">37</a>  ConstrainedRetargetOptions options;</span>
+<span id="L38" class="source-line"><a class="line-no" href="#L38">38</a>  std::vector&lt;IKTargetT&lt;S&gt;&gt; targets; // Already expressed in target world coordinates.</span>
+<span id="L39" class="source-line"><a class="line-no" href="#L39">39</a>};</span>
+<span id="L40" class="source-line"><a class="line-no" href="#L40">40</a>template &lt;class S&gt; struct ContactRefinementRequestT {</span>
+<span id="L41" class="source-line"><a class="line-no" href="#L41">41</a>  SampledMotionT&lt;S&gt; motion;</span>
+<span id="L42" class="source-line"><a class="line-no" href="#L42">42</a>  FrameConstraintsT&lt;S&gt; constraints;</span>
+<span id="L43" class="source-line"><a class="line-no" href="#L43">43</a>  TemporalOptions options;</span>
+<span id="L44" class="source-line"><a class="line-no" href="#L44">44</a>};</span>
+<span id="L45" class="source-line"><a class="line-no" href="#L45">45</a>template &lt;class S&gt; std::set&lt;std::string&gt; method_requirements(const IKRequestT&lt;S&gt; &amp;);</span>
+<span id="L46" class="source-line"><a class="line-no" href="#L46">46</a>template &lt;class S&gt; std::set&lt;std::string&gt; method_requirements(const RetargetRequestT&lt;S&gt; &amp;);</span>
+<span id="L47" class="source-line"><a class="line-no" href="#L47">47</a>template &lt;class S&gt; std::set&lt;std::string&gt; method_requirements(const ContactRefinementRequestT&lt;S&gt; &amp;);</span>
+<span id="L48" class="source-line"><a class="line-no" href="#L48">48</a>template &lt;class S&gt; void check_method_result(const IKRequestT&lt;S&gt; &amp;, IKResultT&lt;S&gt; &amp;);</span>
+<span id="L49" class="source-line"><a class="line-no" href="#L49">49</a>template &lt;class S&gt; void check_method_result(const RetargetRequestT&lt;S&gt; &amp;, RetargetPoseResultT&lt;S&gt; &amp;);</span>
+<span id="L50" class="source-line"><a class="line-no" href="#L50">50</a>template &lt;class S&gt;</span>
+<span id="L51" class="source-line"><a class="line-no" href="#L51">51</a>void check_method_result(const ContactRefinementRequestT&lt;S&gt; &amp;, TemporalResultT&lt;S&gt; &amp;);</span>
+<span id="L52" class="source-line"><a class="line-no" href="#L52">52</a>template &lt;class S&gt;</span>
+<span id="L53" class="source-line"><a class="line-no" href="#L53">53</a>MethodDiagnostics method_diagnostics(const IKRequestT&lt;S&gt; &amp;, const IKResultT&lt;S&gt; &amp;);</span>
+<span id="L54" class="source-line"><a class="line-no" href="#L54">54</a>template &lt;class S&gt;</span>
+<span id="L55" class="source-line"><a class="line-no" href="#L55">55</a>MethodDiagnostics method_diagnostics(const RetargetRequestT&lt;S&gt; &amp;, const RetargetPoseResultT&lt;S&gt; &amp;);</span>
+<span id="L56" class="source-line"><a class="line-no" href="#L56">56</a>template &lt;class S&gt;</span>
+<span id="L57" class="source-line"><a class="line-no" href="#L57">57</a>MethodDiagnostics method_diagnostics(const ContactRefinementRequestT&lt;S&gt; &amp;,</span>
+<span id="L58" class="source-line"><a class="line-no" href="#L58">58</a>                                     const TemporalResultT&lt;S&gt; &amp;);</span>
+<span id="L59" class="source-line"><a class="line-no" href="#L59">59</a>template &lt;class Result&gt; struct MethodRun {</span>
+<span id="L60" class="source-line"><a class="line-no" href="#L60">60</a>  MethodDescriptor method; // Identity of this adapter, including a custom implementation.</span>
+<span id="L61" class="source-line"><a class="line-no" href="#L61">61</a>  Result result; // Existing typed result; nested method fields describe delegated native solvers.</span>
+<span id="L62" class="source-line"><a class="line-no" href="#L62">62</a>  MethodDiagnostics diagnostics;</span>
+<span id="L63" class="source-line"><a class="line-no" href="#L63">63</a>};</span>
+<span id="L64" class="source-line"><a class="line-no" href="#L64">64</a>/// Register code by passing a callable; no dynamic loader or library fork needed.</span>
+<span id="L65" class="source-line"><a class="line-no" href="#L65">65</a>/// Capabilities are checked before dispatch. Exceptions propagate. The callable</span>
+<span id="L66" class="source-line"><a class="line-no" href="#L66">66</a>/// owns captured state; use independent instances for concurrent mutable state.</span>
+<span id="L67" class="source-line"><a class="line-no" href="#L67">67</a>/// Shape/finite-data checks are not proof that a custom algorithm implements its</span>
+<span id="L68" class="source-line"><a class="line-no" href="#L68">68</a>/// claimed semantics. IK target residuals are independently recomputed.</span>
+<span id="L69" class="source-line"><a class="line-no" href="#L69">69</a>template &lt;class Request, class Result&gt; class AnimationMethod {</span>
+<span id="L70" class="source-line"><a class="line-no" href="#L70">70</a>public:</span>
+<span id="L71" class="source-line"><a class="line-no" href="#L71">71</a>  AnimationMethod(MethodDescriptor descriptor, std::function&lt;Result(const Request &amp;)&gt; operation)</span>
+<span id="L72" class="source-line"><a class="line-no" href="#L72">72</a>      : descriptor_(std::move(descriptor)), operation_(std::move(operation)) {</span>
+<span id="L73" class="source-line"><a class="line-no" href="#L73">73</a>    if (descriptor_.name.empty() || descriptor_.version &lt;= 0 || !operation_)</span>
+<span id="L74" class="source-line"><a class="line-no" href="#L74">74</a>      throw std::invalid_argument(&quot;Invalid method adapter&quot;);</span>
+<span id="L75" class="source-line"><a class="line-no" href="#L75">75</a>  }</span>
+<span id="L76" class="source-line"><a class="line-no" href="#L76">76</a>  const MethodDescriptor &amp;descriptor() const { return descriptor_; }</span>
+<span id="L77" class="source-line"><a class="line-no" href="#L77">77</a>  MethodRun&lt;Result&gt; operator()(const Request &amp;request) const {</span>
+<span id="L78" class="source-line"><a class="line-no" href="#L78">78</a>    for (const auto &amp;requirement : method_requirements(request))</span>
+<span id="L79" class="source-line"><a class="line-no" href="#L79">79</a>      if (!descriptor_.capabilities.count(requirement))</span>
+<span id="L80" class="source-line"><a class="line-no" href="#L80">80</a>        throw std::invalid_argument(descriptor_.name + &quot; does not support &quot; + requirement);</span>
+<span id="L81" class="source-line"><a class="line-no" href="#L81">81</a>    auto result = operation_(request);</span>
+<span id="L82" class="source-line"><a class="line-no" href="#L82">82</a>    check_method_result(request, result);</span>
+<span id="L83" class="source-line"><a class="line-no" href="#L83">83</a>    auto diagnostics = method_diagnostics(request, result);</span>
+<span id="L84" class="source-line"><a class="line-no" href="#L84">84</a>    validate_method_diagnostics(diagnostics);</span>
+<span id="L85" class="source-line"><a class="line-no" href="#L85">85</a>    return {descriptor_, std::move(result), std::move(diagnostics)};</span>
+<span id="L86" class="source-line"><a class="line-no" href="#L86">86</a>  }</span>
+<span id="L87" class="source-line"><a class="line-no" href="#L87">87</a></span>
+<span id="L88" class="source-line"><a class="line-no" href="#L88">88</a>private:</span>
+<span id="L89" class="source-line"><a class="line-no" href="#L89">89</a>  MethodDescriptor descriptor_;</span>
+<span id="L90" class="source-line"><a class="line-no" href="#L90">90</a>  std::function&lt;Result(const Request &amp;)&gt; operation_;</span>
+<span id="L91" class="source-line"><a class="line-no" href="#L91">91</a>};</span>
+<span id="L92" class="source-line"><a class="line-no" href="#L92">92</a>template &lt;class S&gt; using IKMethodAdapterT = AnimationMethod&lt;IKRequestT&lt;S&gt;, IKResultT&lt;S&gt;&gt;;</span>
+<span id="L93" class="source-line"><a class="line-no" href="#L93">93</a>template &lt;class S&gt;</span>
+<span id="L94" class="source-line"><a class="line-no" href="#L94">94</a>using RetargetMethodAdapterT = AnimationMethod&lt;RetargetRequestT&lt;S&gt;, RetargetPoseResultT&lt;S&gt;&gt;;</span>
+<span id="L95" class="source-line"><a class="line-no" href="#L95">95</a>template &lt;class S&gt;</span>
+<span id="L96" class="source-line"><a class="line-no" href="#L96">96</a>using ContactRefinementAdapterT = AnimationMethod&lt;ContactRefinementRequestT&lt;S&gt;, TemporalResultT&lt;S&gt;&gt;;</span>
+<span id="L97" class="source-line"><a class="line-no" href="#L97">97</a>template &lt;class S = double&gt; IKMethodAdapterT&lt;S&gt; make_ik_method(IKMethod method);</span>
+<span id="L98" class="source-line"><a class="line-no" href="#L98">98</a>template &lt;class S = double&gt; RetargetMethodAdapterT&lt;S&gt; make_retarget_method();</span>
+<span id="L99" class="source-line"><a class="line-no" href="#L99">99</a>template &lt;class S = double&gt; ContactRefinementAdapterT&lt;S&gt; make_contact_refinement_method();</span>
+<span id="L100" class="source-line"><a class="line-no" href="#L100">100</a>using IKRequest = IKRequestT&lt;double&gt;;</span>
+<span id="L101" class="source-line"><a class="line-no" href="#L101">101</a>using RetargetRequest = RetargetRequestT&lt;double&gt;;</span>
+<span id="L102" class="source-line"><a class="line-no" href="#L102">102</a>using ContactRefinementRequest = ContactRefinementRequestT&lt;double&gt;;</span>
+<span id="L103" class="source-line"><a class="line-no" href="#L103">103</a>using IKMethodAdapter = IKMethodAdapterT&lt;double&gt;;</span>
+<span id="L104" class="source-line"><a class="line-no" href="#L104">104</a>using RetargetMethodAdapter = RetargetMethodAdapterT&lt;double&gt;;</span>
+<span id="L105" class="source-line"><a class="line-no" href="#L105">105</a>using ContactRefinementAdapter = ContactRefinementAdapterT&lt;double&gt;;</span>
+<span id="L106" class="source-line"><a class="line-no" href="#L106">106</a>} // namespace anima</span></code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

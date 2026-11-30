@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Simulate articulated bodies, cloth, constraints, and collisions, or bake a simulated motion. Include &lt;anima/dynamics.h&gt;."><title>dynamics.h · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a class="active" aria-current="location" href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="false" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources" hidden><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="api.html">API reference</a><span aria-hidden="true">/</span><span aria-current="page">dynamics.h</span></nav><h1>dynamics.h</h1><p>Simulate articulated bodies, cloth, constraints, and collisions, or bake a simulated motion. Include <code>&lt;anima/dynamics.h&gt;</code>.</p><a href="source/dynamics.h" download>Download header</a><pre class="source"><code><span id="L1" class="source-line"><a class="line-no" href="#L1">1</a>// SPDX-License-Identifier: MPL-2.0</span>
+<span id="L2" class="source-line"><a class="line-no" href="#L2">2</a>#pragma once</span>
+<span id="L3" class="source-line"><a class="line-no" href="#L3">3</a>#include &quot;kinematics.h&quot;</span>
+<span id="L4" class="source-line"><a class="line-no" href="#L4">4</a>#include &quot;mesh_collision.h&quot;</span>
+<span id="L5" class="source-line"><a class="line-no" href="#L5">5</a>#include &lt;array&gt;</span>
+<span id="L6" class="source-line"><a class="line-no" href="#L6">6</a></span>
+<span id="L7" class="source-line"><a class="line-no" href="#L7">7</a>namespace anima {</span>
+<span id="L8" class="source-line"><a class="line-no" href="#L8">8</a>/// Compliant distance constraints on particles in metres, kilograms, and seconds.</span>
+<span id="L9" class="source-line"><a class="line-no" href="#L9">9</a>/// A zero compliance enforces the rest length to solver tolerance.</span>
+<span id="L10" class="source-line"><a class="line-no" href="#L10">10</a>struct DynamicsLink {</span>
+<span id="L11" class="source-line"><a class="line-no" href="#L11">11</a>  std::size_t first = 0, second = 0;</span>
+<span id="L12" class="source-line"><a class="line-no" href="#L12">12</a>  double length = 0, compliance = 0;</span>
+<span id="L13" class="source-line"><a class="line-no" href="#L13">13</a>};</span>
+<span id="L14" class="source-line"><a class="line-no" href="#L14">14</a>struct DynamicsModel {</span>
+<span id="L15" class="source-line"><a class="line-no" href="#L15">15</a>  Matrix&lt;double&gt; rest_positions;</span>
+<span id="L16" class="source-line"><a class="line-no" href="#L16">16</a>  std::vector&lt;double&gt; masses, radii;</span>
+<span id="L17" class="source-line"><a class="line-no" href="#L17">17</a>  std::vector&lt;DynamicsLink&gt; links;</span>
+<span id="L18" class="source-line"><a class="line-no" href="#L18">18</a>  Eigen::Matrix&lt;int, Eigen::Dynamic, 3, Eigen::RowMajor&gt; cloth_triangles;</span>
+<span id="L19" class="source-line"><a class="line-no" href="#L19">19</a>};</span>
+<span id="L20" class="source-line"><a class="line-no" href="#L20">20</a>struct DynamicsState {</span>
+<span id="L21" class="source-line"><a class="line-no" href="#L21">21</a>  Matrix&lt;double&gt; positions, velocities;</span>
+<span id="L22" class="source-line"><a class="line-no" href="#L22">22</a>  double time = 0;</span>
+<span id="L23" class="source-line"><a class="line-no" href="#L23">23</a>};</span>
+<span id="L24" class="source-line"><a class="line-no" href="#L24">24</a>struct DynamicsPin {</span>
+<span id="L25" class="source-line"><a class="line-no" href="#L25">25</a>  std::size_t particle = 0;</span>
+<span id="L26" class="source-line"><a class="line-no" href="#L26">26</a>  Eigen::Vector3d target = Eigen::Vector3d::Zero(); // Position at the end of this update.</span>
+<span id="L27" class="source-line"><a class="line-no" href="#L27">27</a>};</span>
+<span id="L28" class="source-line"><a class="line-no" href="#L28">28</a>struct DynamicsPlane {</span>
+<span id="L29" class="source-line"><a class="line-no" href="#L29">29</a>  Eigen::Vector3d normal = Eigen::Vector3d::UnitY();</span>
+<span id="L30" class="source-line"><a class="line-no" href="#L30">30</a>  double offset = 0; // Initial plane n dot x = offset; normal must have unit length.</span>
+<span id="L31" class="source-line"><a class="line-no" href="#L31">31</a>  Eigen::Vector3d velocity = Eigen::Vector3d::Zero();</span>
+<span id="L32" class="source-line"><a class="line-no" href="#L32">32</a>};</span>
+<span id="L33" class="source-line"><a class="line-no" href="#L33">33</a>struct DynamicsCapsule {</span>
+<span id="L34" class="source-line"><a class="line-no" href="#L34">34</a>  Eigen::Vector3d first = Eigen::Vector3d::Zero(), second = Eigen::Vector3d::Zero();</span>
+<span id="L35" class="source-line"><a class="line-no" href="#L35">35</a>  double radius = .1;</span>
+<span id="L36" class="source-line"><a class="line-no" href="#L36">36</a>  Eigen::Vector3d velocity = Eigen::Vector3d::Zero(); // Translation during this update.</span>
+<span id="L37" class="source-line"><a class="line-no" href="#L37">37</a>};</span>
+<span id="L38" class="source-line"><a class="line-no" href="#L38">38</a>struct DynamicsMesh {</span>
+<span id="L39" class="source-line"><a class="line-no" href="#L39">39</a>  CollisionSurfaceT&lt;double&gt; surface;</span>
+<span id="L40" class="source-line"><a class="line-no" href="#L40">40</a>  Eigen::Vector3d offset = Eigen::Vector3d::Zero(), velocity = Eigen::Vector3d::Zero();</span>
+<span id="L41" class="source-line"><a class="line-no" href="#L41">41</a>};</span>
+<span id="L42" class="source-line"><a class="line-no" href="#L42">42</a>struct DynamicsOptions {</span>
+<span id="L43" class="source-line"><a class="line-no" href="#L43">43</a>  int substeps = 4, iterations = 12;</span>
+<span id="L44" class="source-line"><a class="line-no" href="#L44">44</a>  Eigen::Vector3d gravity{0, -9.81, 0};</span>
+<span id="L45" class="source-line"><a class="line-no" href="#L45">45</a>  double drag = 0, friction = .5;</span>
+<span id="L46" class="source-line"><a class="line-no" href="#L46">46</a>  std::vector&lt;DynamicsPlane&gt; planes;</span>
+<span id="L47" class="source-line"><a class="line-no" href="#L47">47</a>  std::vector&lt;DynamicsCapsule&gt; capsules;</span>
+<span id="L48" class="source-line"><a class="line-no" href="#L48">48</a>  bool self_collision = true; // Uses cloth topology, thickness, and inverse masses.</span>
+<span id="L49" class="source-line"><a class="line-no" href="#L49">49</a>  std::size_t max_self_collision_pairs = 1000000; // Broad-phase overlaps per solver iteration.</span>
+<span id="L50" class="source-line"><a class="line-no" href="#L50">50</a>  std::vector&lt;DynamicsMesh&gt; meshes; // Two-sided open surfaces or solid closed obstacles.</span>
+<span id="L51" class="source-line"><a class="line-no" href="#L51">51</a>};</span>
+<span id="L52" class="source-line"><a class="line-no" href="#L52">52</a>struct DynamicsStep {</span>
+<span id="L53" class="source-line"><a class="line-no" href="#L53">53</a>  double max_link_error = 0, max_penetration = 0, kinetic_energy = 0;</span>
+<span id="L54" class="source-line"><a class="line-no" href="#L54">54</a>  double max_self_penetration = 0;</span>
+<span id="L55" class="source-line"><a class="line-no" href="#L55">55</a>  std::size_t self_contact_projections = 0;</span>
+<span id="L56" class="source-line"><a class="line-no" href="#L56">56</a>};</span>
+<span id="L57" class="source-line"><a class="line-no" href="#L57">57</a>DynamicsState rest_dynamics(const DynamicsModel &amp;);</span>
+<span id="L58" class="source-line"><a class="line-no" href="#L58">58</a>/// Integrate gravity and optional per-particle forces (newtons). Project distance</span>
+<span id="L59" class="source-line"><a class="line-no" href="#L59">59</a>/// constraints with the XPBD multiplier update of Macklin et al. (2016).</span>
+<span id="L60" class="source-line"><a class="line-no" href="#L60">60</a>/// Pins move from their initial position to the supplied target over dt.</span>
+<span id="L61" class="source-line"><a class="line-no" href="#L61">61</a>/// Contact and friction use particle radii and the supplied moving supports.</span>
+<span id="L62" class="source-line"><a class="line-no" href="#L62">62</a>/// Residuals describe the final substep, including pinned/support conflicts.</span>
+<span id="L63" class="source-line"><a class="line-no" href="#L63">63</a>DynamicsStep step_dynamics(const DynamicsModel &amp;, DynamicsState &amp;, double dt,</span>
+<span id="L64" class="source-line"><a class="line-no" href="#L64">64</a>                           const DynamicsOptions &amp;options = {},</span>
+<span id="L65" class="source-line"><a class="line-no" href="#L65">65</a>                           const std::vector&lt;DynamicsPin&gt; &amp;pins = {},</span>
+<span id="L66" class="source-line"><a class="line-no" href="#L66">66</a>                           const Matrix&lt;double&gt; &amp;forces = {});</span>
+<span id="L67" class="source-line"><a class="line-no" href="#L67">67</a></span>
+<span id="L68" class="source-line"><a class="line-no" href="#L68">68</a>struct ClothDynamicsOptions {</span>
+<span id="L69" class="source-line"><a class="line-no" href="#L69">69</a>  double surface_density = .25, radius = .002, stretch_compliance = 1e-7, bend_compliance = .001;</span>
+<span id="L70" class="source-line"><a class="line-no" href="#L70">70</a>};</span>
+<span id="L71" class="source-line"><a class="line-no" href="#L71">71</a>/// Distribute triangle area to vertex masses. Edge lengths resist stretch. An</span>
+<span id="L72" class="source-line"><a class="line-no" href="#L72">72</a>/// opposing-vertex distance across each manifold interior edge resists folding.</span>
+<span id="L73" class="source-line"><a class="line-no" href="#L73">73</a>/// Positions and velocities can be passed directly to a mesh or a custom deformer.</span>
+<span id="L74" class="source-line"><a class="line-no" href="#L74">74</a>DynamicsModel</span>
+<span id="L75" class="source-line"><a class="line-no" href="#L75">75</a>make_cloth_dynamics(const Matrix&lt;double&gt; &amp;vertices,</span>
+<span id="L76" class="source-line"><a class="line-no" href="#L76">76</a>                    const Eigen::Matrix&lt;int, Eigen::Dynamic, 3, Eigen::RowMajor&gt; &amp;triangles,</span>
+<span id="L77" class="source-line"><a class="line-no" href="#L77">77</a>                    const ClothDynamicsOptions &amp;options = {});</span>
+<span id="L78" class="source-line"><a class="line-no" href="#L78">78</a></span>
+<span id="L79" class="source-line"><a class="line-no" href="#L79">79</a>struct ArticulatedDynamicsOptions {</span>
+<span id="L80" class="source-line"><a class="line-no" href="#L80">80</a>  double total_mass = 70, radius_fraction = .1, link_compliance = 0;</span>
+<span id="L81" class="source-line"><a class="line-no" href="#L81">81</a>  std::vector&lt;double&gt; joint_masses; // Optional joint-body masses in kilograms.</span>
+<span id="L82" class="source-line"><a class="line-no" href="#L82">82</a>};</span>
+<span id="L83" class="source-line"><a class="line-no" href="#L83">83</a>template &lt;class S&gt; struct ArticulatedDynamicsT {</span>
+<span id="L84" class="source-line"><a class="line-no" href="#L84">84</a>  DynamicsModel model;</span>
+<span id="L85" class="source-line"><a class="line-no" href="#L85">85</a>  PoseT&lt;S&gt; reference;</span>
+<span id="L86" class="source-line"><a class="line-no" href="#L86">86</a>  // The first N particles are the skeletal joints. Each joint has three</span>
+<span id="L87" class="source-line"><a class="line-no" href="#L87">87</a>  // additional material points to retain twist as the body rotates.</span>
+<span id="L88" class="source-line"><a class="line-no" href="#L88">88</a>  std::vector&lt;std::array&lt;std::size_t, 3&gt;&gt; frame_particles;</span>
+<span id="L89" class="source-line"><a class="line-no" href="#L89">89</a>};</span>
+<span id="L90" class="source-line"><a class="line-no" href="#L90">90</a>/// Build articulated bodies with ball joints from the supplied pose. Body shape</span>
+<span id="L91" class="source-line"><a class="line-no" href="#L91">91</a>/// uses distances among frame points and their child anchors. Mass distribution</span>
+<span id="L92" class="source-line"><a class="line-no" href="#L92">92</a>/// defaults to estimated segment length. Applications may supply measured masses.</span>
+<span id="L93" class="source-line"><a class="line-no" href="#L93">93</a>template &lt;class S&gt;</span>
+<span id="L94" class="source-line"><a class="line-no" href="#L94">94</a>ArticulatedDynamicsT&lt;S&gt; make_articulated_dynamics(const PoseT&lt;S&gt; &amp;,</span>
+<span id="L95" class="source-line"><a class="line-no" href="#L95">95</a>                                                  const ArticulatedDynamicsOptions &amp;options = {});</span>
+<span id="L96" class="source-line"><a class="line-no" href="#L96">96</a>/// Fit proper joint rotations to the simulated frames. The pose retains the</span>
+<span id="L97" class="source-line"><a class="line-no" href="#L97">97</a>/// calibrated local bone offsets, scale channels, and source morph weights.</span>
+<span id="L98" class="source-line"><a class="line-no" href="#L98">98</a>template &lt;class S&gt; PoseT&lt;S&gt; dynamics_pose(const ArticulatedDynamicsT&lt;S&gt; &amp;, const DynamicsState &amp;);</span>
+<span id="L99" class="source-line"><a class="line-no" href="#L99">99</a>struct DynamicsBakeOptions {</span>
+<span id="L100" class="source-line"><a class="line-no" href="#L100">100</a>  ArticulatedDynamicsOptions bodies;</span>
+<span id="L101" class="source-line"><a class="line-no" href="#L101">101</a>  DynamicsOptions solver;</span>
+<span id="L102" class="source-line"><a class="line-no" href="#L102">102</a>  std::vector&lt;int&gt; driven_joints; // Source world positions and orientations.</span>
+<span id="L103" class="source-line"><a class="line-no" href="#L103">103</a>  bool inherit_initial_velocity = true;</span>
+<span id="L104" class="source-line"><a class="line-no" href="#L104">104</a>};</span>
+<span id="L105" class="source-line"><a class="line-no" href="#L105">105</a>template &lt;class S&gt; struct DynamicsBakeT {</span>
+<span id="L106" class="source-line"><a class="line-no" href="#L106">106</a>  SampledMotionT&lt;S&gt; motion;</span>
+<span id="L107" class="source-line"><a class="line-no" href="#L107">107</a>  std::vector&lt;DynamicsStep&gt; steps;</span>
+<span id="L108" class="source-line"><a class="line-no" href="#L108">108</a>};</span>
+<span id="L109" class="source-line"><a class="line-no" href="#L109">109</a>/// Simulate the source rig on its own sample clock. Selected joints follow the</span>
+<span id="L110" class="source-line"><a class="line-no" href="#L110">110</a>/// source targets; free bodies respond to forces, joint geometry, and contacts.</span>
+<span id="L111" class="source-line"><a class="line-no" href="#L111">111</a>/// The first pose sets body dimensions. Output retains the source event times</span>
+<span id="L112" class="source-line"><a class="line-no" href="#L112">112</a>/// and morph tracks. Reports identify finite-iteration constraint residuals.</span>
+<span id="L113" class="source-line"><a class="line-no" href="#L113">113</a>template &lt;class S&gt;</span>
+<span id="L114" class="source-line"><a class="line-no" href="#L114">114</a>DynamicsBakeT&lt;S&gt; bake_dynamics(const SampledMotionT&lt;S&gt; &amp;, const DynamicsBakeOptions &amp;options = {});</span>
+<span id="L115" class="source-line"><a class="line-no" href="#L115">115</a>using ArticulatedDynamics = ArticulatedDynamicsT&lt;double&gt;;</span>
+<span id="L116" class="source-line"><a class="line-no" href="#L116">116</a>} // namespace anima</span></code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

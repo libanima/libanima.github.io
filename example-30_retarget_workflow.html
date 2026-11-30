@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Review mapping suggestions, calibrate reference poses, preview contacts, and save a reusable profile."><title>30_retarget_workflow.cpp · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="true" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources"><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a class="active" aria-current="location" href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="resources.html">Resources</a><span aria-hidden="true">/</span><a href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><span aria-hidden="true">/</span><a href="source-examples.html">Example source catalog</a><span aria-hidden="true">/</span><span aria-current="page">30_retarget_workflow.cpp</span></nav><h1>30_retarget_workflow.cpp</h1><p>Review mapping suggestions, calibrate reference poses, preview contacts, and save a reusable profile.</p><p>For build instructions and usage, see <a href="tutorial-retarget-workflow.html">Map, calibrate, and preview retargeting</a>.</p><a href="source/30_retarget_workflow.cpp" download>Download source</a><pre><code>// SPDX-License-Identifier: MPL-2.0
+#include &quot;method_view.h&quot;
+#include &quot;procedural.h&quot;
+#include &lt;anima/retarget_setup.h&gt;
+#include &lt;iostream&gt;
+#ifdef ANIMA_WORKFLOW_IO
+#include &lt;anima/io.h&gt;
+#endif
+#ifdef ANIMA_CLASSICAL_VIEWER
+#include &lt;imgui.h&gt;
+#endif
+int main(int argc, char **argv) {
+  using namespace anima;
+  try {
+    const auto fixture = examples::locomotion(&quot;humanoid&quot;, .45, 3, 30);
+    const auto &amp;source = fixture.motion;
+    auto joints = source.skeleton-&gt;joints();
+    for (auto &amp;j : joints) {
+      j.name = &quot;avatar:&quot; + j.name;
+      j.rest.translation *= 1.12;
+    }
+    for (const auto &amp;side : {std::string(&quot;Left&quot;), std::string(&quot;Right&quot;)}) {
+      int j = source.skeleton-&gt;find_joint(side + &quot;Shoulder&quot;);
+      joints[j].rest.rotation =
+          Eigen::AngleAxisd(side == &quot;Left&quot; ? -.35 : .35, Eigen::Vector3d::UnitZ());
+    }
+    auto target = std::make_shared&lt;const Skeleton&gt;(joints);
+    const auto suggestions = suggest_mapping(*source.skeleton, *target);
+    RetargetOptions transfer;
+    transfer.source_root = suggestions.source_root;
+    transfer.target_root = suggestions.target_root;
+    transfer.root_scale = 1.12; // Fixture&#x27;s known proportion change.
+    transfer.scale_mode = RetargetScaleMode::RelativeLocal; // Default: preserve local scale ratios.
+    // Use TargetRest to retain target scales. Foot cleanup below needs unit output scales.
+    auto profile = make_retarget_profile(source.skeleton, target, suggestions.map, transfer);
+    const auto calibration =
+        calibrate_reference(profile.source_reference, profile.target_reference, profile.map);
+    profile.source_reference = calibration.source;
+    profile.feet = setup_foot_landmarks(profile.target_reference,
+                                        std::vector&lt;int&gt;{target-&gt;find_joint(&quot;avatar:LeftAnkle&quot;),
+                                                         target-&gt;find_joint(&quot;avatar:RightAnkle&quot;)})
+                       .limbs();
+    profile.cleanup.ground_height = 0;
+    ContactTrack contacts;
+    contacts.skeleton = source.skeleton;
+    contacts.start = source.start;
+    contacts.end = source.end();
+    // The original procedural generator supplies stance events; no contact classifier is needed.
+    for (const auto &amp;event : source.events) {
+      Contact contact;
+      contact.joint =
+          source.skeleton-&gt;find_joint(event.name.find(&quot;Left&quot;) == 0 ? &quot;LeftAnkle&quot; : &quot;RightAnkle&quot;);
+      contact.begin = event.begin;
+      contact.end = event.end;
+      contacts.contacts.push_back(contact);
+    }
+    const auto result = preview_retarget(source, profile, &amp;contacts);
+    double error = 0;
+    std::size_t bad = 0;
+    for (const auto &amp;frame : result.reports) {
+      bad += !frame.satisfied;
+      for (double e : frame.heel_error)
+        error = std::max(error, e);
+      for (double e : frame.toe_error)
+        error = std::max(error, e);
+    }
+    std::cout &lt;&lt; &quot;Mapped joints: &quot;
+              &lt;&lt; std::count_if(profile.map.target_to_source.begin(),
+                               profile.map.target_to_source.end(), [](int j) { return j &gt;= 0; })
+              &lt;&lt; &quot;\nCalibrated joints: &quot; &lt;&lt; calibration.adjusted.size()
+              &lt;&lt; &quot;\nFrames: &quot; &lt;&lt; result.motion.frames() &lt;&lt; &quot;; plants: &quot; &lt;&lt; result.plants.size()
+              &lt;&lt; &quot;; unresolved frames: &quot; &lt;&lt; bad &lt;&lt; &quot;\nMaximum sole error: &quot; &lt;&lt; error &lt;&lt; &quot; m\n&quot;;
+    if (!result.satisfied)
+      throw std::runtime_error(&quot;Inspect unresolved contact preview before applying&quot;);
+    if (argc == 3 &amp;&amp; std::string(argv[1]) == &quot;--profile&quot;) {
+#ifdef ANIMA_WORKFLOW_IO
+      save_retarget_profile(argv[2], profile);
+      auto loaded = load_retarget_profile(argv[2]);
+      auto replay = preview_retarget(source, loaded, &amp;contacts);
+      for (std::size_t k = 0; k &lt; replay.motion.local.size(); ++k)
+        if (!replay.motion.local[k].matrix().isApprox(result.motion.local[k].matrix(), 1e-10))
+          throw std::runtime_error(&quot;Profile replay changed motion&quot;);
+      std::cout &lt;&lt; &quot;Profile saved and replayed\n&quot;;
+#else
+      throw std::invalid_argument(&quot;Enable ANIMA_BUILD_IO to save profiles&quot;);
+#endif
+    } else if (argc &gt; 1) {
+#ifdef ANIMA_CLASSICAL_VIEWER
+      Viewer viewer;
+      viewer.add_motion(source, &quot;Source&quot;);
+      viewer.add_motion(result.motion, &quot;Calibrated target&quot;);
+      viewer.set_contacts(0, contacts);
+      viewer.set_mapping_profile(0, 1, profile);
+      viewer.set_mesh_visible(false);
+      viewer.set_skeleton_visible(true);
+      if (argc == 3 &amp;&amp; std::string(argv[1]) == &quot;--interface&quot;) {
+        viewer.set_playing(false);
+        viewer.set_time(.7);
+        viewer.set_reference_preview(true);
+        viewer.fit_camera();
+        viewer.set_color(0, {.48f, .55f, .62f});
+        viewer.set_color(1, {.30f, .46f, .64f});
+        viewer.on_controls = [](Viewer &amp;) {
+          ImGui::GetStateStorage()-&gt;SetInt(ImGui::GetID(&quot;Character retargeting&quot;), 1);
+        };
+        ViewerOptions o;
+        o.visible = false;
+        o.width = 1500;
+        o.height = 1000;
+        o.frame_limit = 3;
+        o.capture = argv[2];
+        o.throw_on_render_error = true;
+        viewer.launch(o);
+      } else
+        method_view(viewer, argc, argv, .7);
+#else
+      throw std::invalid_argument(
+          &quot;Enable ANIMA_BUILD_VIEWER for --view, --capture, --sequence, or --interface&quot;);
+#endif
+    }
+  } catch (const std::exception &amp;e) {
+    std::cerr &lt;&lt; e.what() &lt;&lt; &#x27;\n&#x27;;
+    return 1;
+  }
+}
+</code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Fit sparse, noisy joint or marker measurements with confidence, missing samples, and temporal regularization."><title>63_motion_fitting.cpp · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="true" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources"><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a class="active" aria-current="location" href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="resources.html">Resources</a><span aria-hidden="true">/</span><a href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><span aria-hidden="true">/</span><a href="source-examples.html">Example source catalog</a><span aria-hidden="true">/</span><span aria-current="page">63_motion_fitting.cpp</span></nav><h1>63_motion_fitting.cpp</h1><p>Fit sparse, noisy joint or marker measurements with confidence, missing samples, and temporal regularization.</p><p>For build instructions and usage, see <a href="tutorial-motion-fitting.html">Reconstruct motion from observations</a>.</p><a href="source/63_motion_fitting.cpp" download>Download source</a><pre><code>// SPDX-License-Identifier: MPL-2.0
+#include &quot;fitting_scene.h&quot;
+#include &lt;fstream&gt;
+using namespace anima;
+int main(int argc, char **argv) {
+  try {
+    workflows::Args args(argc, argv);
+    auto scene = examples::fitting_scene();
+    auto result = fit_motion(scene.initial, scene.observations, scene.options);
+    const auto observability =
+        motion_observability(result.motion, scene.observations, scene.options);
+    std::size_t ambiguous = 0;
+    for (const auto &amp;frame : observability)
+      ambiguous += frame.nullity &gt; 0;
+    std::cout &lt;&lt; ambiguous &lt;&lt; &quot; frames have locally unobserved freedoms before priors\n&quot;;
+    workflows::require(result.after.objective &lt;= result.before.objective,
+                       &quot;Fitting increased its objective&quot;);
+    validate(result.motion);
+    std::filesystem::create_directories(args.output);
+    save_bvh(args.output / &quot;fitted.bvh&quot;, result.motion);
+    std::ofstream out(args.output / &quot;fitting.txt&quot;);
+    out &lt;&lt; &quot;synthetic_example 1\nduration_seconds &quot; &lt;&lt; scene.truth.duration() &lt;&lt; &quot;\nobservations &quot;
+        &lt;&lt; result.after.position_count &lt;&lt; &quot;\nobjective_before &quot; &lt;&lt; result.before.objective
+        &lt;&lt; &quot;\nobjective_after &quot; &lt;&lt; result.after.objective &lt;&lt; &quot;\nobserved_rms_m &quot;
+        &lt;&lt; result.after.position_rms &lt;&lt; &quot;\ninitial_truth_rms_m &quot;
+        &lt;&lt; examples::fitting_joint_error(scene.initial, scene.truth) &lt;&lt; &quot;\nfitted_truth_rms_m &quot;
+        &lt;&lt; examples::fitting_joint_error(result.motion, scene.truth) &lt;&lt; &quot;\niterations &quot;
+        &lt;&lt; result.iterations &lt;&lt; &quot;\nstatus &quot; &lt;&lt; int(result.status) &lt;&lt; &#x27;\n&#x27;;
+    std::ofstream residuals(args.output / &quot;observations.csv&quot;);
+    residuals &lt;&lt; &quot;frame,name,used,confidence,residual_m,robust_weight\n&quot;;
+    for (const auto &amp;r : result.observations)
+      residuals &lt;&lt; r.frame &lt;&lt; &#x27;,&#x27; &lt;&lt; r.name &lt;&lt; &#x27;,&#x27; &lt;&lt; r.used &lt;&lt; &#x27;,&#x27; &lt;&lt; r.confidence &lt;&lt; &#x27;,&#x27;
+                &lt;&lt; r.residual &lt;&lt; &#x27;,&#x27; &lt;&lt; r.robust_weight &lt;&lt; &#x27;\n&#x27;;
+    if (!out || !residuals)
+      throw std::runtime_error(&quot;Cannot write fitting diagnostics&quot;);
+    std::cout &lt;&lt; &quot;Robust objective &quot; &lt;&lt; result.before.objective &lt;&lt; &quot; -&gt; &quot; &lt;&lt; result.after.objective
+              &lt;&lt; &quot;; synthetic truth joint RMS &quot;
+              &lt;&lt; examples::fitting_joint_error(result.motion, scene.truth) &lt;&lt; &quot; m\n&quot;;
+#ifdef ANIMA_WORKFLOW_VIEWER
+    if (args.visual()) {
+      Viewer v;
+      v.add_motion(scene.truth, &quot;Known synthetic motion&quot;);
+      v.add_motion(result.motion, &quot;Fit from observations&quot;);
+      workflows::style(v);
+      v.set_color(0, {.48f, .55f, .62f});
+      v.set_color(1, {.30f, .46f, .64f});
+      v.set_root_trails_visible(false);
+      workflows::show(v, args, 6);
+    }
+#endif
+  } catch (const std::exception &amp;e) {
+    std::cerr &lt;&lt; e.what() &lt;&lt; &#x27;\n&#x27;;
+    return 1;
+  }
+}
+</code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

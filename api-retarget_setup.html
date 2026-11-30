@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Build a retargeting profile, calibrate reference poses, and inspect the mapping. Include &lt;anima/retarget_setup.h&gt;."><title>retarget_setup.h · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a class="active" aria-current="location" href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="false" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources" hidden><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="api.html">API reference</a><span aria-hidden="true">/</span><span aria-current="page">retarget_setup.h</span></nav><h1>retarget_setup.h</h1><p>Build a retargeting profile, calibrate reference poses, and inspect the mapping. Include <code>&lt;anima/retarget_setup.h&gt;</code>.</p><a href="source/retarget_setup.h" download>Download header</a><pre class="source"><code><span id="L1" class="source-line"><a class="line-no" href="#L1">1</a>// SPDX-License-Identifier: MPL-2.0</span>
+<span id="L2" class="source-line"><a class="line-no" href="#L2">2</a>#pragma once</span>
+<span id="L3" class="source-line"><a class="line-no" href="#L3">3</a>#include &quot;foot_landmarks.h&quot;</span>
+<span id="L4" class="source-line"><a class="line-no" href="#L4">4</a>#include &quot;retarget_constraints.h&quot;</span>
+<span id="L5" class="source-line"><a class="line-no" href="#L5">5</a>namespace anima {</span>
+<span id="L6" class="source-line"><a class="line-no" href="#L6">6</a>enum class MappingEvidence {</span>
+<span id="L7" class="source-line"><a class="line-no" href="#L7">7</a>  Unmapped,</span>
+<span id="L8" class="source-line"><a class="line-no" href="#L8">8</a>  ExactName,</span>
+<span id="L9" class="source-line"><a class="line-no" href="#L9">9</a>  NormalizedName,</span>
+<span id="L10" class="source-line"><a class="line-no" href="#L10">10</a>  Label,</span>
+<span id="L11" class="source-line"><a class="line-no" href="#L11">11</a>  CommonRole,</span>
+<span id="L12" class="source-line"><a class="line-no" href="#L12">12</a>  Manual,</span>
+<span id="L13" class="source-line"><a class="line-no" href="#L13">13</a>  Ambiguous,</span>
+<span id="L14" class="source-line"><a class="line-no" href="#L14">14</a>  NamedRole,</span>
+<span id="L15" class="source-line"><a class="line-no" href="#L15">15</a>  RestGeometry</span>
+<span id="L16" class="source-line"><a class="line-no" href="#L16">16</a>};</span>
+<span id="L17" class="source-line"><a class="line-no" href="#L17">17</a>struct MappingOverride {</span>
+<span id="L18" class="source-line"><a class="line-no" href="#L18">18</a>  int target = -1, source = -1;</span>
+<span id="L19" class="source-line"><a class="line-no" href="#L19">19</a>}; // source -1 explicitly leaves a joint unmapped.</span>
+<span id="L20" class="source-line"><a class="line-no" href="#L20">20</a>struct NamedJointRole {</span>
+<span id="L21" class="source-line"><a class="line-no" href="#L21">21</a>  std::string joint, role; // Exact joint name; role omits the &quot;role.&quot; label prefix.</span>
+<span id="L22" class="source-line"><a class="line-no" href="#L22">22</a>};</span>
+<span id="L23" class="source-line"><a class="line-no" href="#L23">23</a>struct MappingSuggestionOptions {</span>
+<span id="L24" class="source-line"><a class="line-no" href="#L24">24</a>  bool normalize_names = true, common_roles = true;</span>
+<span id="L25" class="source-line"><a class="line-no" href="#L25">25</a>  std::vector&lt;MappingOverride&gt; overrides;</span>
+<span id="L26" class="source-line"><a class="line-no" href="#L26">26</a>  // Caller roles replace labels/aliases for the named joint without changing the rig.</span>
+<span id="L27" class="source-line"><a class="line-no" href="#L27">27</a>  // An empty role disables role inference; exact/normalized name matching remains.</span>
+<span id="L28" class="source-line"><a class="line-no" href="#L28">28</a>  // Names must identify one joint exactly and may appear only once per hint list.</span>
+<span id="L29" class="source-line"><a class="line-no" href="#L29">29</a>  std::vector&lt;NamedJointRole&gt; source_roles, target_roles;</span>
+<span id="L30" class="source-line"><a class="line-no" href="#L30">30</a>  bool rest_geometry = true; // Use mutually distinct rest branches below paired parents.</span>
+<span id="L31" class="source-line"><a class="line-no" href="#L31">31</a>};</span>
+<span id="L32" class="source-line"><a class="line-no" href="#L32">32</a>struct JointMappingSuggestion {</span>
+<span id="L33" class="source-line"><a class="line-no" href="#L33">33</a>  MappingEvidence evidence = MappingEvidence::Unmapped;</span>
+<span id="L34" class="source-line"><a class="line-no" href="#L34">34</a>  std::vector&lt;int&gt; candidates;</span>
+<span id="L35" class="source-line"><a class="line-no" href="#L35">35</a>  std::string explanation;</span>
+<span id="L36" class="source-line"><a class="line-no" href="#L36">36</a>};</span>
+<span id="L37" class="source-line"><a class="line-no" href="#L37">37</a>struct MappingSuggestions {</span>
+<span id="L38" class="source-line"><a class="line-no" href="#L38">38</a>  SkeletonMap map;</span>
+<span id="L39" class="source-line"><a class="line-no" href="#L39">39</a>  std::vector&lt;JointMappingSuggestion&gt; joints; // Target order.</span>
+<span id="L40" class="source-line"><a class="line-no" href="#L40">40</a>  std::vector&lt;std::string&gt; source_roles, target_roles;</span>
+<span id="L41" class="source-line"><a class="line-no" href="#L41">41</a>  int source_root = -1, target_root = -1; // Suggestions only; -1 means unresolved.</span>
+<span id="L42" class="source-line"><a class="line-no" href="#L42">42</a>};</span>
+<span id="L43" class="source-line"><a class="line-no" href="#L43">43</a>/// Exact names, normalized namespaces/prefixes, matching role.* labels, then</span>
+<span id="L44" class="source-line"><a class="line-no" href="#L44">44</a>/// conservative common humanoid aliases. Equal candidates and duplicate assignments</span>
+<span id="L45" class="source-line"><a class="line-no" href="#L45">45</a>/// retain their candidate lists. Unnamed branches use rotation- and scale-invariant rest</span>
+<span id="L46" class="source-line"><a class="line-no" href="#L46">46</a>/// geometry and ancestry. Indistinguishable branches remain available for manual pairing.</span>
+<span id="L47" class="source-line"><a class="line-no" href="#L47">47</a>/// Explicit overrides take precedence, including -1 exclusions. Duplicate manual</span>
+<span id="L48" class="source-line"><a class="line-no" href="#L48">48</a>/// source assignments throw. Unknown/nonhumanoid rigs retain ordinary name matching.</span>
+<span id="L49" class="source-line"><a class="line-no" href="#L49">49</a>/// Named role hints are explicit semantics and work even when common_roles is false.</span>
+<span id="L50" class="source-line"><a class="line-no" href="#L50">50</a>/// Conflicting nonempty roles exclude an inferred pair; explicit pair overrides win.</span>
+<span id="L51" class="source-line"><a class="line-no" href="#L51">51</a>template &lt;class S&gt;</span>
+<span id="L52" class="source-line"><a class="line-no" href="#L52">52</a>MappingSuggestions suggest_mapping(const SkeletonT&lt;S&gt; &amp;source, const SkeletonT&lt;S&gt; &amp;target,</span>
+<span id="L53" class="source-line"><a class="line-no" href="#L53">53</a>                                   const MappingSuggestionOptions &amp;options = {});</span>
+<span id="L54" class="source-line"><a class="line-no" href="#L54">54</a>struct ReferenceCalibrationOptions {</span>
+<span id="L55" class="source-line"><a class="line-no" href="#L55">55</a>  Eigen::Quaterniond world_alignment = Eigen::Quaterniond::Identity();</span>
+<span id="L56" class="source-line"><a class="line-no" href="#L56">56</a>  std::vector&lt;int&gt; target_joints; // Empty selects every mapped joint.</span>
+<span id="L57" class="source-line"><a class="line-no" href="#L57">57</a>  bool preserve_terminal_orientation = true;</span>
+<span id="L58" class="source-line"><a class="line-no" href="#L58">58</a>};</span>
+<span id="L59" class="source-line"><a class="line-no" href="#L59">59</a>enum class ReferenceEdgeStatus { BypassedAncestor, NoCompatibleAncestor };</span>
+<span id="L60" class="source-line"><a class="line-no" href="#L60">60</a>struct ReferenceEdgeDiagnostic {</span>
+<span id="L61" class="source-line"><a class="line-no" href="#L61">61</a>  int target_parent = -1, target_child = -1, source_parent = -1, source_child = -1;</span>
+<span id="L62" class="source-line"><a class="line-no" href="#L62">62</a>  ReferenceEdgeStatus status = ReferenceEdgeStatus::NoCompatibleAncestor;</span>
+<span id="L63" class="source-line"><a class="line-no" href="#L63">63</a>};</span>
+<span id="L64" class="source-line"><a class="line-no" href="#L64">64</a>template &lt;class S&gt; struct ReferenceCalibrationT {</span>
+<span id="L65" class="source-line"><a class="line-no" href="#L65">65</a>  PoseT&lt;S&gt; source;</span>
+<span id="L66" class="source-line"><a class="line-no" href="#L66">66</a>  std::vector&lt;int&gt; adjusted, twist_unconstrained, skipped;</span>
+<span id="L67" class="source-line"><a class="line-no" href="#L67">67</a>  std::vector&lt;S&gt; direction_residuals; // Radians, final residual per target edge below.</span>
+<span id="L68" class="source-line"><a class="line-no" href="#L68">68</a>  std::vector&lt;std::array&lt;int, 2&gt;&gt; target_edges;</span>
+<span id="L69" class="source-line"><a class="line-no" href="#L69">69</a>  // Candidate mapped edges bypassed during ancestry search, not fitted edges.</span>
+<span id="L70" class="source-line"><a class="line-no" href="#L70">70</a>  // NoCompatibleAncestor follows exhausted mapped candidates; parent indices are -1.</span>
+<span id="L71" class="source-line"><a class="line-no" href="#L71">71</a>  // A joint with no mapped target ancestors needs no edge and emits no diagnostic.</span>
+<span id="L72" class="source-line"><a class="line-no" href="#L72">72</a>  std::vector&lt;ReferenceEdgeDiagnostic&gt; edge_diagnostics;</span>
+<span id="L73" class="source-line"><a class="line-no" href="#L73">73</a>};</span>
+<span id="L74" class="source-line"><a class="line-no" href="#L74">74</a>/// Align source reference bone directions to corresponding target reference</span>
+<span id="L75" class="source-line"><a class="line-no" href="#L75">75</a>/// directions. Each mapped child uses the nearest mapped target ancestor whose</span>
+<span id="L76" class="source-line"><a class="line-no" href="#L76">76</a>/// source counterpart is also its ancestor. Bypassed candidates are reported.</span>
+<span id="L77" class="source-line"><a class="line-no" href="#L77">77</a>/// Uses shortest-arc rotation for a</span>
+<span id="L78" class="source-line"><a class="line-no" href="#L78">78</a>/// single direction and proper least-squares rotation for branching directions</span>
+<span id="L79" class="source-line"><a class="line-no" href="#L79">79</a>/// in source-parent coordinates. Affine parent transforms must be invertible.</span>
+<span id="L80" class="source-line"><a class="line-no" href="#L80">80</a>/// Local translations/scales stay fixed; final world direction errors are reported.</span>
+<span id="L81" class="source-line"><a class="line-no" href="#L81">81</a>/// Single/collinear directions cannot determine twist; those joints are reported.</span>
+<span id="L82" class="source-line"><a class="line-no" href="#L82">82</a>/// Terminal rotation-channel world orientations can be retained.</span>
+<span id="L83" class="source-line"><a class="line-no" href="#L83">83</a>/// This edits a separate reference pose, never source motion or a skin binding.</span>
+<span id="L84" class="source-line"><a class="line-no" href="#L84">84</a>template &lt;class S&gt;</span>
+<span id="L85" class="source-line"><a class="line-no" href="#L85">85</a>ReferenceCalibrationT&lt;S&gt; calibrate_reference(const PoseT&lt;S&gt; &amp;source, const PoseT&lt;S&gt; &amp;target,</span>
+<span id="L86" class="source-line"><a class="line-no" href="#L86">86</a>                                             const SkeletonMap &amp;map,</span>
+<span id="L87" class="source-line"><a class="line-no" href="#L87">87</a>                                             const ReferenceCalibrationOptions &amp;options = {});</span>
+<span id="L88" class="source-line"><a class="line-no" href="#L88">88</a>template &lt;class S&gt; struct RetargetProfileT {</span>
+<span id="L89" class="source-line"><a class="line-no" href="#L89">89</a>  PoseT&lt;S&gt; source_reference, target_reference;</span>
+<span id="L90" class="source-line"><a class="line-no" href="#L90">90</a>  SkeletonMap map;</span>
+<span id="L91" class="source-line"><a class="line-no" href="#L91">91</a>  RetargetOptions options;</span>
+<span id="L92" class="source-line"><a class="line-no" href="#L92">92</a>  std::vector&lt;FootLimbT&lt;S&gt;&gt; feet; // Target ankle-local landmarks, editable after automatic setup.</span>
+<span id="L93" class="source-line"><a class="line-no" href="#L93">93</a>  FootskateOptions cleanup;</span>
+<span id="L94" class="source-line"><a class="line-no" href="#L94">94</a>};</span>
+<span id="L95" class="source-line"><a class="line-no" href="#L95">95</a>/// Initialize references from rest poses. Roots, alignment, and scale remain</span>
+<span id="L96" class="source-line"><a class="line-no" href="#L96">96</a>/// explicit in options; suggest_mapping() proposes roots without applying them.</span>
+<span id="L97" class="source-line"><a class="line-no" href="#L97">97</a>template &lt;class S&gt;</span>
+<span id="L98" class="source-line"><a class="line-no" href="#L98">98</a>RetargetProfileT&lt;S&gt; make_retarget_profile(std::shared_ptr&lt;const SkeletonT&lt;S&gt;&gt; source,</span>
+<span id="L99" class="source-line"><a class="line-no" href="#L99">99</a>                                          std::shared_ptr&lt;const SkeletonT&lt;S&gt;&gt; target,</span>
+<span id="L100" class="source-line"><a class="line-no" href="#L100">100</a>                                          const SkeletonMap &amp;map,</span>
+<span id="L101" class="source-line"><a class="line-no" href="#L101">101</a>                                          const RetargetOptions &amp;options = {});</span>
+<span id="L102" class="source-line"><a class="line-no" href="#L102">102</a>template &lt;class S&gt; void validate(const RetargetProfileT&lt;S&gt; &amp;profile);</span>
+<span id="L103" class="source-line"><a class="line-no" href="#L103">103</a>/// Reference rotations replace the baseline&#x27;s rest rotations; output still uses</span>
+<span id="L104" class="source-line"><a class="line-no" href="#L104">104</a>/// the original target skeleton and its unchanged skin bindings. Reference root</span>
+<span id="L105" class="source-line"><a class="line-no" href="#L105">105</a>/// translations are allowed; nonroot translations must equal the original rest</span>
+<span id="L106" class="source-line"><a class="line-no" href="#L106">106</a>/// translations. Morph references are excluded. Samples and input rigs are intact.</span>
+<span id="L107" class="source-line"><a class="line-no" href="#L107">107</a>template &lt;class S&gt;</span>
+<span id="L108" class="source-line"><a class="line-no" href="#L108">108</a>RetargetResultT&lt;S&gt; retarget(const SampledMotionT&lt;S&gt; &amp;source, const RetargetProfileT&lt;S&gt; &amp;profile);</span>
+<span id="L109" class="source-line"><a class="line-no" href="#L109">109</a>/// Height/speed detection at the mean of explicit heel/toe points. Returns ankle</span>
+<span id="L110" class="source-line"><a class="line-no" href="#L110">110</a>/// intervals on the original skeleton, with no invented orientation observation.</span>
+<span id="L111" class="source-line"><a class="line-no" href="#L111">111</a>template &lt;class S&gt;</span>
+<span id="L112" class="source-line"><a class="line-no" href="#L112">112</a>ContactTrackT&lt;S&gt; detect_foot_contacts(const SampledMotionT&lt;S&gt; &amp;motion,</span>
+<span id="L113" class="source-line"><a class="line-no" href="#L113">113</a>                                      const std::vector&lt;FootLimbT&lt;S&gt;&gt; &amp;feet,</span>
+<span id="L114" class="source-line"><a class="line-no" href="#L114">114</a>                                      const ContactDetectionOptions &amp;options = {});</span>
+<span id="L115" class="source-line"><a class="line-no" href="#L115">115</a>template &lt;class S&gt; struct RetargetPreviewT {</span>
+<span id="L116" class="source-line"><a class="line-no" href="#L116">116</a>  SampledMotionT&lt;S&gt; baseline, motion;</span>
+<span id="L117" class="source-line"><a class="line-no" href="#L117">117</a>  ContactTrackT&lt;S&gt; target_contacts;</span>
+<span id="L118" class="source-line"><a class="line-no" href="#L118">118</a>  std::vector&lt;FootPlantT&lt;S&gt;&gt; plants;</span>
+<span id="L119" class="source-line"><a class="line-no" href="#L119">119</a>  std::vector&lt;FootskateFrameReportT&lt;S&gt;&gt; reports;</span>
+<span id="L120" class="source-line"><a class="line-no" href="#L120">120</a>  std::vector&lt;std::size_t&gt; unmapped_contacts;</span>
+<span id="L121" class="source-line"><a class="line-no" href="#L121">121</a>  bool contacts_applied = false, satisfied = true;</span>
+<span id="L122" class="source-line"><a class="line-no" href="#L122">122</a>};</span>
+<span id="L123" class="source-line"><a class="line-no" href="#L123">123</a>/// Transfer first, then optionally preserve supplied source contact intervals on</span>
+<span id="L124" class="source-line"><a class="line-no" href="#L124">124</a>/// configured target feet. Anchors are observed on the baseline, not copied across</span>
+<span id="L125" class="source-line"><a class="line-no" href="#L125">125</a>/// coordinate frames. Returns both motions and explicit unsatisfied cleanup reports.</span>
+<span id="L126" class="source-line"><a class="line-no" href="#L126">126</a>/// Does not automatically accept a failed correction or infer contact intervals.</span>
+<span id="L127" class="source-line"><a class="line-no" href="#L127">127</a>template &lt;class S&gt;</span>
+<span id="L128" class="source-line"><a class="line-no" href="#L128">128</a>RetargetPreviewT&lt;S&gt; preview_retarget(const SampledMotionT&lt;S&gt; &amp;source,</span>
+<span id="L129" class="source-line"><a class="line-no" href="#L129">129</a>                                     const RetargetProfileT&lt;S&gt; &amp;profile,</span>
+<span id="L130" class="source-line"><a class="line-no" href="#L130">130</a>                                     const ContactTrackT&lt;S&gt; *contacts = nullptr);</span>
+<span id="L131" class="source-line"><a class="line-no" href="#L131">131</a>using RetargetProfile = RetargetProfileT&lt;double&gt;;</span>
+<span id="L132" class="source-line"><a class="line-no" href="#L132">132</a>using RetargetProfilef = RetargetProfileT&lt;float&gt;;</span>
+<span id="L133" class="source-line"><a class="line-no" href="#L133">133</a>using ReferenceCalibration = ReferenceCalibrationT&lt;double&gt;;</span>
+<span id="L134" class="source-line"><a class="line-no" href="#L134">134</a>using RetargetPreview = RetargetPreviewT&lt;double&gt;;</span>
+<span id="L135" class="source-line"><a class="line-no" href="#L135">135</a>} // namespace anima</span></code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

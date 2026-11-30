@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Connect playback, blending, features, and measurements with explicit contracts, and substitute native or application methods."><title>65_composition.cpp · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="true" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources"><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a class="active" aria-current="location" href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="resources.html">Resources</a><span aria-hidden="true">/</span><a href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><span aria-hidden="true">/</span><a href="source-examples.html">Example source catalog</a><span aria-hidden="true">/</span><span aria-current="page">65_composition.cpp</span></nav><h1>65_composition.cpp</h1><p>Connect playback, blending, features, and measurements with explicit contracts, and substitute native or application methods.</p><p>For build instructions and usage, see <a href="tutorial-composition.html">Compose and replace animation methods</a>.</p><a href="source/65_composition.cpp" download>Download source</a><pre><code>// SPDX-License-Identifier: MPL-2.0
+#include &quot;binding_scene.h&quot;
+#include &quot;fitting_scene.h&quot;
+#include &lt;fstream&gt;
+#ifdef ANIMA_COMPOSITION_IO
+#include &lt;anima/method_io.h&gt;
+#endif
+using namespace anima;
+
+SampledMotion compose(const SampledMotion &amp;source, const SampledMotion &amp;neutral,
+                      const BlendMethodAdapter &amp;blend_method) {
+  PlaybackOptions options;
+  options.loop = false;
+  auto action_player = make_player_controller(source, options);
+  auto neutral_player = make_player_controller(neutral, options);
+  auto output = workflows::recording(source.skeleton, 1 / source.interval);
+  output.start = source.start;
+  for (std::size_t f = 0; f &lt; source.frames(); ++f) {
+    ControllerRequest step{{}, f ? source.interval : 0};
+    auto a = neutral_player(step).result.frame.pose;
+    auto b = action_player(step).result.frame.pose;
+    // Identical inputs, weights, and mask semantics for either selected method.
+    workflows::append(output, blend_method({{a, b}, {.35, .65}, {}}).result);
+  }
+  return output;
+}
+int main(int argc, char **argv) {
+  try {
+    workflows::Args args(argc, argv);
+    auto scene = examples::fitting_scene(false);
+    auto weighted = make_weighted_blend_method();
+    auto pairwise = make_pairwise_blend_method();
+    auto output = compose(scene.truth, scene.initial, weighted);
+    auto alternative = compose(scene.truth, scene.initial, pairwise);
+    // An application callable uses the same request/result and contract checks.
+    auto custom_descriptor = weighted.descriptor();
+    custom_descriptor.name = &quot;Application blend&quot;;
+    custom_descriptor.id = &quot;example.application_blend&quot;;
+    BlendMethodAdapter custom(custom_descriptor, [](const BlendRequest &amp;request) {
+      return weighted_blend(request.poses, request.weights, request.masks);
+    });
+    auto custom_output = compose(scene.truth, scene.initial, custom);
+    workflows::require(examples::fitting_joint_error(output, custom_output) &lt; 1e-10,
+                       &quot;Application adapter changed the delegated method&quot;);
+
+    // A value copy retains independent controller state; reset returns to start.
+    PlaybackOptions playback;
+    playback.loop = false;
+    auto controller = make_player_controller(scene.truth, playback);
+    controller({{}, 0});
+    controller({{}, 3});
+    auto checkpoint = controller;
+    auto next = controller({{}, .5}).result.frame.pose;
+    auto replayed = checkpoint({{}, .5}).result.frame.pose;
+    workflows::require(next.local[0].matrix().isApprox(replayed.local[0].matrix()),
+                       &quot;Checkpoint replay changed the root&quot;);
+    controller.reset();
+    workflows::require(controller({{}, 0}).result.frame.pose.local[0].matrix().isApprox(
+                           sample(scene.truth, scene.truth.start).local[0].matrix()),
+                       &quot;Controller reset changed the initial pose&quot;);
+
+    std::filesystem::create_directories(args.output);
+    save_bvh(args.output / &quot;weighted.bvh&quot;, output);
+    save_bvh(args.output / &quot;pairwise.bvh&quot;, alternative);
+    MotionAsset asset;
+    asset.id = &quot;weighted&quot;;
+    asset.motion = output;
+    FeatureOptions features;
+    features.joints = {output.skeleton-&gt;find_joint(&quot;LeftWrist&quot;),
+                       output.skeleton-&gt;find_joint(&quot;RightWrist&quot;)};
+    features.windows = {-.1, 0, .1};
+    features.trajectory_times = {.2};
+    auto extractor = make_feature_method();
+    auto layout = motion_feature_layout(asset, features);
+    std::ofstream csv(args.output / &quot;features.csv&quot;);
+    csv &lt;&lt; &quot;time&quot;;
+    for (const auto &amp;channel : layout)
+      csv &lt;&lt; &#x27;,&#x27; &lt;&lt; channel.name;
+    csv &lt;&lt; &#x27;\n&#x27;;
+    for (std::size_t f = 0; f &lt; output.frames(); ++f) {
+      double t = output.start + f * output.interval;
+      auto result = extractor({&amp;asset, t, features, &quot;m&quot;, layout});
+      csv &lt;&lt; t;
+      for (auto value : result.result.values)
+        csv &lt;&lt; &#x27;,&#x27; &lt;&lt; value;
+      csv &lt;&lt; &#x27;\n&#x27;;
+    }
+    EvaluationContext context;
+    context.motion = &amp;alternative;
+    context.reference = &amp;output;
+    context.input_id = &quot;pairwise&quot;;
+    context.reference_id = &quot;weighted&quot;;
+    auto measurement = make_measurement_method()({context, motion_metric_layout(context)});
+
+    // The same deformation adapter works with any compatible skinned mesh.
+    auto character = examples::binding_scene(13, 12);
+    auto bind = rest_pose(character.skeleton);
+    auto mesh = bind_skin(character.meshes[0], bind);
+    auto pose = sample(examples::binding_motion(character.skeleton), 6);
+    auto lbs = make_deformation_method(SkinningMethod::LinearBlend);
+    auto dqs = make_deformation_method(SkinningMethod::DualQuaternion);
+    auto ddm = make_delta_mush_method(prepare_delta_mush(mesh, bind));
+    DeformationRequest deformation{&amp;mesh, pose, {}};
+    auto linear = lbs(deformation), dual = dqs(deformation), mush = ddm(deformation);
+    std::ofstream report(args.output / &quot;composition.txt&quot;);
+    report
+        &lt;&lt; &quot;duration_seconds &quot; &lt;&lt; output.duration() &lt;&lt; &quot;\nfeature_channels &quot; &lt;&lt; layout.size()
+        &lt;&lt; &quot;\nmetric_series &quot; &lt;&lt; measurement.result.metrics.size()
+        &lt;&lt; &quot;\npairwise_weighted_joint_rms_m &quot; &lt;&lt; examples::fitting_joint_error(alternative, output)
+        &lt;&lt; &quot;\ndeformed_vertices &quot; &lt;&lt; linear.result.mesh.positions.rows()
+        &lt;&lt; &quot;\nmaximum_lbs_dqs_difference_m &quot;
+        &lt;&lt; (linear.result.mesh.positions - dual.result.mesh.positions).rowwise().norm().maxCoeff()
+        &lt;&lt; &quot;\nmaximum_lbs_ddm_difference_m &quot;
+        &lt;&lt; (linear.result.mesh.positions - mush.result.mesh.positions).rowwise().norm().maxCoeff()
+        &lt;&lt; &#x27;\n&#x27;;
+#ifdef ANIMA_COMPOSITION_IO
+    Json settings;
+    settings[&quot;feature_configuration&quot;] = encode(MethodConfiguration{
+        extractor.descriptor().id, extractor.descriptor().version, encode(features)});
+    settings[&quot;controller_configuration&quot;] = encode(MethodConfiguration{
+        controller.descriptor().id, controller.descriptor().version, encode(playback)});
+    settings[&quot;blend&quot;] = encode(weighted.descriptor());
+    settings[&quot;feature_layout&quot;] = Json::array();
+    for (const auto &amp;channel : layout)
+      settings[&quot;feature_layout&quot;].push_back(
+          {{&quot;name&quot;, channel.name}, {&quot;unit&quot;, channel.unit}, {&quot;frame&quot;, channel.frame}});
+    settings[&quot;measurements&quot;] = encode(measurement.result);
+    settings[&quot;diagnostics&quot;] = encode(measurement.diagnostics);
+    auto restored =
+        decode_method_configuration(settings[&quot;feature_configuration&quot;], extractor.descriptor());
+    auto restored_features = decode_feature_options(restored.settings);
+    workflows::require(motion_feature_layout(asset, restored_features) == layout,
+                       &quot;Restored settings changed feature layout&quot;);
+    std::ofstream json(args.output / &quot;configuration-and-results.json&quot;);
+    json &lt;&lt; settings.dump(2) &lt;&lt; &#x27;\n&#x27;;
+    if (!json)
+      throw std::runtime_error(&quot;Cannot write composition JSON&quot;);
+#endif
+    if (!report || !csv)
+      throw std::runtime_error(&quot;Cannot write composition diagnostics&quot;);
+    std::cout &lt;&lt; &quot;Composed &quot; &lt;&lt; output.duration() &lt;&lt; &quot; seconds; &quot; &lt;&lt; layout.size()
+              &lt;&lt; &quot; named feature channels; &quot; &lt;&lt; measurement.result.metrics.size()
+              &lt;&lt; &quot; metric series\n&quot;;
+#ifdef ANIMA_WORKFLOW_VIEWER
+    if (args.visual()) {
+      Viewer viewer;
+      viewer.add_motion(scene.truth, &quot;Source action&quot;);
+      viewer.add_motion(output, &quot;Blend with neutral pose&quot;);
+      workflows::style(viewer);
+      viewer.set_color(0, {.48f, .55f, .62f});
+      viewer.set_color(1, {.30f, .46f, .64f});
+      viewer.set_root_trails_visible(false);
+      workflows::show(viewer, args, 2);
+    }
+#endif
+  } catch (const std::exception &amp;e) {
+    std::cerr &lt;&lt; e.what() &lt;&lt; &#x27;\n&#x27;;
+    return 1;
+  }
+}
+</code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

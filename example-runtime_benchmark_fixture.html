@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Build matching clips and inputs to compare prepared and ordinary playback, blend graphs, and state machines."><title>runtime_benchmark_fixture.h · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="true" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources"><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a class="active" aria-current="location" href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="resources.html">Resources</a><span aria-hidden="true">/</span><a href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><span aria-hidden="true">/</span><a href="source-examples.html">Example source catalog</a><span aria-hidden="true">/</span><span aria-current="page">runtime_benchmark_fixture.h</span></nav><h1>runtime_benchmark_fixture.h</h1><p>Build matching clips and inputs to compare prepared and ordinary playback, blend graphs, and state machines.</p><p>See the <a href="build.html">build guide</a> for build options and dependencies.</p><a href="source/runtime_benchmark_fixture.h" download>Download source</a><pre><code>// SPDX-License-Identifier: MPL-2.0
+#pragma once
+#include &lt;anima/prepared_runtime.h&gt;
+#include &lt;cmath&gt;
+#include &lt;stdexcept&gt;
+#include &lt;type_traits&gt;
+
+namespace runtime_benchmark {
+/// Synthetic transform workload, not a visually authored character animation.
+/// Both paths receive exactly these clips, controls, and playback settings.
+template &lt;class S&gt; struct Fixture {
+  std::vector&lt;anima::SampledMotionT&lt;S&gt;&gt; clips;
+  std::vector&lt;anima::CompressedMotionT&lt;S&gt;&gt; packed;
+  std::vector&lt;anima::RuntimeInput&gt; inputs;
+  double dt = 1. / 60.;
+};
+template &lt;class S&gt; Fixture&lt;S&gt; fixture(std::size_t steps = 360, std::size_t joints = 48) {
+  using namespace anima;
+  if (joints &lt; 4)
+    throw std::invalid_argument(&quot;Benchmark needs four joints&quot;);
+  std::vector&lt;JointT&lt;S&gt;&gt; js(joints);
+  for (std::size_t j = 0; j &lt; joints; ++j) {
+    js[j].name = &quot;joint_&quot; + std::to_string(j);
+    js[j].parent = j ? int((j - 1) / 3) : -1;
+    if (j)
+      js[j].rest.translation = Vec3&lt;S&gt;(S(.02 * int(j % 3)), S(.06), S(.01));
+  }
+  auto rig = std::make_shared&lt;const SkeletonT&lt;S&gt;&gt;(std::move(js));
+  Fixture&lt;S&gt; out;
+  constexpr std::size_t frames = 91;
+  for (int c = 0; c &lt; 2; ++c) {
+    SampledMotionT&lt;S&gt; clip;
+    clip.name = c ? &quot;second&quot; : &quot;first&quot;;
+    clip.skeleton = rig;
+    clip.start = 1.5;
+    clip.interval = 1. / 30.;
+    clip.local.reserve(joints * frames);
+    Matrix&lt;S&gt; morph(frames, 4);
+    for (std::size_t f = 0; f &lt; frames; ++f) {
+      const double t = f * clip.interval;
+      auto pose = rest_pose(rig);
+      pose.local[0].translation = Vec3&lt;S&gt;(S((.3 + .1 * c) * t), S(.8), S(.05 * std::sin(t)));
+      pose.local[0].rotation = Quat&lt;S&gt;(Eigen::AngleAxis&lt;S&gt;(S(.12 * t), Vec3&lt;S&gt;::UnitY()));
+      for (std::size_t j = 1; j &lt; joints; ++j) {
+        const auto axis = j % 3 == 0   ? Vec3&lt;S&gt;::UnitX().eval()
+                          : j % 3 == 1 ? Vec3&lt;S&gt;::UnitY().eval()
+                                       : Vec3&lt;S&gt;::UnitZ().eval();
+        pose.local[j].rotation =
+            Quat&lt;S&gt;(Eigen::AngleAxis&lt;S&gt;(S(.3 * std::sin(2. * t + .17 * j + c)), axis));
+      }
+      for (int m = 0; m &lt; 4; ++m)
+        morph(Eigen::Index(f), m) = S(.5 + .4 * std::sin(t + .2 * m + c));
+      clip.local.insert(clip.local.end(), pose.local.begin(), pose.local.end());
+    }
+    clip.morph_weights.emplace(1, std::move(morph));
+    clip.events = {{&quot;long_event_name_that_exceeds_small_string_storage_contact&quot;, 1.7, 1.95},
+                   {&quot;long_event_name_that_exceeds_small_string_storage_action&quot;, 2.2, 2.2},
+                   {&quot;long_event_name_that_exceeds_small_string_storage_release&quot;, 4.3, 4.5}};
+    validate(clip);
+    out.packed.push_back(compress_motion(clip));
+    out.clips.push_back(std::move(clip));
+  }
+  out.inputs.resize(steps);
+  for (std::size_t i = 0; i &lt; steps; ++i) {
+    const double a = .25 + .2 * std::sin(i * .013);
+    out.inputs[i].parameters = {{&quot;base&quot;, 1 - a}, {&quot;action&quot;, a}, {&quot;switch&quot;, (i / 36) % 2 ? 1. : 0.}};
+  }
+  return out;
+}
+template &lt;class S&gt; anima::BlendTreeT&lt;S&gt; graph(const Fixture&lt;S&gt; &amp;f, bool compressed) {
+  using namespace anima;
+  BlendTreeT&lt;S&gt; tree;
+  if (compressed)
+    tree.compressed_clips = f.packed;
+  else
+    tree.clips = f.clips;
+  tree.nodes.resize(5);
+  for (int i = 0; i &lt; 2; ++i) {
+    tree.nodes[i].kind = compressed ? BlendNodeKind::CompressedClip : BlendNodeKind::Clip;
+    tree.nodes[i].clip = std::size_t(i);
+    tree.nodes[i].playback.extract_root = true;
+    tree.nodes[i].playback.max_event_crossings = 64;
+  }
+  auto &amp;weighted = tree.nodes[2];
+  weighted.kind = BlendNodeKind::Weighted;
+  weighted.children = {0, 1};
+  weighted.weights = {S(.5), S(.5)};
+  weighted.weight_parameters = {&quot;base&quot;, &quot;action&quot;};
+  weighted.masks = {std::vector&lt;S&gt;(f.clips[0].skeleton-&gt;size(), S(1)),
+                    std::vector&lt;S&gt;(f.clips[0].skeleton-&gt;size(), S(.75))};
+  weighted.events = {TrackSelection::Merge, 0};
+  auto &amp;additive = tree.nodes[3];
+  additive.kind = BlendNodeKind::Additive;
+  additive.children = {2, 1};
+  additive.weights = {S(1), S(.1)};
+  additive.reference = sample(f.clips[0], f.clips[0].start);
+  auto &amp;layer = tree.nodes[4];
+  layer.kind = BlendNodeKind::Layers;
+  layer.children = {3, 0};
+  layer.weights = {S(1), S(.1)};
+  layer.masks = {std::vector&lt;S&gt;{}, std::vector&lt;S&gt;(f.clips[0].skeleton-&gt;size(), S(.4))};
+  tree.root = 4;
+  return tree;
+}
+template &lt;class S&gt; anima::StateMachineT&lt;S&gt; machine(const Fixture&lt;S&gt; &amp;f, bool compressed) {
+  using namespace anima;
+  StateMachineT&lt;S&gt; out;
+  out.states.resize(2);
+  for (std::size_t i = 0; i &lt; 2; ++i) {
+    out.states[i].name = &quot;state_&quot; + std::to_string(i);
+    if (compressed)
+      out.states[i].compressed_motion = f.packed[i];
+    else
+      out.states[i].motion = f.clips[i];
+    out.states[i].playback.extract_root = true;
+    out.states[i].playback.max_event_crossings = 64;
+  }
+  StateTransition to_action;
+  to_action.to = 1;
+  to_action.minimum_time = .2;
+  to_action.blend_duration = .2;
+  to_action.condition = [](const RuntimeInput &amp;input) {
+    return input.parameters.at(&quot;switch&quot;) &gt; .5;
+  };
+  StateTransition to_base = to_action;
+  to_base.from = 1;
+  to_base.to = 0;
+  to_base.condition = [](const RuntimeInput &amp;input) { return input.parameters.at(&quot;switch&quot;) &lt;= .5; };
+  out.transitions = {to_action, to_base};
+  return out;
+}
+template &lt;class S, class Frame&gt;
+void same_frame(const anima::ControllerFrameT&lt;S&gt; &amp;a, const Frame &amp;b) {
+  using namespace anima;
+  const S tolerance = std::is_same&lt;S, float&gt;::value ? S(3e-4) : S(2e-9);
+  if (!a.pose.skeleton || !b.pose.skeleton || !compatible(*a.pose.skeleton, *b.pose.skeleton) ||
+      a.root_owner != b.root_owner || a.pose.local.size() != b.pose.local.size() ||
+      a.pose.morph_weights.size() != b.pose.morph_weights.size() ||
+      a.events.size() != b.events.size() ||
+      !a.root_delta.matrix().isApprox(b.root_delta.matrix(), tolerance))
+    throw std::runtime_error(&quot;Direct/prepared runtime frame contract differs&quot;);
+  for (std::size_t j = 0; j &lt; a.pose.local.size(); ++j)
+    if (!a.pose.local[j].matrix().isApprox(b.pose.local[j].matrix(), tolerance))
+      throw std::runtime_error(&quot;Direct/prepared runtime pose differs&quot;);
+  for (const auto &amp;m : a.pose.morph_weights) {
+    auto found = b.pose.morph_weights.find(m.first);
+    if (found == b.pose.morph_weights.end() || found-&gt;second.size() != m.second.size())
+      throw std::runtime_error(&quot;Direct/prepared morph layout differs&quot;);
+    for (std::size_t k = 0; k &lt; m.second.size(); ++k)
+      if (std::abs(m.second[k] - found-&gt;second[k]) &gt; tolerance)
+        throw std::runtime_error(&quot;Direct/prepared morph values differ&quot;);
+  }
+  for (std::size_t i = 0; i &lt; a.events.size(); ++i) {
+    const auto &amp;x = a.events[i];
+    const auto &amp;y = b.events[i];
+    if (x.index != y.index || x.name != y.name || x.boundary != y.boundary || x.cycle != y.cycle ||
+        x.reverse != y.reverse || std::abs(x.playback_time - y.playback_time) &gt; 1e-10)
+      throw std::runtime_error(&quot;Direct/prepared runtime events differ&quot;);
+  }
+}
+enum class Family { Player, Graph, Machine };
+inline const char *family_name(Family family) {
+  return family == Family::Player ? &quot;player&quot; : family == Family::Graph ? &quot;graph&quot; : &quot;state_machine&quot;;
+}
+template &lt;class S&gt; struct DirectState {
+  anima::PlaybackStateT&lt;S&gt; player;
+  anima::BlendTreeStateT&lt;S&gt; graph;
+  anima::StateMachineStateT&lt;S&gt; machine;
+};
+template &lt;class S&gt; struct RuntimeCase {
+  Family family;
+  bool compressed;
+  const Fixture&lt;S&gt; *source;
+  anima::PlaybackOptions playback;
+  anima::BlendTreeT&lt;S&gt; tree;
+  anima::StateMachineT&lt;S&gt; states;
+  std::vector&lt;anima::RuntimeInput&gt; inputs;
+  RuntimeCase(const Fixture&lt;S&gt; &amp;f, Family kind, bool packed)
+      : family(kind), compressed(packed), source(&amp;f) {
+    playback.extract_root = true;
+    playback.max_event_crossings = 64;
+    if (family == Family::Graph)
+      tree = graph(f, compressed);
+    if (family == Family::Machine)
+      states = machine(f, compressed);
+    inputs.resize(f.inputs.size());
+    for (std::size_t i = 0; i &lt; inputs.size(); ++i) {
+      if (family == Family::Graph)
+        inputs[i].parameters = {{&quot;base&quot;, f.inputs[i].parameters.at(&quot;base&quot;)},
+                                {&quot;action&quot;, f.inputs[i].parameters.at(&quot;action&quot;)}};
+      if (family == Family::Machine)
+        inputs[i].parameters = {{&quot;switch&quot;, f.inputs[i].parameters.at(&quot;switch&quot;)}};
+    }
+  }
+  anima::PreparedRuntimeT&lt;S&gt; prepare() const {
+    anima::RuntimePreparationOptions options;
+    options.event_capacity = 64;
+    if (family == Family::Graph)
+      return anima::prepare_blend_tree(tree, options);
+    if (family == Family::Machine)
+      return anima::prepare_state_machine(states, options);
+    if (compressed)
+      return anima::prepare_player(source-&gt;packed[0], playback, options);
+    return anima::prepare_player(source-&gt;clips[0], playback, options);
+  }
+  anima::ControllerFrameT&lt;S&gt; update(DirectState&lt;S&gt; &amp;state, std::size_t step) const {
+    const double dt = step ? source-&gt;dt : 0;
+    if (family == Family::Graph)
+      return anima::update_blend_tree(tree, state.graph, inputs.at(step), dt);
+    if (family == Family::Machine)
+      return anima::update_state_machine(states, state.machine, inputs.at(step), dt);
+    if (compressed)
+      return anima::update_player(source-&gt;packed[0], state.player, dt, playback);
+    return anima::update_player(source-&gt;clips[0], state.player, dt, playback);
+  }
+};
+} // namespace runtime_benchmark
+</code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

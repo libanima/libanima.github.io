@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Build footplant anchors and correct foot sliding during stance. Include &lt;anima/footskate.h&gt;."><title>footskate.h · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a class="active" aria-current="location" href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="false" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources" hidden><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="api.html">API reference</a><span aria-hidden="true">/</span><span aria-current="page">footskate.h</span></nav><h1>footskate.h</h1><p>Build footplant anchors and correct foot sliding during stance. Include <code>&lt;anima/footskate.h&gt;</code>.</p><a href="source/footskate.h" download>Download header</a><pre class="source"><code><span id="L1" class="source-line"><a class="line-no" href="#L1">1</a>// SPDX-License-Identifier: MPL-2.0</span>
+<span id="L2" class="source-line"><a class="line-no" href="#L2">2</a>// See LICENSE in the libanima source distribution.</span>
+<span id="L3" class="source-line"><a class="line-no" href="#L3">3</a>#pragma once</span>
+<span id="L4" class="source-line"><a class="line-no" href="#L4">4</a>#include &quot;contacts.h&quot;</span>
+<span id="L5" class="source-line"><a class="line-no" href="#L5">5</a>#include &quot;whole_body.h&quot;</span>
+<span id="L6" class="source-line"><a class="line-no" href="#L6">6</a>#include &lt;array&gt;</span>
+<span id="L7" class="source-line"><a class="line-no" href="#L7">7</a>namespace anima {</span>
+<span id="L8" class="source-line"><a class="line-no" href="#L8">8</a>template &lt;class S&gt; struct FootLimbT {</span>
+<span id="L9" class="source-line"><a class="line-no" href="#L9">9</a>  std::array&lt;int, 3&gt; chain; // Consecutive hip, knee, ankle. Limbs must be disjoint.</span>
+<span id="L10" class="source-line"><a class="line-no" href="#L10">10</a>  Vec3&lt;S&gt; heel = Vec3&lt;S&gt;::Zero(), toe = Vec3&lt;S&gt;(0, 0, S(.15)); // Ankle-local points.</span>
+<span id="L11" class="source-line"><a class="line-no" href="#L11">11</a>};</span>
+<span id="L12" class="source-line"><a class="line-no" href="#L12">12</a>template &lt;class S&gt; struct FootPlantT {</span>
+<span id="L13" class="source-line"><a class="line-no" href="#L13">13</a>  std::size_t limb = 0;</span>
+<span id="L14" class="source-line"><a class="line-no" href="#L14">14</a>  double begin = 0, end = 0;          // Closed interval, seconds; at least one sampled frame.</span>
+<span id="L15" class="source-line"><a class="line-no" href="#L15">15</a>  std::optional&lt;Vec3&lt;S&gt;&gt; heel, toe;   // Requested stationary world anchors.</span>
+<span id="L16" class="source-line"><a class="line-no" href="#L16">16</a>  std::optional&lt;Quat&lt;S&gt;&gt; orientation; // Optional world ankle orientation, e.g. terrain normal.</span>
+<span id="L17" class="source-line"><a class="line-no" href="#L17">17</a>};</span>
+<span id="L18" class="source-line"><a class="line-no" href="#L18">18</a>enum class FootskateMethod { Automatic, Analytic, WholeBody };</span>
+<span id="L19" class="source-line"><a class="line-no" href="#L19">19</a>struct FootskateOptions {</span>
+<span id="L20" class="source-line"><a class="line-no" href="#L20">20</a>  int root = 0, root_projection_iterations = 40, root_filter_radius = 3;</span>
+<span id="L21" class="source-line"><a class="line-no" href="#L21">21</a>  double blend_duration = .15, max_root_shift = .2, max_stretch = 1.03;</span>
+<span id="L22" class="source-line"><a class="line-no" href="#L22">22</a>  double position_tolerance = 1e-4;</span>
+<span id="L23" class="source-line"><a class="line-no" href="#L23">23</a>  // 1 keeps fixed bone lengths. Stretch scales only knee/ankle local offsets.</span>
+<span id="L24" class="source-line"><a class="line-no" href="#L24">24</a>  // Optional ground clearance applies to the two specified sole points.</span>
+<span id="L25" class="source-line"><a class="line-no" href="#L25">25</a>  std::optional&lt;double&gt; ground_height;</span>
+<span id="L26" class="source-line"><a class="line-no" href="#L26">26</a>  std::vector&lt;JointLimit&gt; limits;</span>
+<span id="L27" class="source-line"><a class="line-no" href="#L27">27</a>  // Automatic retains analytic behavior on unit-scale motion and selects the</span>
+<span id="L28" class="source-line"><a class="line-no" href="#L28">28</a>  // affine whole-body solver otherwise. Explicit Analytic rejects nonunit scales.</span>
+<span id="L29" class="source-line"><a class="line-no" href="#L29">29</a>  FootskateMethod method = FootskateMethod::Automatic;</span>
+<span id="L30" class="source-line"><a class="line-no" href="#L30">30</a>  WholeBodyTemporalOptions temporal = [] {</span>
+<span id="L31" class="source-line"><a class="line-no" href="#L31">31</a>    WholeBodyTemporalOptions o;</span>
+<span id="L32" class="source-line"><a class="line-no" href="#L32">32</a>    o.pin_endpoints = false;</span>
+<span id="L33" class="source-line"><a class="line-no" href="#L33">33</a>    return o;</span>
+<span id="L34" class="source-line"><a class="line-no" href="#L34">34</a>  }();</span>
+<span id="L35" class="source-line"><a class="line-no" href="#L35">35</a>};</span>
+<span id="L36" class="source-line"><a class="line-no" href="#L36">36</a>template &lt;class S&gt; struct FootskateFrameReportT {</span>
+<span id="L37" class="source-line"><a class="line-no" href="#L37">37</a>  std::size_t frame = 0;</span>
+<span id="L38" class="source-line"><a class="line-no" href="#L38">38</a>  Vec3&lt;S&gt; root_shift = Vec3&lt;S&gt;::Zero();</span>
+<span id="L39" class="source-line"><a class="line-no" href="#L39">39</a>  std::vector&lt;S&gt; stretch, heel_error, toe_error, penetration;</span>
+<span id="L40" class="source-line"><a class="line-no" href="#L40">40</a>  std::vector&lt;bool&gt; planted;</span>
+<span id="L41" class="source-line"><a class="line-no" href="#L41">41</a>  bool satisfied = true;</span>
+<span id="L42" class="source-line"><a class="line-no" href="#L42">42</a>};</span>
+<span id="L43" class="source-line"><a class="line-no" href="#L43">43</a>template &lt;class S&gt; struct FootskateResultT {</span>
+<span id="L44" class="source-line"><a class="line-no" href="#L44">44</a>  SampledMotionT&lt;S&gt; motion;</span>
+<span id="L45" class="source-line"><a class="line-no" href="#L45">45</a>  std::vector&lt;FootskateFrameReportT&lt;S&gt;&gt; reports;</span>
+<span id="L46" class="source-line"><a class="line-no" href="#L46">46</a>  bool satisfied = true;</span>
+<span id="L47" class="source-line"><a class="line-no" href="#L47">47</a>  FootskateMethod method = FootskateMethod::Analytic;</span>
+<span id="L48" class="source-line"><a class="line-no" href="#L48">48</a>};</span>
+<span id="L49" class="source-line"><a class="line-no" href="#L49">49</a>/// Observe mean sole-point positions over explicitly supplied ankle contact</span>
+<span id="L50" class="source-line"><a class="line-no" href="#L50">50</a>/// intervals. Optionally project both points to a horizontal plane, preserving</span>
+<span id="L51" class="source-line"><a class="line-no" href="#L51">51</a>/// their separation along the mean foot direction. Does not infer foot plants.</span>
+<span id="L52" class="source-line"><a class="line-no" href="#L52">52</a>template &lt;class S&gt;</span>
+<span id="L53" class="source-line"><a class="line-no" href="#L53">53</a>std::vector&lt;FootPlantT&lt;S&gt;&gt;</span>
+<span id="L54" class="source-line"><a class="line-no" href="#L54">54</a>footplants(const SampledMotionT&lt;S&gt; &amp;motion, const std::vector&lt;FootLimbT&lt;S&gt;&gt; &amp;limbs,</span>
+<span id="L55" class="source-line"><a class="line-no" href="#L55">55</a>           const ContactTrackT&lt;S&gt; &amp;contacts, std::optional&lt;double&gt; ground_height = {});</span>
+<span id="L56" class="source-line"><a class="line-no" href="#L56">56</a>/// Offline footskate cleanup inspired by Kovar, Schreiner, and Gleicher (2002).</span>
+<span id="L57" class="source-line"><a class="line-no" href="#L57">57</a>/// Solves heel/toe ankle goals, bounded root reachability projection, temporal</span>
+<span id="L58" class="source-line"><a class="line-no" href="#L58">58</a>/// root filtering, analytic two-bone IK, optional bounded stretching, and blends</span>
+<span id="L59" class="source-line"><a class="line-no" href="#L59">59</a>/// corrections outside plant intervals. Preserves upper-body local transforms,</span>
+<span id="L60" class="source-line"><a class="line-no" href="#L60">60</a>/// metadata, and unmodified frames outside the blend support (unless ground</span>
+<span id="L61" class="source-line"><a class="line-no" href="#L61">61</a>/// clearance or joint-limit projection is requested). One top-level root and</span>
+<span id="L62" class="source-line"><a class="line-no" href="#L62">62</a>/// disjoint limbs. The analytic method requires unit scales.</span>
+<span id="L63" class="source-line"><a class="line-no" href="#L63">63</a>///</span>
+<span id="L64" class="source-line"><a class="line-no" href="#L64">64</a>/// This native variant uses finite alternating sphere projections and existing</span>
+<span id="L65" class="source-line"><a class="line-no" href="#L65">65</a>/// two-bone IK, not the original solver&#x27;s exact sphere intersection or softened</span>
+<span id="L66" class="source-line"><a class="line-no" href="#L66">66</a>/// knee formula. Limits/stretch/root bounds can leave residuals; reports contain</span>
+<span id="L67" class="source-line"><a class="line-no" href="#L67">67</a>/// the final heel/toe errors. Consecutive plant samples transport the preceding</span>
+<span id="L68" class="source-line"><a class="line-no" href="#L68">68</a>/// solved knee pole; swing-floor lifts also use the preceding pose to retain bend</span>
+<span id="L69" class="source-line"><a class="line-no" href="#L69">69</a>/// continuity near extension. The first solve uses the input knee direction.</span>
+<span id="L70" class="source-line"><a class="line-no" href="#L70">70</a>/// No balance or whole-body collision guarantee.</span>
+<span id="L71" class="source-line"><a class="line-no" href="#L71">71</a>///</span>
+<span id="L72" class="source-line"><a class="line-no" href="#L72">72</a>/// Automatic uses WholeBody for nonunit, signed, or animated scales. That method</span>
+<span id="L73" class="source-line"><a class="line-no" href="#L73">73</a>/// constrains the actual affine heel/toe points, couples root translation and</span>
+<span id="L74" class="source-line"><a class="line-no" href="#L74">74</a>/// limb rotations over time, and retains every local scale and bone offset.</span>
+<span id="L75" class="source-line"><a class="line-no" href="#L75">75</a>/// It uses temporal for smoothing; root_projection_iterations, root_filter_radius,</span>
+<span id="L76" class="source-line"><a class="line-no" href="#L76">76</a>/// and optional stretching belong to the analytic method. max_root_shift remains</span>
+<span id="L77" class="source-line"><a class="line-no" href="#L77">77</a>/// a per-frame bound. blend_duration defines the surrounding adjustable interval;</span>
+<span id="L78" class="source-line"><a class="line-no" href="#L78">78</a>/// other samples stay fixed unless ground or joint-limit correction is requested.</span>
+<span id="L79" class="source-line"><a class="line-no" href="#L79">79</a>/// An explicit WholeBody request also works on unit-scale rigs. No method is</span>
+<span id="L80" class="source-line"><a class="line-no" href="#L80">80</a>/// silently substituted for an explicit choice; inspect result.method and residuals.</span>
+<span id="L81" class="source-line"><a class="line-no" href="#L81">81</a>template &lt;class S&gt;</span>
+<span id="L82" class="source-line"><a class="line-no" href="#L82">82</a>FootskateResultT&lt;S&gt;</span>
+<span id="L83" class="source-line"><a class="line-no" href="#L83">83</a>cleanup_footskate(const SampledMotionT&lt;S&gt; &amp;motion, const std::vector&lt;FootLimbT&lt;S&gt;&gt; &amp;limbs,</span>
+<span id="L84" class="source-line"><a class="line-no" href="#L84">84</a>                  const std::vector&lt;FootPlantT&lt;S&gt;&gt; &amp;plants, const FootskateOptions &amp;options = {});</span>
+<span id="L85" class="source-line"><a class="line-no" href="#L85">85</a>using FootLimb = FootLimbT&lt;double&gt;;</span>
+<span id="L86" class="source-line"><a class="line-no" href="#L86">86</a>using FootPlant = FootPlantT&lt;double&gt;;</span>
+<span id="L87" class="source-line"><a class="line-no" href="#L87">87</a>using FootskateResult = FootskateResultT&lt;double&gt;;</span>
+<span id="L88" class="source-line"><a class="line-no" href="#L88">88</a>} // namespace anima</span></code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

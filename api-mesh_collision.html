@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Detect triangle mesh collisions and correct collisions with obstacles or the character itself. Include &lt;anima/mesh_collision.h&gt;."><title>mesh_collision.h · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a class="active" aria-current="location" href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="false" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources" hidden><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="api.html">API reference</a><span aria-hidden="true">/</span><span aria-current="page">mesh_collision.h</span></nav><h1>mesh_collision.h</h1><p>Detect triangle mesh collisions and correct collisions with obstacles or the character itself. Include <code>&lt;anima/mesh_collision.h&gt;</code>.</p><a href="source/mesh_collision.h" download>Download header</a><pre class="source"><code><span id="L1" class="source-line"><a class="line-no" href="#L1">1</a>// SPDX-License-Identifier: MPL-2.0</span>
+<span id="L2" class="source-line"><a class="line-no" href="#L2">2</a>#pragma once</span>
+<span id="L3" class="source-line"><a class="line-no" href="#L3">3</a>#include &quot;surface_retarget.h&quot;</span>
+<span id="L4" class="source-line"><a class="line-no" href="#L4">4</a></span>
+<span id="L5" class="source-line"><a class="line-no" href="#L5">5</a>namespace anima {</span>
+<span id="L6" class="source-line"><a class="line-no" href="#L6">6</a>namespace detail {</span>
+<span id="L7" class="source-line"><a class="line-no" href="#L7">7</a>template &lt;class S&gt; struct CollisionData;</span>
+<span id="L8" class="source-line"><a class="line-no" href="#L8">8</a>struct CollisionAccess;</span>
+<span id="L9" class="source-line"><a class="line-no" href="#L9">9</a>} // namespace detail</span>
+<span id="L10" class="source-line"><a class="line-no" href="#L10">10</a>struct MeshTopology {</span>
+<span id="L11" class="source-line"><a class="line-no" href="#L11">11</a>  std::size_t triangles = 0, degenerate_triangles = 0;</span>
+<span id="L12" class="source-line"><a class="line-no" href="#L12">12</a>  std::size_t boundary_edges = 0, nonmanifold_edges = 0, inconsistent_edges = 0;</span>
+<span id="L13" class="source-line"><a class="line-no" href="#L13">13</a>  /// Exact coincident vertices within each mesh are welded for this check only.</span>
+<span id="L14" class="source-line"><a class="line-no" href="#L14">14</a>  /// This checks edge topology/orientation, not embeddedness or anatomical validity.</span>
+<span id="L15" class="source-line"><a class="line-no" href="#L15">15</a>  bool closed_oriented() const;</span>
+<span id="L16" class="source-line"><a class="line-no" href="#L16">16</a>};</span>
+<span id="L17" class="source-line"><a class="line-no" href="#L17">17</a>template &lt;class S&gt; class CollisionSurfaceT {</span>
+<span id="L18" class="source-line"><a class="line-no" href="#L18">18</a>public:</span>
+<span id="L19" class="source-line"><a class="line-no" href="#L19">19</a>  CollisionSurfaceT();</span>
+<span id="L20" class="source-line"><a class="line-no" href="#L20">20</a>  /// Standalone world-space triangle geometry; material landmarks use mesh index 0.</span>
+<span id="L21" class="source-line"><a class="line-no" href="#L21">21</a>  CollisionSurfaceT(const Matrix&lt;S&gt; &amp;positions,</span>
+<span id="L22" class="source-line"><a class="line-no" href="#L22">22</a>                    const Eigen::Matrix&lt;int, Eigen::Dynamic, 3, Eigen::RowMajor&gt; &amp;triangles);</span>
+<span id="L23" class="source-line"><a class="line-no" href="#L23">23</a>  /// Preserve original mesh/triangle identities when assembling deformed surfaces.</span>
+<span id="L24" class="source-line"><a class="line-no" href="#L24">24</a>  CollisionSurfaceT(const Matrix&lt;S&gt; &amp;positions,</span>
+<span id="L25" class="source-line"><a class="line-no" href="#L25">25</a>                    const Eigen::Matrix&lt;int, Eigen::Dynamic, 3, Eigen::RowMajor&gt; &amp;triangles,</span>
+<span id="L26" class="source-line"><a class="line-no" href="#L26">26</a>                    const std::vector&lt;MeshLandmark&gt; &amp;materials);</span>
+<span id="L27" class="source-line"><a class="line-no" href="#L27">27</a>  const MeshTopology &amp;topology() const;</span>
+<span id="L28" class="source-line"><a class="line-no" href="#L28">28</a>  const Matrix&lt;S&gt; &amp;positions() const;</span>
+<span id="L29" class="source-line"><a class="line-no" href="#L29">29</a>  const Eigen::Matrix&lt;int, Eigen::Dynamic, 3, Eigen::RowMajor&gt; &amp;triangles() const;</span>
+<span id="L30" class="source-line"><a class="line-no" href="#L30">30</a></span>
+<span id="L31" class="source-line"><a class="line-no" href="#L31">31</a>private:</span>
+<span id="L32" class="source-line"><a class="line-no" href="#L32">32</a>  std::shared_ptr&lt;const detail::CollisionData&lt;S&gt;&gt; data_;</span>
+<span id="L33" class="source-line"><a class="line-no" href="#L33">33</a>  friend struct detail::CollisionAccess;</span>
+<span id="L34" class="source-line"><a class="line-no" href="#L34">34</a>};</span>
+<span id="L35" class="source-line"><a class="line-no" href="#L35">35</a>/// Immutable LBS/morph snapshot with BVH acceleration. Rebuild after changing pose,</span>
+<span id="L36" class="source-line"><a class="line-no" href="#L36">36</a>/// morphs, or geometry; queries cannot silently use a mutated/stale public array.</span>
+<span id="L37" class="source-line"><a class="line-no" href="#L37">37</a>/// Empty selection uses all meshes. Degenerate faces are counted and excluded.</span>
+<span id="L38" class="source-line"><a class="line-no" href="#L38">38</a>template &lt;class S&gt;</span>
+<span id="L39" class="source-line"><a class="line-no" href="#L39">39</a>CollisionSurfaceT&lt;S&gt; collision_surface(const CharacterT&lt;S&gt; &amp;character, const PoseT&lt;S&gt; &amp;pose,</span>
+<span id="L40" class="source-line"><a class="line-no" href="#L40">40</a>                                       const std::vector&lt;std::size_t&gt; &amp;meshes = {});</span>
+<span id="L41" class="source-line"><a class="line-no" href="#L41">41</a>enum class MeshPointLocation { Unknown, Outside, Inside, Boundary };</span>
+<span id="L42" class="source-line"><a class="line-no" href="#L42">42</a>template &lt;class S&gt; struct MeshRayHitT {</span>
+<span id="L43" class="source-line"><a class="line-no" href="#L43">43</a>  MeshLandmark landmark;</span>
+<span id="L44" class="source-line"><a class="line-no" href="#L44">44</a>  Vec3&lt;S&gt; point = Vec3&lt;S&gt;::Zero(), normal = Vec3&lt;S&gt;::Zero();</span>
+<span id="L45" class="source-line"><a class="line-no" href="#L45">45</a>  S distance = 0;</span>
+<span id="L46" class="source-line"><a class="line-no" href="#L46">46</a>};</span>
+<span id="L47" class="source-line"><a class="line-no" href="#L47">47</a>/// Closest two-sided ray hit in [0,max_distance], in world meters. Direction is</span>
+<span id="L48" class="source-line"><a class="line-no" href="#L48">48</a>/// normalized internally; the normal retains triangle winding. Edge ties choose</span>
+<span id="L49" class="source-line"><a class="line-no" href="#L49">49</a>/// the lowest internal triangle index. Empty surfaces or misses return nullopt.</span>
+<span id="L50" class="source-line"><a class="line-no" href="#L50">50</a>template &lt;class S&gt;</span>
+<span id="L51" class="source-line"><a class="line-no" href="#L51">51</a>std::optional&lt;MeshRayHitT&lt;S&gt;&gt; raycast(const CollisionSurfaceT&lt;S&gt; &amp;surface, const Vec3&lt;S&gt; &amp;origin,</span>
+<span id="L52" class="source-line"><a class="line-no" href="#L52">52</a>                                      const Vec3&lt;S&gt; &amp;direction, double max_distance);</span>
+<span id="L53" class="source-line"><a class="line-no" href="#L53">53</a>/// First entering contact of a moving sphere with either face, an edge, or a vertex.</span>
+<span id="L54" class="source-line"><a class="line-no" href="#L54">54</a>template &lt;class S&gt;</span>
+<span id="L55" class="source-line"><a class="line-no" href="#L55">55</a>std::optional&lt;MeshRayHitT&lt;S&gt;&gt; sphere_cast(const CollisionSurfaceT&lt;S&gt; &amp;, const Vec3&lt;S&gt; &amp;origin,</span>
+<span id="L56" class="source-line"><a class="line-no" href="#L56">56</a>                                          const Vec3&lt;S&gt; &amp;direction, double max_distance,</span>
+<span id="L57" class="source-line"><a class="line-no" href="#L57">57</a>                                          double radius);</span>
+<span id="L58" class="source-line"><a class="line-no" href="#L58">58</a>template &lt;class S&gt; struct MeshDistanceT {</span>
+<span id="L59" class="source-line"><a class="line-no" href="#L59">59</a>  MeshLandmark landmark;</span>
+<span id="L60" class="source-line"><a class="line-no" href="#L60">60</a>  Vec3&lt;S&gt; point = Vec3&lt;S&gt;::Zero(), normal = Vec3&lt;S&gt;::Zero();</span>
+<span id="L61" class="source-line"><a class="line-no" href="#L61">61</a>  S distance = 0;                   // Unsigned Euclidean distance.</span>
+<span id="L62" class="source-line"><a class="line-no" href="#L62">62</a>  std::optional&lt;S&gt; signed_distance; // Negative inside; unavailable for open/inconsistent meshes.</span>
+<span id="L63" class="source-line"><a class="line-no" href="#L63">63</a>  MeshPointLocation location = MeshPointLocation::Unknown;</span>
+<span id="L64" class="source-line"><a class="line-no" href="#L64">64</a>};</span>
+<span id="L65" class="source-line"><a class="line-no" href="#L65">65</a>/// Closest material point. Closed oriented input uses |winding number| &gt; 1/2</span>
+<span id="L66" class="source-line"><a class="line-no" href="#L66">66</a>/// for interior classification, including wholly reversed orientation. Nested</span>
+<span id="L67" class="source-line"><a class="line-no" href="#L67">67</a>/// shells use their supplied orientation (opposing shells describe cavities).</span>
+<span id="L68" class="source-line"><a class="line-no" href="#L68">68</a>/// Tolerance is an absolute world distance. Empty surfaces return nullopt.</span>
+<span id="L69" class="source-line"><a class="line-no" href="#L69">69</a>template &lt;class S&gt;</span>
+<span id="L70" class="source-line"><a class="line-no" href="#L70">70</a>std::optional&lt;MeshDistanceT&lt;S&gt;&gt; mesh_distance(const CollisionSurfaceT&lt;S&gt; &amp;surface,</span>
+<span id="L71" class="source-line"><a class="line-no" href="#L71">71</a>                                              const Vec3&lt;S&gt; &amp;point, double tolerance = 1e-6);</span>
+<span id="L72" class="source-line"><a class="line-no" href="#L72">72</a>struct MeshCollisionOptions {</span>
+<span id="L73" class="source-line"><a class="line-no" href="#L73">73</a>  double clearance = 0, tolerance = 1e-6;</span>
+<span id="L74" class="source-line"><a class="line-no" href="#L74">74</a>  std::size_t max_pairs = 100000, max_witnesses = 100000;</span>
+<span id="L75" class="source-line"><a class="line-no" href="#L75">75</a>  bool containment = true;</span>
+<span id="L76" class="source-line"><a class="line-no" href="#L76">76</a>  bool exclude_adjacent = true; // Self query: skip faces sharing a welded vertex.</span>
+<span id="L77" class="source-line"><a class="line-no" href="#L77">77</a>  std::vector&lt;std::pair&lt;std::size_t, std::size_t&gt;&gt; ignored_mesh_pairs; // Self query only.</span>
+<span id="L78" class="source-line"><a class="line-no" href="#L78">78</a>};</span>
+<span id="L79" class="source-line"><a class="line-no" href="#L79">79</a>template &lt;class S&gt; struct MeshPairT {</span>
+<span id="L80" class="source-line"><a class="line-no" href="#L80">80</a>  MeshLandmark first, second;</span>
+<span id="L81" class="source-line"><a class="line-no" href="#L81">81</a>  Vec3&lt;S&gt; first_position = Vec3&lt;S&gt;::Zero(), second_position = Vec3&lt;S&gt;::Zero();</span>
+<span id="L82" class="source-line"><a class="line-no" href="#L82">82</a>  S distance = 0;</span>
+<span id="L83" class="source-line"><a class="line-no" href="#L83">83</a>  bool touching = false; // Triangle distance &lt;= tolerance, including intersections.</span>
+<span id="L84" class="source-line"><a class="line-no" href="#L84">84</a>};</span>
+<span id="L85" class="source-line"><a class="line-no" href="#L85">85</a>template &lt;class S&gt; struct MeshWitnessT {</span>
+<span id="L86" class="source-line"><a class="line-no" href="#L86">86</a>  bool first_inside_second = true;</span>
+<span id="L87" class="source-line"><a class="line-no" href="#L87">87</a>  MeshLandmark point, boundary;</span>
+<span id="L88" class="source-line"><a class="line-no" href="#L88">88</a>  Vec3&lt;S&gt; position = Vec3&lt;S&gt;::Zero(), boundary_position = Vec3&lt;S&gt;::Zero();</span>
+<span id="L89" class="source-line"><a class="line-no" href="#L89">89</a>  Vec3&lt;S&gt; outward = Vec3&lt;S&gt;::Zero();</span>
+<span id="L90" class="source-line"><a class="line-no" href="#L90">90</a>  S depth = 0; // Distance of this witness to the other surface, not global penetration depth.</span>
+<span id="L91" class="source-line"><a class="line-no" href="#L91">91</a>};</span>
+<span id="L92" class="source-line"><a class="line-no" href="#L92">92</a>template &lt;class S&gt; struct MeshCollisionReportT {</span>
+<span id="L93" class="source-line"><a class="line-no" href="#L93">93</a>  std::vector&lt;MeshPairT&lt;S&gt;&gt; pairs;</span>
+<span id="L94" class="source-line"><a class="line-no" href="#L94">94</a>  std::vector&lt;MeshWitnessT&lt;S&gt;&gt; penetrations;</span>
+<span id="L95" class="source-line"><a class="line-no" href="#L95">95</a>  bool first_volume_tested = false, second_volume_tested = false;</span>
+<span id="L96" class="source-line"><a class="line-no" href="#L96">96</a>  std::size_t triangle_tests = 0;</span>
+<span id="L97" class="source-line"><a class="line-no" href="#L97">97</a>  S deepest_witness = 0;</span>
+<span id="L98" class="source-line"><a class="line-no" href="#L98">98</a>  bool has_intersections() const;</span>
+<span id="L99" class="source-line"><a class="line-no" href="#L99">99</a>};</span>
+<span id="L100" class="source-line"><a class="line-no" href="#L100">100</a>/// BVH triangle-pair proximity plus containment witnesses at vertices and inside</span>
+<span id="L101" class="source-line"><a class="line-no" href="#L101">101</a>/// edge intervals split by triangle crossings. Detects crossings with no interior</span>
+<span id="L102" class="source-line"><a class="line-no" href="#L102">102</a>/// vertices and containment with no boundary crossing. Floating-point discrete</span>
+<span id="L103" class="source-line"><a class="line-no" href="#L103">103</a>/// queries, not exact predicates, continuous collision detection, or a maximum</span>
+<span id="L104" class="source-line"><a class="line-no" href="#L104">104</a>/// penetration-depth computation. Budgets throw instead of truncating evidence.</span>
+<span id="L105" class="source-line"><a class="line-no" href="#L105">105</a>template &lt;class S&gt;</span>
+<span id="L106" class="source-line"><a class="line-no" href="#L106">106</a>MeshCollisionReportT&lt;S&gt; mesh_collisions(const CollisionSurfaceT&lt;S&gt; &amp;first,</span>
+<span id="L107" class="source-line"><a class="line-no" href="#L107">107</a>                                        const CollisionSurfaceT&lt;S&gt; &amp;second,</span>
+<span id="L108" class="source-line"><a class="line-no" href="#L108">108</a>                                        const MeshCollisionOptions &amp;options = {});</span>
+<span id="L109" class="source-line"><a class="line-no" href="#L109">109</a>/// Triangle proximity/intersection within one snapshot. No volume classification</span>
+<span id="L110" class="source-line"><a class="line-no" href="#L110">110</a>/// against the surface itself. Explicit mesh-pair exclusions include intentional</span>
+<span id="L111" class="source-line"><a class="line-no" href="#L111">111</a>/// intersections between separate pieces; neighboring faces are skipped by default.</span>
+<span id="L112" class="source-line"><a class="line-no" href="#L112">112</a>template &lt;class S&gt;</span>
+<span id="L113" class="source-line"><a class="line-no" href="#L113">113</a>MeshCollisionReportT&lt;S&gt; self_mesh_collisions(const CollisionSurfaceT&lt;S&gt; &amp;surface,</span>
+<span id="L114" class="source-line"><a class="line-no" href="#L114">114</a>                                             const MeshCollisionOptions &amp;options = {});</span>
+<span id="L115" class="source-line"><a class="line-no" href="#L115">115</a>struct MeshCorrectionOptions {</span>
+<span id="L116" class="source-line"><a class="line-no" href="#L116">116</a>  MeshCollisionOptions collision;</span>
+<span id="L117" class="source-line"><a class="line-no" href="#L117">117</a>  PriorityIKOptions solver;</span>
+<span id="L118" class="source-line"><a class="line-no" href="#L118">118</a>  std::vector&lt;std::size_t&gt; meshes;</span>
+<span id="L119" class="source-line"><a class="line-no" href="#L119">119</a>  int max_iterations = 12;</span>
+<span id="L120" class="source-line"><a class="line-no" href="#L120">120</a>  std::size_t max_constraints = 256;</span>
+<span id="L121" class="source-line"><a class="line-no" href="#L121">121</a>  /// Additional coherent escape trials, with local refinement per trial. Zero</span>
+<span id="L122" class="source-line"><a class="line-no" href="#L122">122</a>  /// retains the local-only solve. Candidates use nearby obstacle-face normals.</span>
+<span id="L123" class="source-line"><a class="line-no" href="#L123">123</a>  int max_escape_attempts = 12;</span>
+<span id="L124" class="source-line"><a class="line-no" href="#L124">124</a>};</span>
+<span id="L125" class="source-line"><a class="line-no" href="#L125">125</a>template &lt;class S&gt; struct MeshCorrectionT {</span>
+<span id="L126" class="source-line"><a class="line-no" href="#L126">126</a>  PoseT&lt;S&gt; pose;</span>
+<span id="L127" class="source-line"><a class="line-no" href="#L127">127</a>  std::vector&lt;MeshCollisionReportT&lt;S&gt;&gt; before, after;</span>
+<span id="L128" class="source-line"><a class="line-no" href="#L128">128</a>  std::vector&lt;IKPriorityReportT&lt;S&gt;&gt; preserved;</span>
+<span id="L129" class="source-line"><a class="line-no" href="#L129">129</a>  SolverStatus status = SolverStatus::Stalled;</span>
+<span id="L130" class="source-line"><a class="line-no" href="#L130">130</a>  int iterations = 0;</span>
+<span id="L131" class="source-line"><a class="line-no" href="#L131">131</a>  bool collision_free = false;</span>
+<span id="L132" class="source-line"><a class="line-no" href="#L132">132</a>  int escape_attempts = 0;</span>
+<span id="L133" class="source-line"><a class="line-no" href="#L133">133</a>};</span>
+<span id="L134" class="source-line"><a class="line-no" href="#L134">134</a>/// Rotational kinematic correction against fixed closed oriented obstacle snapshots.</span>
+<span id="L135" class="source-line"><a class="line-no" href="#L135">135</a>/// Generates local separation planes from actual triangle witnesses, runs priority</span>
+<span id="L136" class="source-line"><a class="line-no" href="#L136">136</a>/// IK, and re-queries full surfaces before accepting a step. Caller preservation</span>
+<span id="L137" class="source-line"><a class="line-no" href="#L137">137</a>/// priorities precede collision correction and retain their achieved residuals.</span>
+<span id="L138" class="source-line"><a class="line-no" href="#L138">138</a>/// Preservation/limit initialization occurs before correction. Local planes add</span>
+<span id="L139" class="source-line"><a class="line-no" href="#L139">139</a>/// solver.position_tolerance to the clearance target to account for IK stopping;</span>
+<span id="L140" class="source-line"><a class="line-no" href="#L140">140</a>/// final reports always use the requested geometric clearance. max_constraints</span>
+<span id="L141" class="source-line"><a class="line-no" href="#L141">141</a>/// limits the deepest-first local solve, not the final full-surface query.</span>
+<span id="L142" class="source-line"><a class="line-no" href="#L142">142</a>/// Bounded escape trials move the contact patch toward one obstacle supporting</span>
+<span id="L143" class="source-line"><a class="line-no" href="#L143">143</a>/// plane at a time, starting from the initialized pose. A lower-priority rotation</span>
+<span id="L144" class="source-line"><a class="line-no" href="#L144">144</a>/// reference reduces unnecessary deformation. Fully clear candidates are ranked</span>
+<span id="L145" class="source-line"><a class="line-no" href="#L145">145</a>/// by squared joint rotation from that pose; unresolved candidates by geometric</span>
+<span id="L146" class="source-line"><a class="line-no" href="#L146">146</a>/// violation. Each candidate is checked against every obstacle and preservation</span>
+<span id="L147" class="source-line"><a class="line-no" href="#L147">147</a>/// bound. max_iterations applies to each local refinement; iterations counts</span>
+<span id="L148" class="source-line"><a class="line-no" href="#L148">148</a>/// accepted steps on the returned path, and escape_attempts counts attempted trials.</span>
+<span id="L149" class="source-line"><a class="line-no" href="#L149">149</a>/// Only selected character meshes participate. Local translations/scales/morphs</span>
+<span id="L150" class="source-line"><a class="line-no" href="#L150">150</a>/// remain fixed. Joint limits and active joints are explicit.</span>
+<span id="L151" class="source-line"><a class="line-no" href="#L151">151</a>/// Self-intersections are queried separately. No physical response, global</span>
+<span id="L152" class="source-line"><a class="line-no" href="#L152">152</a>/// feasibility guarantee, or protection against collisions between queried poses.</span>
+<span id="L153" class="source-line"><a class="line-no" href="#L153">153</a>template &lt;class S&gt;</span>
+<span id="L154" class="source-line"><a class="line-no" href="#L154">154</a>MeshCorrectionT&lt;S&gt; correct_mesh_collisions(const CharacterT&lt;S&gt; &amp;character, const PoseT&lt;S&gt; &amp;pose,</span>
+<span id="L155" class="source-line"><a class="line-no" href="#L155">155</a>                                           const std::vector&lt;CollisionSurfaceT&lt;S&gt;&gt; &amp;obstacles,</span>
+<span id="L156" class="source-line"><a class="line-no" href="#L156">156</a>                                           const std::vector&lt;IKPriorityT&lt;S&gt;&gt; &amp;preserve = {},</span>
+<span id="L157" class="source-line"><a class="line-no" href="#L157">157</a>                                           const MeshCorrectionOptions &amp;options = {});</span>
+<span id="L158" class="source-line"><a class="line-no" href="#L158">158</a>using CollisionSurface = CollisionSurfaceT&lt;double&gt;;</span>
+<span id="L159" class="source-line"><a class="line-no" href="#L159">159</a>using MeshDistance = MeshDistanceT&lt;double&gt;;</span>
+<span id="L160" class="source-line"><a class="line-no" href="#L160">160</a>using MeshCollisionReport = MeshCollisionReportT&lt;double&gt;;</span>
+<span id="L161" class="source-line"><a class="line-no" href="#L161">161</a>using MeshCorrection = MeshCorrectionT&lt;double&gt;;</span>
+<span id="L162" class="source-line"><a class="line-no" href="#L162">162</a>struct SelfCollisionOptions {</span>
+<span id="L163" class="source-line"><a class="line-no" href="#L163">163</a>  MeshCollisionOptions collision;</span>
+<span id="L164" class="source-line"><a class="line-no" href="#L164">164</a>  PriorityIKOptions solver;</span>
+<span id="L165" class="source-line"><a class="line-no" href="#L165">165</a>  std::vector&lt;std::size_t&gt; meshes;</span>
+<span id="L166" class="source-line"><a class="line-no" href="#L166">166</a>  int max_iterations = 24;</span>
+<span id="L167" class="source-line"><a class="line-no" href="#L167">167</a>  std::size_t max_constraints = 128;</span>
+<span id="L168" class="source-line"><a class="line-no" href="#L168">168</a>  double max_step_radians = .15, max_total_radians = 1.2;</span>
+<span id="L169" class="source-line"><a class="line-no" href="#L169">169</a>};</span>
+<span id="L170" class="source-line"><a class="line-no" href="#L170">170</a>/// Local rotational correction with both material contact points moving under</span>
+<span id="L171" class="source-line"><a class="line-no" href="#L171">171</a>/// their own skinning Jacobians. Rebuilds and rechecks the complete selected</span>
+<span id="L172" class="source-line"><a class="line-no" href="#L172">172</a>/// surface after each accepted step. Higher-priority residual bounds are retained.</span>
+<span id="L173" class="source-line"><a class="line-no" href="#L173">173</a>/// The first report is the self surface query; additional reports test containment</span>
+<span id="L174" class="source-line"><a class="line-no" href="#L174">174</a>/// between distinct closed mesh pieces (when collision.containment is true).</span>
+<span id="L175" class="source-line"><a class="line-no" href="#L175">175</a>/// Use ignored_mesh_pairs for intentional overlaps. No volume classification</span>
+<span id="L176" class="source-line"><a class="line-no" href="#L176">176</a>/// within a single self-intersecting mesh, continuous collision detection, or</span>
+<span id="L177" class="source-line"><a class="line-no" href="#L177">177</a>/// global feasibility guarantee. collision_free refers to these explicit queries.</span>
+<span id="L178" class="source-line"><a class="line-no" href="#L178">178</a>/// Local translations/scales/morphs stay fixed. Requires unit pose scales.</span>
+<span id="L179" class="source-line"><a class="line-no" href="#L179">179</a>template &lt;class S&gt;</span>
+<span id="L180" class="source-line"><a class="line-no" href="#L180">180</a>MeshCorrectionT&lt;S&gt; correct_self_mesh_collisions(const CharacterT&lt;S&gt; &amp;character,</span>
+<span id="L181" class="source-line"><a class="line-no" href="#L181">181</a>                                                const PoseT&lt;S&gt; &amp;pose,</span>
+<span id="L182" class="source-line"><a class="line-no" href="#L182">182</a>                                                const std::vector&lt;IKPriorityT&lt;S&gt;&gt; &amp;preserve = {},</span>
+<span id="L183" class="source-line"><a class="line-no" href="#L183">183</a>                                                const SelfCollisionOptions &amp;options = {});</span>
+<span id="L184" class="source-line"><a class="line-no" href="#L184">184</a>} // namespace anima</span></code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="340" viewBox="0 0 1000 340" role="img" aria-labelledby="title desc">
+  <title id="title">Motion graph window and transition</title>
+  <desc id="desc">Two horizontal rows show source and destination frame nodes. A shaded four-node example window appears on each row. Original sequential edges run horizontally. A straight blue transition connects the start of the source window to the end of the destination window.</desc>
+  <defs>
+    <marker id="gray-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#7a8795" stroke-width="1.4" stroke-linejoin="round"/></marker>
+    <marker id="blue-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#356a9b" stroke-width="1.5" stroke-linejoin="round"/></marker>
+  </defs>
+  <rect width="1000" height="340" rx="14" fill="#f8fafc"/>
+  <rect x="271" y="50" width="568" height="91" rx="10" fill="#e8edf2" stroke="#c4ced8"/>
+  <rect x="271" y="210" width="568" height="91" rx="10" fill="#e4eff8" stroke="#b5cce1"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#263e53">
+    <text x="36" y="97">Source</text><text x="36" y="257">Destination</text>
+    <text x="555" y="35" text-anchor="middle" font-size="19">W samples</text>
+    <text x="568" y="155" text-anchor="middle" font-size="19" fill="#356a9b">Transition</text>
+  </g>
+  <g stroke="#7a8795" stroke-width="2.4" marker-end="url(#gray-arrow)">
+    <path d="M 198 90 H 962"/><path d="M 198 250 H 962"/>
+  </g>
+  <path d="M 308 93 L 800 247" fill="none" stroke="#356a9b" stroke-width="3.4" marker-end="url(#blue-arrow)"/>
+  <g fill="#7a8795" stroke="#f8fafc" stroke-width="2">
+    <circle cx="210" cy="90" r="7"/><circle cx="300" cy="90" r="8"/><circle cx="470" cy="90" r="7"/><circle cx="640" cy="90" r="7"/><circle cx="810" cy="90" r="7"/><circle cx="920" cy="90" r="7"/>
+    <circle cx="210" cy="250" r="7"/><circle cx="300" cy="250" r="7"/><circle cx="470" cy="250" r="7"/><circle cx="640" cy="250" r="7"/><circle cx="810" cy="250" r="8"/><circle cx="920" cy="250" r="7"/>
+  </g>
+  <circle cx="300" cy="90" r="8" fill="#356a9b" stroke="#f8fafc" stroke-width="2"/>
+  <circle cx="810" cy="250" r="8" fill="#356a9b" stroke="#f8fafc" stroke-width="2"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#344b5e" text-anchor="middle">
+    <text x="300" y="126">i</text><text x="810" y="126">i + W − 1</text>
+    <text x="300" y="286">j</text><text x="810" y="286">j + W − 1</text>
+  </g>
+</svg>

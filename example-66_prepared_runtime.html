@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Prepare a player, blend graph, or state machine once, share its motion data, and reuse playback storage across characters."><title>66_prepared_runtime.cpp · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="true" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources"><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a class="active" aria-current="location" href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="resources.html">Resources</a><span aria-hidden="true">/</span><a href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><span aria-hidden="true">/</span><a href="source-examples.html">Example source catalog</a><span aria-hidden="true">/</span><span aria-current="page">66_prepared_runtime.cpp</span></nav><h1>66_prepared_runtime.cpp</h1><p>Prepare a player, blend graph, or state machine once, share its motion data, and reuse playback storage across characters.</p><p>For build instructions and usage, see <a href="tutorial-prepared-runtime.html">Prepared controllers and reusable buffers</a>.</p><a href="source/66_prepared_runtime.cpp" download>Download source</a><pre><code>// SPDX-License-Identifier: MPL-2.0
+#include &quot;runtime_allocation_counter.h&quot;
+#include &quot;runtime_benchmark_fixture.h&quot;
+#include &lt;algorithm&gt;
+#include &lt;chrono&gt;
+#include &lt;filesystem&gt;
+#include &lt;fstream&gt;
+#include &lt;iomanip&gt;
+#include &lt;iostream&gt;
+
+namespace {
+using Clock = std::chrono::steady_clock;
+using namespace anima;
+using namespace runtime_benchmark;
+volatile double sink = 0;
+template &lt;class Frame&gt; void observe(const Frame &amp;frame) {
+  double value = frame.root_delta.translation.x() + frame.pose.local.back().rotation.w() +
+                 double(frame.events.size());
+  for (const auto &amp;morph : frame.pose.morph_weights)
+    for (double weight : morph.second)
+      value += weight;
+  sink += value;
+}
+struct Timing {
+  double median = 0, minimum = 0, maximum = 0;
+};
+Timing summarize(std::vector&lt;double&gt; samples) {
+  std::sort(samples.begin(), samples.end());
+  return {samples[samples.size() / 2], samples.front(), samples.back()};
+}
+double elapsed(Clock::time_point start) {
+  return std::chrono::duration&lt;double, std::milli&gt;(Clock::now() - start).count();
+}
+std::vector&lt;RuntimeInstance&gt; instances(const PreparedRuntime &amp;prepared, std::size_t count) {
+  std::vector&lt;RuntimeInstance&gt; result;
+  result.reserve(count);
+  for (std::size_t i = 0; i &lt; count; ++i)
+    result.emplace_back(prepared);
+  return result;
+}
+std::size_t verify(const RuntimeCase&lt;double&gt; &amp;c, const PreparedRuntime &amp;prepared,
+                   std::size_t count) {
+  auto runtime = instances(prepared, count);
+  std::vector&lt;DirectState&lt;double&gt;&gt; direct(count);
+  for (std::size_t step = 0; step &lt; c.inputs.size(); ++step)
+    for (std::size_t i = 0; i &lt; count; ++i) {
+      auto expected = c.update(direct[i], step);
+      const auto &amp;actual = runtime[i].update(c.inputs[step], step ? c.source-&gt;dt : 0);
+      same_frame(expected, actual);
+    }
+  return c.inputs.size() * count;
+}
+template &lt;class Instances, class Update&gt;
+Timing timed_updates(std::size_t passes, std::size_t steps, Instances make, Update update) {
+  std::vector&lt;double&gt; samples;
+  for (std::size_t pass = 0; pass &lt; passes; ++pass) {
+    auto runtime = make(); // Instance preparation excluded from update timing.
+    const auto start = Clock::now();
+    for (std::size_t step = 0; step &lt; steps; ++step)
+      for (auto &amp;state : runtime)
+        observe(update(state, step));
+    samples.push_back(elapsed(start));
+  }
+  return summarize(std::move(samples));
+}
+template &lt;class Instances, class Update&gt;
+runtime_allocations::Counts counted_updates(std::size_t steps, Instances make, Update update) {
+  auto runtime = make(); // Caller input construction and instance storage excluded.
+  runtime_allocations::Scope count;
+  for (std::size_t step = 0; step &lt; steps; ++step)
+    for (auto &amp;state : runtime)
+      observe(update(state, step));
+  return count.finish();
+}
+void row(std::ofstream &amp;csv, const RuntimeCase&lt;double&gt; &amp;c, const char *stage, const char *path,
+         std::size_t count, std::size_t steps, std::size_t passes, Timing time,
+         runtime_allocations::Counts allocations, std::optional&lt;RuntimeMemoryStatistics&gt; memory,
+         std::size_t equivalent) {
+  csv &lt;&lt; family_name(c.family) &lt;&lt; &#x27;,&#x27; &lt;&lt; (c.compressed ? &quot;compressed&quot; : &quot;sampled&quot;) &lt;&lt; &#x27;,&#x27; &lt;&lt; stage
+      &lt;&lt; &#x27;,&#x27; &lt;&lt; path &lt;&lt; &#x27;,&#x27; &lt;&lt; count &lt;&lt; &#x27;,&#x27; &lt;&lt; steps &lt;&lt; &#x27;,&#x27; &lt;&lt; passes &lt;&lt; &#x27;,&#x27; &lt;&lt; time.median &lt;&lt; &#x27;,&#x27;
+      &lt;&lt; time.minimum &lt;&lt; &#x27;,&#x27; &lt;&lt; time.maximum &lt;&lt; &#x27;,&#x27; &lt;&lt; allocations.calls &lt;&lt; &#x27;,&#x27;
+      &lt;&lt; allocations.requested_bytes &lt;&lt; &#x27;,&#x27;;
+  if (memory)
+    csv &lt;&lt; memory-&gt;shared_bytes;
+  csv &lt;&lt; &#x27;,&#x27;;
+  if (memory)
+    csv &lt;&lt; memory-&gt;instance_bytes;
+  csv &lt;&lt; &#x27;,&#x27; &lt;&lt; equivalent &lt;&lt; &#x27;\n&#x27;;
+}
+void benchmark(std::ofstream &amp;csv, const RuntimeCase&lt;double&gt; &amp;c,
+               const std::vector&lt;std::size_t&gt; &amp;counts, std::size_t passes) {
+  const auto preparation_start = Clock::now();
+  auto prepared = c.prepare();
+  const double preparation_ms = elapsed(preparation_start);
+  // Separate allocation pass, so hooks do not distort timing measurements.
+  runtime_allocations::Scope allocation_scope;
+  auto counted_prepared = c.prepare();
+  auto preparation_allocations = allocation_scope.finish();
+  counted_prepared = {};
+  row(csv, c, &quot;shared_preparation&quot;, &quot;prepared&quot;, 0, 0, 1,
+      {preparation_ms, preparation_ms, preparation_ms}, preparation_allocations,
+      prepared.memory_statistics(), 0);
+  for (auto count : counts) {
+    const auto construction_start = Clock::now();
+    auto constructed = instances(prepared, count);
+    const double construction_ms = elapsed(construction_start);
+    const auto memory = constructed.front().memory_statistics();
+    runtime_allocations::Scope instance_scope;
+    auto counted_instances = instances(prepared, count);
+    auto instance_allocations = instance_scope.finish();
+    row(csv, c, &quot;instance_preparation&quot;, &quot;prepared&quot;, count, 0, 1,
+        {construction_ms, construction_ms, construction_ms}, instance_allocations, memory, 0);
+    constructed.clear();
+    counted_instances.clear();
+    const auto equivalent = verify(c, prepared, count);
+    const auto direct_instances = [&amp;] { return std::vector&lt;DirectState&lt;double&gt;&gt;(count); };
+    const auto prepared_instances = [&amp;] { return instances(prepared, count); };
+    const auto direct_update = [&amp;](DirectState&lt;double&gt; &amp;state, std::size_t step) {
+      return c.update(state, step);
+    };
+    const auto prepared_update = [&amp;](RuntimeInstance &amp;state,
+                                     std::size_t step) -&gt; const PreparedFrame &amp; {
+      return state.update(c.inputs[step], step ? c.source-&gt;dt : 0);
+    };
+    const auto direct_time =
+        timed_updates(passes, c.inputs.size(), direct_instances, direct_update);
+    const auto direct_allocations =
+        counted_updates(c.inputs.size(), direct_instances, direct_update);
+    row(csv, c, &quot;updates&quot;, &quot;direct&quot;, count, c.inputs.size(), passes, direct_time,
+        direct_allocations, {}, equivalent);
+    const auto prepared_time =
+        timed_updates(passes, c.inputs.size(), prepared_instances, prepared_update);
+    const auto prepared_allocations =
+        counted_updates(c.inputs.size(), prepared_instances, prepared_update);
+    row(csv, c, &quot;updates&quot;, &quot;prepared&quot;, count, c.inputs.size(), passes, prepared_time,
+        prepared_allocations, memory, equivalent);
+    std::cout &lt;&lt; family_name(c.family) &lt;&lt; &#x27; &#x27; &lt;&lt; (c.compressed ? &quot;compressed&quot; : &quot;sampled&quot;) &lt;&lt; &quot;, &quot;
+              &lt;&lt; count &lt;&lt; &quot; instances: direct &quot; &lt;&lt; direct_time.median &lt;&lt; &quot; ms; prepared &quot;
+              &lt;&lt; prepared_time.median &lt;&lt; &quot; ms; prepared C++ new calls &quot;
+              &lt;&lt; prepared_allocations.calls &lt;&lt; &#x27;;&#x27; &lt;&lt; &#x27; &#x27; &lt;&lt; equivalent &lt;&lt; &quot; equivalent frames\n&quot;;
+  }
+}
+} // namespace
+int main(int argc, char **argv) {
+  try {
+    std::filesystem::path output = &quot;prepared-runtime-output&quot;;
+    bool quick = false;
+    for (int i = 1; i &lt; argc; ++i) {
+      std::string arg = argv[i];
+      if (arg == &quot;--quick&quot;)
+        quick = true;
+      else if (arg == &quot;--output&quot; &amp;&amp; i + 1 &lt; argc)
+        output = argv[++i];
+      else
+        throw std::invalid_argument(&quot;Usage: anima_prepared_runtime [--quick] [--output directory]&quot;);
+    }
+    const std::size_t steps = quick ? 60 : 360, passes = quick ? 1 : 3;
+    const std::vector&lt;std::size_t&gt; counts =
+        quick ? std::vector&lt;std::size_t&gt;{1, 4} : std::vector&lt;std::size_t&gt;{1, 32};
+    const auto source = fixture&lt;double&gt;(steps);
+    std::filesystem::create_directories(output);
+    std::ofstream csv(output / &quot;runtime.csv&quot;);
+    csv &lt;&lt; std::setprecision(10)
+        &lt;&lt; &quot;family,representation,stage,implementation,instances,steps_per_instance,timing_passes,&quot;
+           &quot;median_ms,min_ms,max_ms,cpp_new_calls,cpp_new_requested_bytes,logical_shared_bytes,&quot;
+           &quot;logical_instance_bytes_per_instance,equivalent_frames\n&quot;;
+    for (Family family : {Family::Player, Family::Graph, Family::Machine})
+      for (bool compressed : {false, true})
+        benchmark(csv, RuntimeCase&lt;double&gt;(source, family, compressed), counts, passes);
+    std::ofstream scope(output / &quot;measurement-scope.txt&quot;);
+    scope &lt;&lt; &quot;Synthetic workload: 48 joints, two 91-frame clips at 30 Hz (3 seconds), four morph &quot;
+             &quot;channels, long event names, extracted root motion, and fixed input sequence. Update &quot;
+             &quot;dt is 1/60 second; first step is zero.\n&quot;
+          &lt;&lt; &quot;Timing samples are whole update sequences across all instances. Median/min/max use &quot;
+          &lt;&lt; passes
+          &lt;&lt; &quot; passes; allocation instrumentation is disabled during timing. Preparation uses one &quot;
+             &quot;timing pass. No speed threshold is assumed.\n&quot;
+          &lt;&lt; &quot;Allocation counts are one separate execution of the same preparation or update &quot;
+             &quot;sequence. They include successful scalar, array, aligned, and nothrow C++ new &quot;
+             &quot;requests on this thread. Requested bytes are cumulative allocation traffic, not &quot;
+             &quot;live/peak memory. Direct malloc, Eigen internal malloc, operating system &quot;
+             &quot;allocations, and other threads are unmeasured.\n&quot;
+          &lt;&lt; &quot;Inputs, fixture construction, compression, and equivalence checks are outside update &quot;
+             &quot;measurement. The example has no renderer. Pure state predicates only read prebuilt &quot;
+             &quot;inputs; arbitrary callbacks may allocate and are not covered by the observed count.\n&quot;
+          &lt;&lt; &quot;Logical storage comes from the prepared runtime&#x27;s memory_statistics(). Shared bytes &quot;
+             &quot;count clip/graph payload once; instance bytes count reserved numerical/event payload &quot;
+             &quot;per instance. Allocator/container overhead, unused shared capacity, shared &quot;
+             &quot;skeletons, callable objects/captures, and application input/output copies are &quot;
+             &quot;excluded. These are not resident-memory measurements.\n&quot;
+          &lt;&lt; &quot;Direct rows leave logical storage fields empty because direct-path storage is not &quot;
+             &quot;measured. Shared preparation has zero instances because one prepared snapshot serves &quot;
+             &quot;every instance. Instance construction includes the example&#x27;s outer instance vector.\n&quot;
+          &lt;&lt; &quot;Equivalence compares joint transforms, morph values, root ownership/delta, and every &quot;
+             &quot;event identity/boundary/time/cycle/reverse flag on the identical sampled or &quot;
+             &quot;compressed input. It does not compare compression quality or animation appearance.\n&quot;;
+    if (!csv || !scope)
+      throw std::runtime_error(&quot;Could not write runtime benchmark outputs&quot;);
+    std::cout &lt;&lt; &quot;Wrote &quot; &lt;&lt; (output / &quot;runtime.csv&quot;) &lt;&lt; &#x27;\n&#x27;;
+  } catch (const std::exception &amp;e) {
+    std::cerr &lt;&lt; e.what() &lt;&lt; &#x27;\n&#x27;;
+    return 1;
+  }
+}
+</code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

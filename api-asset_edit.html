@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Crop, resample, retime, reverse, repeat, or warp a motion asset and its contact annotations. Include &lt;anima/asset_edit.h&gt;."><title>asset_edit.h · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a class="active" aria-current="location" href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="false" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources" hidden><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="api.html">API reference</a><span aria-hidden="true">/</span><span aria-current="page">asset_edit.h</span></nav><h1>asset_edit.h</h1><p>Crop, resample, retime, reverse, repeat, or warp a motion asset and its contact annotations. Include <code>&lt;anima/asset_edit.h&gt;</code>.</p><a href="source/asset_edit.h" download>Download header</a><pre class="source"><code><span id="L1" class="source-line"><a class="line-no" href="#L1">1</a>// SPDX-License-Identifier: MPL-2.0</span>
+<span id="L2" class="source-line"><a class="line-no" href="#L2">2</a>#pragma once</span>
+<span id="L3" class="source-line"><a class="line-no" href="#L3">3</a>#include &quot;features.h&quot;</span>
+<span id="L4" class="source-line"><a class="line-no" href="#L4">4</a>#include &quot;processing.h&quot;</span>
+<span id="L5" class="source-line"><a class="line-no" href="#L5">5</a>#include &lt;algorithm&gt;</span>
+<span id="L6" class="source-line"><a class="line-no" href="#L6">6</a>#include &lt;tuple&gt;</span>
+<span id="L7" class="source-line"><a class="line-no" href="#L7">7</a></span>
+<span id="L8" class="source-line"><a class="line-no" href="#L8">8</a>namespace anima {</span>
+<span id="L9" class="source-line"><a class="line-no" href="#L9">9</a>/// Crop contacts on the motion clock, retaining point contacts at either endpoint.</span>
+<span id="L10" class="source-line"><a class="line-no" href="#L10">10</a>template &lt;class S&gt;</span>
+<span id="L11" class="source-line"><a class="line-no" href="#L11">11</a>ContactTrackT&lt;S&gt; crop_contacts(const ContactTrackT&lt;S&gt; &amp;track, double begin, double end) {</span>
+<span id="L12" class="source-line"><a class="line-no" href="#L12">12</a>  validate(track);</span>
+<span id="L13" class="source-line"><a class="line-no" href="#L13">13</a>  if (!std::isfinite(begin) || !std::isfinite(end) || end &lt; begin)</span>
+<span id="L14" class="source-line"><a class="line-no" href="#L14">14</a>    throw std::invalid_argument(&quot;Invalid contact crop interval&quot;);</span>
+<span id="L15" class="source-line"><a class="line-no" href="#L15">15</a>  auto result = track;</span>
+<span id="L16" class="source-line"><a class="line-no" href="#L16">16</a>  result.start = std::clamp(track.start, begin, end);</span>
+<span id="L17" class="source-line"><a class="line-no" href="#L17">17</a>  result.end = std::clamp(track.end, begin, end);</span>
+<span id="L18" class="source-line"><a class="line-no" href="#L18">18</a>  if (result.detection &amp;&amp; (begin &gt; track.start || end &lt; track.end))</span>
+<span id="L19" class="source-line"><a class="line-no" href="#L19">19</a>    result.detection_valid = false;</span>
+<span id="L20" class="source-line"><a class="line-no" href="#L20">20</a>  std::vector&lt;ContactWindow&gt; windows;</span>
+<span id="L21" class="source-line"><a class="line-no" href="#L21">21</a>  for (auto w : contact_windows(track)) {</span>
+<span id="L22" class="source-line"><a class="line-no" href="#L22">22</a>    w.begin = std::max(w.begin, begin);</span>
+<span id="L23" class="source-line"><a class="line-no" href="#L23">23</a>    w.end = std::min(w.end, end);</span>
+<span id="L24" class="source-line"><a class="line-no" href="#L24">24</a>    if (w.begin &lt;= w.end)</span>
+<span id="L25" class="source-line"><a class="line-no" href="#L25">25</a>      windows.push_back(w);</span>
+<span id="L26" class="source-line"><a class="line-no" href="#L26">26</a>  }</span>
+<span id="L27" class="source-line"><a class="line-no" href="#L27">27</a>  if (!windows.empty()) {</span>
+<span id="L28" class="source-line"><a class="line-no" href="#L28">28</a>    result.start = windows.front().begin;</span>
+<span id="L29" class="source-line"><a class="line-no" href="#L29">29</a>    result.end = windows.back().end;</span>
+<span id="L30" class="source-line"><a class="line-no" href="#L30">30</a>  }</span>
+<span id="L31" class="source-line"><a class="line-no" href="#L31">31</a>  detail::set_contact_windows(result, std::move(windows));</span>
+<span id="L32" class="source-line"><a class="line-no" href="#L32">32</a>  result.contacts.clear();</span>
+<span id="L33" class="source-line"><a class="line-no" href="#L33">33</a>  for (auto c : track.contacts) {</span>
+<span id="L34" class="source-line"><a class="line-no" href="#L34">34</a>    c.begin = std::max(c.begin, begin);</span>
+<span id="L35" class="source-line"><a class="line-no" href="#L35">35</a>    c.end = std::min(c.end, end);</span>
+<span id="L36" class="source-line"><a class="line-no" href="#L36">36</a>    if (c.begin &lt;= c.end)</span>
+<span id="L37" class="source-line"><a class="line-no" href="#L37">37</a>      result.contacts.push_back(std::move(c));</span>
+<span id="L38" class="source-line"><a class="line-no" href="#L38">38</a>  }</span>
+<span id="L39" class="source-line"><a class="line-no" href="#L39">39</a>  validate(result);</span>
+<span id="L40" class="source-line"><a class="line-no" href="#L40">40</a>  return result;</span>
+<span id="L41" class="source-line"><a class="line-no" href="#L41">41</a>}</span>
+<span id="L42" class="source-line"><a class="line-no" href="#L42">42</a>namespace detail {</span>
+<span id="L43" class="source-line"><a class="line-no" href="#L43">43</a>template &lt;class S&gt;</span>
+<span id="L44" class="source-line"><a class="line-no" href="#L44">44</a>void intersect_asset_contacts(std::optional&lt;ContactTrackT&lt;S&gt;&gt; &amp;contacts, double begin, double end) {</span>
+<span id="L45" class="source-line"><a class="line-no" href="#L45">45</a>  if (contacts) {</span>
+<span id="L46" class="source-line"><a class="line-no" href="#L46">46</a>    contacts = crop_contacts(*contacts, begin, end);</span>
+<span id="L47" class="source-line"><a class="line-no" href="#L47">47</a>    if (contacts-&gt;observation_windows &amp;&amp; contacts-&gt;observation_windows-&gt;empty())</span>
+<span id="L48" class="source-line"><a class="line-no" href="#L48">48</a>      contacts.reset();</span>
+<span id="L49" class="source-line"><a class="line-no" href="#L49">49</a>  }</span>
+<span id="L50" class="source-line"><a class="line-no" href="#L50">50</a>}</span>
+<span id="L51" class="source-line"><a class="line-no" href="#L51">51</a>} // namespace detail</span>
+<span id="L52" class="source-line"><a class="line-no" href="#L52">52</a>template &lt;class S&gt;</span>
+<span id="L53" class="source-line"><a class="line-no" href="#L53">53</a>MotionAssetT&lt;S&gt; crop(MotionAssetT&lt;S&gt; asset, std::size_t first, std::size_t last) {</span>
+<span id="L54" class="source-line"><a class="line-no" href="#L54">54</a>  asset.motion = crop(asset.motion, first, last);</span>
+<span id="L55" class="source-line"><a class="line-no" href="#L55">55</a>  detail::intersect_asset_contacts(asset.contacts, asset.motion.start, asset.motion.end());</span>
+<span id="L56" class="source-line"><a class="line-no" href="#L56">56</a>  return asset;</span>
+<span id="L57" class="source-line"><a class="line-no" href="#L57">57</a>}</span>
+<span id="L58" class="source-line"><a class="line-no" href="#L58">58</a>/// Resample poses and intersect any observation coverage with the resulting frame times.</span>
+<span id="L59" class="source-line"><a class="line-no" href="#L59">59</a>template &lt;class S&gt; MotionAssetT&lt;S&gt; resample(MotionAssetT&lt;S&gt; asset, double fps) {</span>
+<span id="L60" class="source-line"><a class="line-no" href="#L60">60</a>  asset.motion = resample(asset.motion, fps);</span>
+<span id="L61" class="source-line"><a class="line-no" href="#L61">61</a>  detail::intersect_asset_contacts(asset.contacts, asset.motion.start, asset.motion.end());</span>
+<span id="L62" class="source-line"><a class="line-no" href="#L62">62</a>  if (asset.contacts &amp;&amp; asset.contacts-&gt;detection)</span>
+<span id="L63" class="source-line"><a class="line-no" href="#L63">63</a>    asset.contacts-&gt;detection_valid = false;</span>
+<span id="L64" class="source-line"><a class="line-no" href="#L64">64</a>  return asset;</span>
+<span id="L65" class="source-line"><a class="line-no" href="#L65">65</a>}</span>
+<span id="L66" class="source-line"><a class="line-no" href="#L66">66</a>template &lt;class S&gt; MotionAssetT&lt;S&gt; retime(MotionAssetT&lt;S&gt; asset, double speed) {</span>
+<span id="L67" class="source-line"><a class="line-no" href="#L67">67</a>  if (asset.contacts)</span>
+<span id="L68" class="source-line"><a class="line-no" href="#L68">68</a>    asset.contacts = retime(*asset.contacts, speed, asset.motion.start);</span>
+<span id="L69" class="source-line"><a class="line-no" href="#L69">69</a>  asset.motion = retime(asset.motion, speed);</span>
+<span id="L70" class="source-line"><a class="line-no" href="#L70">70</a>  return asset;</span>
+<span id="L71" class="source-line"><a class="line-no" href="#L71">71</a>}</span>
+<span id="L72" class="source-line"><a class="line-no" href="#L72">72</a>template &lt;class S&gt;</span>
+<span id="L73" class="source-line"><a class="line-no" href="#L73">73</a>void reverse_contacts(std::optional&lt;ContactTrackT&lt;S&gt;&gt; &amp;contacts, double begin, double end) {</span>
+<span id="L74" class="source-line"><a class="line-no" href="#L74">74</a>  const auto reflect = [&amp;](double t) { return begin + (end - t); };</span>
+<span id="L75" class="source-line"><a class="line-no" href="#L75">75</a>  if (contacts) {</span>
+<span id="L76" class="source-line"><a class="line-no" href="#L76">76</a>    auto &amp;track = *contacts;</span>
+<span id="L77" class="source-line"><a class="line-no" href="#L77">77</a>    validate(track);</span>
+<span id="L78" class="source-line"><a class="line-no" href="#L78">78</a>    std::tie(track.start, track.end) = std::make_pair(reflect(track.end), reflect(track.start));</span>
+<span id="L79" class="source-line"><a class="line-no" href="#L79">79</a>    if (track.observation_windows) {</span>
+<span id="L80" class="source-line"><a class="line-no" href="#L80">80</a>      for (auto &amp;w : *track.observation_windows)</span>
+<span id="L81" class="source-line"><a class="line-no" href="#L81">81</a>        std::tie(w.begin, w.end) = std::make_pair(reflect(w.end), reflect(w.begin));</span>
+<span id="L82" class="source-line"><a class="line-no" href="#L82">82</a>      std::reverse(track.observation_windows-&gt;begin(), track.observation_windows-&gt;end());</span>
+<span id="L83" class="source-line"><a class="line-no" href="#L83">83</a>    }</span>
+<span id="L84" class="source-line"><a class="line-no" href="#L84">84</a>    for (auto &amp;c : track.contacts)</span>
+<span id="L85" class="source-line"><a class="line-no" href="#L85">85</a>      std::tie(c.begin, c.end) = std::make_pair(reflect(c.end), reflect(c.begin));</span>
+<span id="L86" class="source-line"><a class="line-no" href="#L86">86</a>    std::reverse(track.contacts.begin(), track.contacts.end());</span>
+<span id="L87" class="source-line"><a class="line-no" href="#L87">87</a>    if (track.detection &amp;&amp; begin &lt; end)</span>
+<span id="L88" class="source-line"><a class="line-no" href="#L88">88</a>      track.detection_valid = false;</span>
+<span id="L89" class="source-line"><a class="line-no" href="#L89">89</a>    validate(track);</span>
+<span id="L90" class="source-line"><a class="line-no" href="#L90">90</a>  }</span>
+<span id="L91" class="source-line"><a class="line-no" href="#L91">91</a>}</span>
+<span id="L92" class="source-line"><a class="line-no" href="#L92">92</a>template &lt;class S&gt; MotionAssetT&lt;S&gt; reverse(MotionAssetT&lt;S&gt; asset) {</span>
+<span id="L93" class="source-line"><a class="line-no" href="#L93">93</a>  reverse_contacts(asset.contacts, asset.motion.start, asset.motion.end());</span>
+<span id="L94" class="source-line"><a class="line-no" href="#L94">94</a>  asset.motion = reverse(asset.motion);</span>
+<span id="L95" class="source-line"><a class="line-no" href="#L95">95</a>  return asset;</span>
+<span id="L96" class="source-line"><a class="line-no" href="#L96">96</a>}</span>
+<span id="L97" class="source-line"><a class="line-no" href="#L97">97</a>namespace detail {</span>
+<span id="L98" class="source-line"><a class="line-no" href="#L98">98</a>template &lt;class S&gt;</span>
+<span id="L99" class="source-line"><a class="line-no" href="#L99">99</a>void repeat_contacts(std::optional&lt;ContactTrackT&lt;S&gt;&gt; &amp;contacts, std::size_t count, double period) {</span>
+<span id="L100" class="source-line"><a class="line-no" href="#L100">100</a>  if (contacts &amp;&amp; count &gt; 1) {</span>
+<span id="L101" class="source-line"><a class="line-no" href="#L101">101</a>    auto &amp;track = *contacts;</span>
+<span id="L102" class="source-line"><a class="line-no" href="#L102">102</a>    validate(track);</span>
+<span id="L103" class="source-line"><a class="line-no" href="#L103">103</a>    const auto original = track.contacts;</span>
+<span id="L104" class="source-line"><a class="line-no" href="#L104">104</a>    if (original.size() &gt; track.contacts.max_size() / count)</span>
+<span id="L105" class="source-line"><a class="line-no" href="#L105">105</a>      throw std::length_error(&quot;Too many repeated contacts&quot;);</span>
+<span id="L106" class="source-line"><a class="line-no" href="#L106">106</a>    track.contacts.reserve(original.size() * count);</span>
+<span id="L107" class="source-line"><a class="line-no" href="#L107">107</a>    const auto source_windows = contact_windows(track);</span>
+<span id="L108" class="source-line"><a class="line-no" href="#L108">108</a>    std::vector&lt;ContactWindow&gt; windows;</span>
+<span id="L109" class="source-line"><a class="line-no" href="#L109">109</a>    if (source_windows.size() &gt; windows.max_size() / count)</span>
+<span id="L110" class="source-line"><a class="line-no" href="#L110">110</a>      throw std::length_error(&quot;Too many repeated contact windows&quot;);</span>
+<span id="L111" class="source-line"><a class="line-no" href="#L111">111</a>    windows.reserve(source_windows.size() * count);</span>
+<span id="L112" class="source-line"><a class="line-no" href="#L112">112</a>    for (std::size_t k = 0; k &lt; count; ++k)</span>
+<span id="L113" class="source-line"><a class="line-no" href="#L113">113</a>      for (const auto &amp;w : source_windows)</span>
+<span id="L114" class="source-line"><a class="line-no" href="#L114">114</a>        windows.push_back({w.begin + k * period, w.end + k * period});</span>
+<span id="L115" class="source-line"><a class="line-no" href="#L115">115</a>    track.end += (count - 1) * period;</span>
+<span id="L116" class="source-line"><a class="line-no" href="#L116">116</a>    detail::set_contact_windows(track, std::move(windows));</span>
+<span id="L117" class="source-line"><a class="line-no" href="#L117">117</a>    for (std::size_t k = 1; k &lt; count; ++k)</span>
+<span id="L118" class="source-line"><a class="line-no" href="#L118">118</a>      for (auto c : original) {</span>
+<span id="L119" class="source-line"><a class="line-no" href="#L119">119</a>        c.begin += k * period;</span>
+<span id="L120" class="source-line"><a class="line-no" href="#L120">120</a>        c.end += k * period;</span>
+<span id="L121" class="source-line"><a class="line-no" href="#L121">121</a>        track.contacts.push_back(std::move(c));</span>
+<span id="L122" class="source-line"><a class="line-no" href="#L122">122</a>      }</span>
+<span id="L123" class="source-line"><a class="line-no" href="#L123">123</a>    if (track.detection)</span>
+<span id="L124" class="source-line"><a class="line-no" href="#L124">124</a>      track.detection_valid = false;</span>
+<span id="L125" class="source-line"><a class="line-no" href="#L125">125</a>    validate(track);</span>
+<span id="L126" class="source-line"><a class="line-no" href="#L126">126</a>  }</span>
+<span id="L127" class="source-line"><a class="line-no" href="#L127">127</a>}</span>
+<span id="L128" class="source-line"><a class="line-no" href="#L128">128</a>} // namespace detail</span>
+<span id="L129" class="source-line"><a class="line-no" href="#L129">129</a>/// Reset the root each cycle, matching repeat(motion,count) and its sample period.</span>
+<span id="L130" class="source-line"><a class="line-no" href="#L130">130</a>template &lt;class S&gt; MotionAssetT&lt;S&gt; repeat(MotionAssetT&lt;S&gt; asset, std::size_t count) {</span>
+<span id="L131" class="source-line"><a class="line-no" href="#L131">131</a>  const double period = asset.motion.frames() * asset.motion.interval;</span>
+<span id="L132" class="source-line"><a class="line-no" href="#L132">132</a>  asset.motion = repeat(asset.motion, count);</span>
+<span id="L133" class="source-line"><a class="line-no" href="#L133">133</a>  detail::repeat_contacts(asset.contacts, count, period);</span>
+<span id="L134" class="source-line"><a class="line-no" href="#L134">134</a>  return asset;</span>
+<span id="L135" class="source-line"><a class="line-no" href="#L135">135</a>}</span>
+<span id="L136" class="source-line"><a class="line-no" href="#L136">136</a>template &lt;class S&gt;</span>
+<span id="L137" class="source-line"><a class="line-no" href="#L137">137</a>void warp_contacts(std::optional&lt;ContactTrackT&lt;S&gt;&gt; &amp;contacts, const TimeMap &amp;map, double begin,</span>
+<span id="L138" class="source-line"><a class="line-no" href="#L138">138</a>                   double end) {</span>
+<span id="L139" class="source-line"><a class="line-no" href="#L139">139</a>  if (contacts) {</span>
+<span id="L140" class="source-line"><a class="line-no" href="#L140">140</a>    auto &amp;track = *contacts;</span>
+<span id="L141" class="source-line"><a class="line-no" href="#L141">141</a>    validate(track);</span>
+<span id="L142" class="source-line"><a class="line-no" href="#L142">142</a>    const bool preserve =</span>
+<span id="L143" class="source-line"><a class="line-no" href="#L143">143</a>        track.detection_valid &amp;&amp; (!track.detection || map.source_times == map.output_times);</span>
+<span id="L144" class="source-line"><a class="line-no" href="#L144">144</a>    // Pad only the mapping domain. Preserve the smaller set of source observations.</span>
+<span id="L145" class="source-line"><a class="line-no" href="#L145">145</a>    track.observation_windows = contact_windows(track);</span>
+<span id="L146" class="source-line"><a class="line-no" href="#L146">146</a>    track.start = std::min(track.start, map.source_times.front());</span>
+<span id="L147" class="source-line"><a class="line-no" href="#L147">147</a>    track.end = std::max(track.end, map.source_times.back());</span>
+<span id="L148" class="source-line"><a class="line-no" href="#L148">148</a>    track = time_warp(track, map);</span>
+<span id="L149" class="source-line"><a class="line-no" href="#L149">149</a>    track.detection_valid = preserve;</span>
+<span id="L150" class="source-line"><a class="line-no" href="#L150">150</a>    detail::intersect_asset_contacts(contacts, begin, end);</span>
+<span id="L151" class="source-line"><a class="line-no" href="#L151">151</a>  }</span>
+<span id="L152" class="source-line"><a class="line-no" href="#L152">152</a>}</span>
+<span id="L153" class="source-line"><a class="line-no" href="#L153">153</a>template &lt;class S&gt;</span>
+<span id="L154" class="source-line"><a class="line-no" href="#L154">154</a>MotionAssetT&lt;S&gt; time_warp(MotionAssetT&lt;S&gt; asset, const TimeMap &amp;map, double fps) {</span>
+<span id="L155" class="source-line"><a class="line-no" href="#L155">155</a>  auto motion = time_warp(asset.motion, map, fps);</span>
+<span id="L156" class="source-line"><a class="line-no" href="#L156">156</a>  warp_contacts(asset.contacts, map, motion.start, motion.end());</span>
+<span id="L157" class="source-line"><a class="line-no" href="#L157">157</a>  asset.motion = std::move(motion);</span>
+<span id="L158" class="source-line"><a class="line-no" href="#L158">158</a>  return asset;</span>
+<span id="L159" class="source-line"><a class="line-no" href="#L159">159</a>}</span>
+<span id="L160" class="source-line"><a class="line-no" href="#L160">160</a>} // namespace anima</span></code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

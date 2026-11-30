@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Solve whole-body constraints and refine poses over time with rotation and translation limits. Include &lt;anima/whole_body.h&gt;."><title>whole_body.h · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a class="active" aria-current="location" href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="false" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources" hidden><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="api.html">API reference</a><span aria-hidden="true">/</span><span aria-current="page">whole_body.h</span></nav><h1>whole_body.h</h1><p>Solve whole-body constraints and refine poses over time with rotation and translation limits. Include <code>&lt;anima/whole_body.h&gt;</code>.</p><a href="source/whole_body.h" download>Download header</a><pre class="source"><code><span id="L1" class="source-line"><a class="line-no" href="#L1">1</a>// SPDX-License-Identifier: MPL-2.0</span>
+<span id="L2" class="source-line"><a class="line-no" href="#L2">2</a>#pragma once</span>
+<span id="L3" class="source-line"><a class="line-no" href="#L3">3</a>#include &quot;priority_ik.h&quot;</span>
+<span id="L4" class="source-line"><a class="line-no" href="#L4">4</a>#include &quot;temporal.h&quot;</span>
+<span id="L5" class="source-line"><a class="line-no" href="#L5">5</a>#include &lt;optional&gt;</span>
+<span id="L6" class="source-line"><a class="line-no" href="#L6">6</a>namespace anima {</span>
+<span id="L7" class="source-line"><a class="line-no" href="#L7">7</a>/// Increment order: XYZ local right rotations, then XYZ parent-frame translations.</span>
+<span id="L8" class="source-line"><a class="line-no" href="#L8">8</a>/// Empty lists explicitly lock those variables. Local bone offsets vary only when a</span>
+<span id="L9" class="source-line"><a class="line-no" href="#L9">9</a>/// nonroot translation is selected. Morphs and scales are never optimization variables.</span>
+<span id="L10" class="source-line"><a class="line-no" href="#L10">10</a>/// Nonuniform ancestor scales can change world bone lengths as joints rotate.</span>
+<span id="L11" class="source-line"><a class="line-no" href="#L11">11</a>struct PoseVariables {</span>
+<span id="L12" class="source-line"><a class="line-no" href="#L12">12</a>  std::vector&lt;int&gt; rotations, translations;</span>
+<span id="L13" class="source-line"><a class="line-no" href="#L13">13</a>};</span>
+<span id="L14" class="source-line"><a class="line-no" href="#L14">14</a>struct TranslationBounds {</span>
+<span id="L15" class="source-line"><a class="line-no" href="#L15">15</a>  int joint = -1;</span>
+<span id="L16" class="source-line"><a class="line-no" href="#L16">16</a>  Eigen::Vector3d minimum = Eigen::Vector3d::Constant(-1e6);</span>
+<span id="L17" class="source-line"><a class="line-no" href="#L17">17</a>  Eigen::Vector3d maximum = Eigen::Vector3d::Constant(1e6);</span>
+<span id="L18" class="source-line"><a class="line-no" href="#L18">18</a>};</span>
+<span id="L19" class="source-line"><a class="line-no" href="#L19">19</a>/// Default: non-end-site rotations and each root&#x27;s translation, for any hierarchy.</span>
+<span id="L20" class="source-line"><a class="line-no" href="#L20">20</a>template &lt;class S&gt; PoseVariables whole_body_variables(const SkeletonT&lt;S&gt; &amp;);</span>
+<span id="L21" class="source-line"><a class="line-no" href="#L21">21</a>template &lt;class S&gt; void validate(const PoseVariables &amp;, const PoseT&lt;S&gt; &amp;);</span>
+<span id="L22" class="source-line"><a class="line-no" href="#L22">22</a>template &lt;class S&gt;</span>
+<span id="L23" class="source-line"><a class="line-no" href="#L23">23</a>Matrix&lt;S&gt; whole_body_jacobian(const PoseT&lt;S&gt; &amp;, int joint, const PoseVariables &amp;,</span>
+<span id="L24" class="source-line"><a class="line-no" href="#L24">24</a>                              const Vec3&lt;S&gt; &amp;local = Vec3&lt;S&gt;::Zero());</span>
+<span id="L25" class="source-line"><a class="line-no" href="#L25">25</a>template &lt;class S&gt;</span>
+<span id="L26" class="source-line"><a class="line-no" href="#L26">26</a>Matrix&lt;S&gt; whole_body_point_jacobian(const PoseT&lt;S&gt; &amp;, const SkinPointT&lt;S&gt; &amp;, const PoseVariables &amp;);</span>
+<span id="L27" class="source-line"><a class="line-no" href="#L27">27</a>/// Applies an unconstrained increment. Used by algorithms and derivative checks;</span>
+<span id="L28" class="source-line"><a class="line-no" href="#L28">28</a>/// limit projection is a separate, explicit solver operation.</span>
+<span id="L29" class="source-line"><a class="line-no" href="#L29">29</a>template &lt;class S&gt;</span>
+<span id="L30" class="source-line"><a class="line-no" href="#L30">30</a>PoseT&lt;S&gt; apply_pose_increment(const PoseT&lt;S&gt; &amp;, const PoseVariables &amp;,</span>
+<span id="L31" class="source-line"><a class="line-no" href="#L31">31</a>                              const Eigen::Matrix&lt;S, Eigen::Dynamic, 1&gt; &amp;);</span>
+<span id="L32" class="source-line"><a class="line-no" href="#L32">32</a>struct WholeBodyOptions {</span>
+<span id="L33" class="source-line"><a class="line-no" href="#L33">33</a>  std::optional&lt;PoseVariables&gt; variables; // nullopt selects whole_body_variables().</span>
+<span id="L34" class="source-line"><a class="line-no" href="#L34">34</a>  int max_iterations = 80;</span>
+<span id="L35" class="source-line"><a class="line-no" href="#L35">35</a>  double damping = .01, position_tolerance = 1e-4, orientation_tolerance = 1e-4;</span>
+<span id="L36" class="source-line"><a class="line-no" href="#L36">36</a>  double max_rotation_step = .2, max_translation_step = .05, rank_tolerance = 1e-6;</span>
+<span id="L37" class="source-line"><a class="line-no" href="#L37">37</a>  std::vector&lt;JointLimit&gt; limits;</span>
+<span id="L38" class="source-line"><a class="line-no" href="#L38">38</a>  std::vector&lt;TranslationBounds&gt; translation_bounds;</span>
+<span id="L39" class="source-line"><a class="line-no" href="#L39">39</a>};</span>
+<span id="L40" class="source-line"><a class="line-no" href="#L40">40</a>/// Joint root/body solve using the same priority constraints as rotation-only IK.</span>
+<span id="L41" class="source-line"><a class="line-no" href="#L41">41</a>/// Finite signed and zero scales stay fixed while selected rotations/translations vary.</span>
+<span id="L42" class="source-line"><a class="line-no" href="#L42">42</a>/// Orientation targets use the product of local rotation channels.</span>
+<span id="L43" class="source-line"><a class="line-no" href="#L43">43</a>/// Each completed priority protects achieved residuals, as in solve_ik_prioritized.</span>
+<span id="L44" class="source-line"><a class="line-no" href="#L44">44</a>/// Translation bounds are in each joint&#x27;s parent frame. Nonconvergence does not</span>
+<span id="L45" class="source-line"><a class="line-no" href="#L45">45</a>/// establish infeasibility. Unit-scale rotation-only calls retain their behavior.</span>
+<span id="L46" class="source-line"><a class="line-no" href="#L46">46</a>/// Custom terms need translation_jacobian when translations are active.</span>
+<span id="L47" class="source-line"><a class="line-no" href="#L47">47</a>template &lt;class S&gt;</span>
+<span id="L48" class="source-line"><a class="line-no" href="#L48">48</a>PriorityIKResultT&lt;S&gt; solve_whole_body(const PoseT&lt;S&gt; &amp;, const std::vector&lt;IKPriorityT&lt;S&gt;&gt; &amp;,</span>
+<span id="L49" class="source-line"><a class="line-no" href="#L49">49</a>                                      const WholeBodyOptions &amp; = {});</span>
+<span id="L50" class="source-line"><a class="line-no" href="#L50">50</a>enum class TemporalDerivativeSpace { WorldPosition, LocalRotation };</span>
+<span id="L51" class="source-line"><a class="line-no" href="#L51">51</a>struct TemporalDerivativeLimit {</span>
+<span id="L52" class="source-line"><a class="line-no" href="#L52">52</a>  int joint = -1;</span>
+<span id="L53" class="source-line"><a class="line-no" href="#L53">53</a>  TemporalDerivativeSpace space = TemporalDerivativeSpace::WorldPosition;</span>
+<span id="L54" class="source-line"><a class="line-no" href="#L54">54</a>  int order = 2; // 1: interval velocity; 2: difference of consecutive velocities.</span>
+<span id="L55" class="source-line"><a class="line-no" href="#L55">55</a>  double maximum = 1, tolerance = 1e-5;</span>
+<span id="L56" class="source-line"><a class="line-no" href="#L56">56</a>};</span>
+<span id="L57" class="source-line"><a class="line-no" href="#L57">57</a>struct TemporalDerivativeReport {</span>
+<span id="L58" class="source-line"><a class="line-no" href="#L58">58</a>  TemporalDerivativeLimit limit;</span>
+<span id="L59" class="source-line"><a class="line-no" href="#L59">59</a>  std::size_t frame = 0; // End of velocity interval, or acceleration centre.</span>
+<span id="L60" class="source-line"><a class="line-no" href="#L60">60</a>  double peak = 0, excess = 0;</span>
+<span id="L61" class="source-line"><a class="line-no" href="#L61">61</a>  bool satisfied = true;</span>
+<span id="L62" class="source-line"><a class="line-no" href="#L62">62</a>};</span>
+<span id="L63" class="source-line"><a class="line-no" href="#L63">63</a>/// Measure requested sampled velocity/acceleration bounds without changing motion.</span>
+<span id="L64" class="source-line"><a class="line-no" href="#L64">64</a>/// Requires at least three samples. Uses the same finite differences as refinement;</span>
+<span id="L65" class="source-line"><a class="line-no" href="#L65">65</a>/// reports refer to this motion&#x27;s sampling grid, including any inserted samples.</span>
+<span id="L66" class="source-line"><a class="line-no" href="#L66">66</a>template &lt;class S&gt;</span>
+<span id="L67" class="source-line"><a class="line-no" href="#L67">67</a>std::vector&lt;TemporalDerivativeReport&gt;</span>
+<span id="L68" class="source-line"><a class="line-no" href="#L68">68</a>measure_temporal_limits(const SampledMotionT&lt;S&gt; &amp;, const std::vector&lt;TemporalDerivativeLimit&gt; &amp;);</span>
+<span id="L69" class="source-line"><a class="line-no" href="#L69">69</a>enum class TemporalBoundStatus { WithinLimit, ExceedsLimit, Unresolved };</span>
+<span id="L70" class="source-line"><a class="line-no" href="#L70">70</a>struct TemporalIntervalReport {</span>
+<span id="L71" class="source-line"><a class="line-no" href="#L71">71</a>  TemporalDerivativeLimit limit;</span>
+<span id="L72" class="source-line"><a class="line-no" href="#L72">72</a>  TemporalBoundStatus status = TemporalBoundStatus::WithinLimit;</span>
+<span id="L73" class="source-line"><a class="line-no" href="#L73">73</a>  double upper = 0, largest_velocity_jump = 0;</span>
+<span id="L74" class="source-line"><a class="line-no" href="#L74">74</a>  std::size_t witness_frame = 0;</span>
+<span id="L75" class="source-line"><a class="line-no" href="#L75">75</a>};</span>
+<span id="L76" class="source-line"><a class="line-no" href="#L76">76</a>/// Conservative joint-origin/world or joint-local rotation derivative bounds on</span>
+<span id="L77" class="source-line"><a class="line-no" href="#L77">77</a>/// the library&#x27;s piecewise TRS sampler. A velocity jump at an interior knot</span>
+<span id="L78" class="source-line"><a class="line-no" href="#L78">78</a>/// precludes finite continuous acceleration. Excess of a conservative upper</span>
+<span id="L79" class="source-line"><a class="line-no" href="#L79">79</a>/// bound without a measured violation yields Unresolved.</span>
+<span id="L80" class="source-line"><a class="line-no" href="#L80">80</a>template &lt;class S&gt;</span>
+<span id="L81" class="source-line"><a class="line-no" href="#L81">81</a>std::vector&lt;TemporalIntervalReport&gt;</span>
+<span id="L82" class="source-line"><a class="line-no" href="#L82">82</a>continuous_temporal_limits(const SampledMotionT&lt;S&gt; &amp;motion,</span>
+<span id="L83" class="source-line"><a class="line-no" href="#L83">83</a>                           const std::vector&lt;TemporalDerivativeLimit&gt; &amp;limits);</span>
+<span id="L84" class="source-line"><a class="line-no" href="#L84">84</a>struct WholeBodyTemporalOptions {</span>
+<span id="L85" class="source-line"><a class="line-no" href="#L85">85</a>  WholeBodyOptions solver;</span>
+<span id="L86" class="source-line"><a class="line-no" href="#L86">86</a>  // Explicit bounds on sampled finite differences, in metres or radians per</span>
+<span id="L87" class="source-line"><a class="line-no" href="#L87">87</a>  // second (order 1) or second squared (order 2). Not a continuous acceleration</span>
+<span id="L88" class="source-line"><a class="line-no" href="#L88">88</a>  // guarantee for piecewise interpolation. Feasibility is sought before pose</span>
+<span id="L89" class="source-line"><a class="line-no" href="#L89">89</a>  // optimization, while preserving contact priorities and fixed samples.</span>
+<span id="L90" class="source-line"><a class="line-no" href="#L90">90</a>  std::vector&lt;TemporalDerivativeLimit&gt; derivative_limits;</span>
+<span id="L91" class="source-line"><a class="line-no" href="#L91">91</a>  int max_iterations = 20;</span>
+<span id="L92" class="source-line"><a class="line-no" href="#L92">92</a>  double pose_weight = 1, velocity_weight = 0, acceleration_weight = .001;</span>
+<span id="L93" class="source-line"><a class="line-no" href="#L93">93</a>  double translation_weight = 1, linear_velocity_weight = 0, linear_acceleration_weight = .001;</span>
+<span id="L94" class="source-line"><a class="line-no" href="#L94">94</a>  double damping = 1e-6, relative_tolerance = 1e-6;</span>
+<span id="L95" class="source-line"><a class="line-no" href="#L95">95</a>  bool pin_endpoints = true;</span>
+<span id="L96" class="source-line"><a class="line-no" href="#L96">96</a>  std::vector&lt;std::size_t&gt; fixed_frames;</span>
+<span id="L97" class="source-line"><a class="line-no" href="#L97">97</a>  // Optional world-space joint acceleration objective (metres/s^2). Empty</span>
+<span id="L98" class="source-line"><a class="line-no" href="#L98">98</a>  // world_joints selects every joint when the weight is positive. Unlike local</span>
+<span id="L99" class="source-line"><a class="line-no" href="#L99">99</a>  // angular penalties, this also measures motion produced by ancestor rotation.</span>
+<span id="L100" class="source-line"><a class="line-no" href="#L100">100</a>  double world_acceleration_weight = 0;</span>
+<span id="L101" class="source-line"><a class="line-no" href="#L101">101</a>  std::vector&lt;int&gt; world_joints;</span>
+<span id="L102" class="source-line"><a class="line-no" href="#L102">102</a>};</span>
+<span id="L103" class="source-line"><a class="line-no" href="#L103">103</a>struct WholeBodyTemporalMeasures {</span>
+<span id="L104" class="source-line"><a class="line-no" href="#L104">104</a>  TemporalMeasures angular;</span>
+<span id="L105" class="source-line"><a class="line-no" href="#L105">105</a>  double translation_rms = 0, linear_speed_rms = 0, linear_acceleration_rms = 0;</span>
+<span id="L106" class="source-line"><a class="line-no" href="#L106">106</a>  double objective = 0;</span>
+<span id="L107" class="source-line"><a class="line-no" href="#L107">107</a>  double world_acceleration_rms = 0, world_acceleration_max = 0;</span>
+<span id="L108" class="source-line"><a class="line-no" href="#L108">108</a>};</span>
+<span id="L109" class="source-line"><a class="line-no" href="#L109">109</a>template &lt;class S&gt; struct WholeBodyTemporalResultT {</span>
+<span id="L110" class="source-line"><a class="line-no" href="#L110">110</a>  SampledMotionT&lt;S&gt; initialized, motion;</span>
+<span id="L111" class="source-line"><a class="line-no" href="#L111">111</a>  WholeBodyTemporalMeasures before, after;</span>
+<span id="L112" class="source-line"><a class="line-no" href="#L112">112</a>  // May rise while restoring derivative feasibility; otherwise accepted steps</span>
+<span id="L113" class="source-line"><a class="line-no" href="#L113">113</a>  // decrease the objective while protecting the requested bounds.</span>
+<span id="L114" class="source-line"><a class="line-no" href="#L114">114</a>  std::vector&lt;double&gt; objective_history;</span>
+<span id="L115" class="source-line"><a class="line-no" href="#L115">115</a>  std::vector&lt;std::vector&lt;IKPriorityReportT&lt;S&gt;&gt;&gt; constraints;</span>
+<span id="L116" class="source-line"><a class="line-no" href="#L116">116</a>  SolverStatus status = SolverStatus::Converged;</span>
+<span id="L117" class="source-line"><a class="line-no" href="#L117">117</a>  bool constraints_satisfied = true;</span>
+<span id="L118" class="source-line"><a class="line-no" href="#L118">118</a>  bool derivative_limits_satisfied = true;</span>
+<span id="L119" class="source-line"><a class="line-no" href="#L119">119</a>  std::vector&lt;TemporalDerivativeReport&gt; derivative_reports;</span>
+<span id="L120" class="source-line"><a class="line-no" href="#L120">120</a>  int iterations = 0;</span>
+<span id="L121" class="source-line"><a class="line-no" href="#L121">121</a>};</span>
+<span id="L122" class="source-line"><a class="line-no" href="#L122">122</a>/// Sparse coupled trajectory refinement. Joint/root rotation and selected local</span>
+<span id="L123" class="source-line"><a class="line-no" href="#L123">123</a>/// translations vary together. Weights multiply dt times squared residual sums:</span>
+<span id="L124" class="source-line"><a class="line-no" href="#L124">124</a>/// radians, radians/s, radians/s^2 and metres, metres/s, metres/s^2 respectively.</span>
+<span id="L125" class="source-line"><a class="line-no" href="#L125">125</a>/// Constraints are initialized per frame, then their achieved bounds are protected</span>
+<span id="L126" class="source-line"><a class="line-no" href="#L126">126</a>/// during sequence optimization. Fixed frames remain exact. Requires &gt;=3 samples</span>
+<span id="L127" class="source-line"><a class="line-no" href="#L127">127</a>/// and shortest interframe rotation branches. Scale channels retain their input values</span>
+<span id="L128" class="source-line"><a class="line-no" href="#L128">128</a>/// at every sample, including animated signed and zero scales. Events/morphs are retained.</span>
+<span id="L129" class="source-line"><a class="line-no" href="#L129">129</a>template &lt;class S&gt;</span>
+<span id="L130" class="source-line"><a class="line-no" href="#L130">130</a>WholeBodyTemporalResultT&lt;S&gt; refine_whole_body(const SampledMotionT&lt;S&gt; &amp;,</span>
+<span id="L131" class="source-line"><a class="line-no" href="#L131">131</a>                                              const FrameConstraintsT&lt;S&gt; &amp; = {},</span>
+<span id="L132" class="source-line"><a class="line-no" href="#L132">132</a>                                              const WholeBodyTemporalOptions &amp; = {});</span>
+<span id="L133" class="source-line"><a class="line-no" href="#L133">133</a>using WholeBodyTemporalResult = WholeBodyTemporalResultT&lt;double&gt;;</span>
+<span id="L134" class="source-line"><a class="line-no" href="#L134">134</a>} // namespace anima</span></code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

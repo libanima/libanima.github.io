@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Adjust biped or quadruped gait timing, preview the motion, and export stance intervals."><title>gait_demo.h · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="true" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources"><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a class="active" aria-current="location" href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="resources.html">Resources</a><span aria-hidden="true">/</span><a href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><span aria-hidden="true">/</span><a href="source-examples.html">Example source catalog</a><span aria-hidden="true">/</span><span aria-current="page">gait_demo.h</span></nav><h1>gait_demo.h</h1><p>Adjust biped or quadruped gait timing, preview the motion, and export stance intervals.</p><p>See the <a href="build.html">build guide</a> for build options and dependencies.</p><a href="source/gait_demo.h" download>Download source</a><pre><code>// SPDX-License-Identifier: MPL-2.0
+#pragma once
+#include &quot;workflow_common.h&quot;
+#include &lt;fstream&gt;
+namespace gait_demo {
+// Command-line and viewer plumbing shared by the two small gait examples.
+inline int run(const anima::GaitRig &amp;rig, anima::GaitPattern pattern,
+               anima::GaitOptions timing, bool quadruped, int argc, char **argv) {
+  using namespace anima;
+  double duration = 8, playback = 1;
+  std::string gait = quadruped ? &quot;gallop&quot; : &quot;run&quot;;
+  std::filesystem::path output, capture, sequence, interface;
+  bool view = false, balanced = false;
+  for (int i = 1; i &lt; argc; ++i) {
+    std::string key = argv[i];
+    if (key == &quot;--balanced&quot;) {
+      balanced = true;
+      continue;
+    }
+    if (key == &quot;--view&quot;) { view = true; continue; }
+    if (key == &quot;--help&quot;) {
+      std::cout &lt;&lt; &quot;--gait &quot; &lt;&lt; (quadruped ? &quot;walk|trot|gallop&quot; : &quot;walk|run&quot;)
+                &lt;&lt; &quot; --period seconds --speed metres_per_second --lift metres --duration seconds&quot;
+                   &quot; --balanced --playback rate --output directory --view --capture image.png &quot;
+                   &quot;--sequence directory\n&quot;;
+      return 0;
+    }
+    if (++i == argc) throw std::invalid_argument(&quot;Missing value for &quot; + key);
+    std::string value = argv[i];
+    if (key == &quot;--gait&quot;) gait = value;
+    else if (key == &quot;--period&quot;) timing.period = std::stod(value);
+    else if (key == &quot;--speed&quot;) timing.speed = std::stod(value);
+    else if (key == &quot;--lift&quot;) timing.foot_lift = std::stod(value);
+    else if (key == &quot;--duration&quot;) duration = std::stod(value);
+    else if (key == &quot;--playback&quot;) playback = std::stod(value);
+    else if (key == &quot;--output&quot;) output = value;
+    else if (key == &quot;--capture&quot;) capture = value;
+    else if (key == &quot;--sequence&quot;) sequence = value;
+    else if (key == &quot;--interface&quot;) interface = value;
+    else throw std::invalid_argument(&quot;Unknown option &quot; + key);
+  }
+  if (!std::isfinite(playback) || playback &lt;= 0)
+    throw std::invalid_argument(&quot;Playback rate must be positive&quot;);
+#ifndef ANIMA_WORKFLOW_VIEWER
+  if (view || !capture.empty() || !sequence.empty() || !interface.empty())
+    throw std::invalid_argument(&quot;Enable ANIMA_BUILD_VIEWER for display or capture&quot;);
+#endif
+  if (quadruped) {
+    if (gait == &quot;walk&quot;) pattern = quadruped_gait(QuadrupedGait::Walk);
+    else if (gait == &quot;trot&quot;) pattern = quadruped_gait(QuadrupedGait::Trot);
+    else if (gait != &quot;gallop&quot;) throw std::invalid_argument(&quot;Choose walk, trot, or gallop&quot;);
+  } else {
+    if (gait == &quot;walk&quot;) pattern = biped_gait(BipedGait::Walk);
+    else if (gait != &quot;run&quot;) throw std::invalid_argument(&quot;Choose walk or run&quot;);
+  }
+  auto generate = [&amp;](const GaitPattern &amp;p) {
+    if (!balanced) return generate_gait(rig, p, duration, 30, timing);
+    auto result = generate_balanced_gait(rig, p, duration, 30, timing);
+    if (result.max_foot_error &gt; .001 || result.max_center_error &gt; .001)
+      throw std::runtime_error(&quot;This cadence and stride exceed the rig&#x27;s placement tolerance (1 mm)&quot;);
+    return std::move(result.motion);
+  };
+  auto motion = generate(pattern);
+  if (playback != 1) motion = retime(motion, playback);
+  std::cout &lt;&lt; gait &lt;&lt; &quot;: &quot; &lt;&lt; motion.frames() &lt;&lt; &quot; frames; &quot; &lt;&lt; motion.end()
+            &lt;&lt; &quot; s; stride &quot; &lt;&lt; timing.period / playback &lt;&lt; &quot; s; travel &quot;
+            &lt;&lt; timing.speed * timing.period &lt;&lt; &quot; m/stride\n&quot;;
+  if (!output.empty()) {
+    std::filesystem::create_directories(output);
+    std::ofstream events(output / &quot;stance.csv&quot;); events &lt;&lt; &quot;foot,begin,end\n&quot;;
+    for (const auto &amp;e : motion.events) events &lt;&lt; e.name &lt;&lt; &#x27;,&#x27; &lt;&lt; e.begin &lt;&lt; &#x27;,&#x27; &lt;&lt; e.end &lt;&lt; &#x27;\n&#x27;;
+    // BVH has no event channel; retain those intervals in the adjacent CSV.
+    auto skeletal = motion; skeletal.events.clear();
+    save_bvh(output / &quot;motion.bvh&quot;, skeletal);
+  }
+#ifdef ANIMA_WORKFLOW_VIEWER
+  if (view || !capture.empty() || !sequence.empty() || !interface.empty()) {
+    Viewer v; v.add_motion(motion, gait); workflows::style(v);
+    auto environment = v.environment(); environment.grid = true;
+    environment.grid_spacing = .5f; environment.grid_color = {.72f, .76f, .82f};
+    v.set_environment(environment); v.set_root_trails_visible(false); v.set_plane_size(0, 200, 200);
+    v.set_color(0, {.30f, .46f, .64f});
+    v.look_at({2.5f, 1.55f, 2.5f}, {0, .65f, .05f});
+    v.set_follow_target({0, -1, {0, .65f, 0}}); v.set_follow(true);
+    ViewerCapture c; c.width = 1280; c.height = 720; c.fps = 30;
+    if (!capture.empty()) { c.begin = timing.period * .68 / playback; v.capture_image(capture, c); }
+    if (!sequence.empty()) { c.begin = 0; c.end = motion.end(); v.capture_sequence(sequence, c); }
+    if (view || !interface.empty()) {
+      int choice = gait == &quot;walk&quot; ? 0 : gait == &quot;trot&quot; ? 1 : quadruped ? 2 : 1;
+      float period = float(timing.period), speed = float(timing.speed), lift = float(timing.foot_lift);
+      std::string error;
+      v.on_controls = [&amp;](Viewer &amp;viewer) {
+        ImGui::SetNextWindowPos({370, 12}, ImGuiCond_FirstUseEver);
+        ImGui::SetNextWindowSize({380, 260}, ImGuiCond_FirstUseEver);
+        ImGui::Begin(&quot;Creature gait&quot;);
+        ImGui::Combo(&quot;Gait&quot;, &amp;choice, quadruped ? &quot;Walk\0Trot\0Gallop\0&quot; : &quot;Walk\0Run\0&quot;);
+        ImGui::Checkbox(&quot;Contact-force balance&quot;, &amp;balanced);
+        ImGui::SliderFloat(&quot;Stride period (s)&quot;, &amp;period, .45f, 1.4f);
+        ImGui::SliderFloat(&quot;Travel speed (m/s)&quot;, &amp;speed, 0, 1.2f);
+        ImGui::SliderFloat(&quot;Foot lift (m)&quot;, &amp;lift, .02f, .20f);
+        ImGui::Text(&quot;Travel per stride: %.2f m&quot;, period * speed);
+        ImGui::TextWrapped(&quot;Apply creates a new clip and restarts playback. Long strides can exceed leg reach.&quot;);
+        if (ImGui::Button(&quot;Apply and restart&quot;)) {
+          try {
+            timing.period = period; timing.speed = speed; timing.foot_lift = lift;
+            auto p = quadruped ? quadruped_gait(QuadrupedGait(choice)) : biped_gait(BipedGait(choice));
+            auto next = generate(p);
+            viewer.motion(0) = playback == 1 ? next : retime(next, playback);
+            viewer.notify_motion_changed(0); viewer.set_time(0); error.clear();
+          } catch (const std::exception &amp;e) { error = e.what(); }
+        }
+        if (!error.empty()) ImGui::TextWrapped(&quot;%s&quot;, error.c_str());
+        ImGui::End();
+      };
+      v.set_playing(true); ViewerOptions o; o.title = &quot;libanima | Creature gait and timing&quot;;
+      o.show_labels = false;
+      if (!interface.empty()) { o.visible = false; o.frame_limit = 8; o.fixed_step = 1./60;
+        o.capture = interface; o.throw_on_render_error = true; }
+      v.launch(o);
+    }
+  }
+#endif
+  return 0;
+}
+} // namespace gait_demo
+</code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

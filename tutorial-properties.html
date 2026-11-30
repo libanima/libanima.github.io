@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Sample custom properties, detect threshold crossings, and attach a prop using a captured offset."><title>Animate custom properties and attach props · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="true" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials"><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a class="active" aria-current="location" href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="false" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources" hidden><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="tutorials.html">Tutorials</a><span aria-hidden="true">/</span><a href="tutorials.html#runtime">Retrieval and runtime</a><span aria-hidden="true">/</span><span aria-current="page">Animate custom properties and attach props</span></nav><div class="eyebrow"><a href="tutorials.html#runtime">Retrieval and runtime</a> · Core library</div><h1>Animate custom properties and attach props</h1><p class="lead">Sample custom properties, detect threshold crossings, and attach a prop using a captured offset.</p><details class="page-contents"><summary>On this page</summary><nav aria-label="On this page"><a href="#build-and-run" class="toc-level-2">Build and run</a><a href="#sample-named-application-properties" class="toc-level-2">Sample named application properties</a><a href="#dispatch-crossings-between-samples" class="toc-level-2">Dispatch crossings between samples</a><a href="#capture-a-prop-without-measuring-its-offset" class="toc-level-2">Capture a prop without measuring its offset</a><a href="#attach-and-release-at-event-time" class="toc-level-2">Attach and release at event time</a><a href="#example-program" class="toc-level-2">Example program</a><a href="#api-used-here" class="toc-level-2">API used here</a><a href="#continue-from-here" class="toc-level-2">Continue from here</a></nav></details><div class="lesson-context"><span>Useful background</span><div><a href="tutorial-runtime.html">Runtime controllers and root motion</a> · <a href="tutorial-landmark-setup.html">Landmarks, attachments, and limb setup</a></div></div><figure class="tutorial-image"><a href="assets/tutorial-properties.png"><img src="assets/tutorial-properties.png?v=90b8d971f9e3" alt="The scalar property controls the character color, and a small marker follows the hand frame through a captured attachment."></a><figcaption>The scalar property controls the character color, and a small marker follows the hand frame through a captured attachment. <a href="assets/tutorial-properties.png">Open full-size image</a>.</figcaption></figure><h2 id="build-and-run">Build and run</h2>
+<p>Run these commands from the libanima source directory. Optional dependency details are in <a href="modules.html">Modules</a>.</p>
+<pre><code>cmake -S . -B build-core -DCMAKE_BUILD_TYPE=Release
+cmake --build build-core --target anima_properties --parallel</code></pre><pre><code>./build-core/anima_properties</code></pre><h2 id="sample-named-application-properties">Sample named application properties</h2>
+<p><code>PropertyTracks</code> stores scalar or vector curves by name on a common timeline. The application assigns their meaning, such as color, visibility, a blend weight, or a grip request.</p>
+<pre><code>anima::PropertyTracks properties;
+properties.start = motion.start;
+properties.end = motion.end();
+properties.tracks[&quot;highlight&quot;] = curve;
+auto values = anima::sample_properties(properties, time);
+auto weight = values.at(&quot;highlight&quot;)[0];</code></pre>
+<p>Sampling wraps on the shared timeline when <code>Boundary::Loop</code> is requested, then clamps each individual curve to its key range. The example maps a scalar property between gray and blue character colors.</p>
+<h2 id="dispatch-crossings-between-samples">Dispatch crossings between samples</h2>
+<p><code>threshold_crossings()</code> finds transitions of the predicate value ≥ threshold. Step curves use their key jumps. Linear and cubic curves solve within each segment, so a short event need not coincide with a sampled animation frame. Cubic segments can contain several crossings.</p>
+<pre><code>auto crossings = anima::threshold_crossings(curve, 0.5);
+auto events = anima::crossing_events(crossings, &quot;highlight_on&quot;, &quot;highlight_off&quot;);
+motion.events.insert(motion.events.end(), events.begin(), events.end());</code></pre>
+<p>Cubic roots are separated using derivative critical points and refined by bounded bisection. Isolated tangent touches do not dispatch; entering and leaving a threshold plateau does. The returned times are computed from the interpolation, subject to floating-point precision. Events use the existing player&#x27;s forward, reverse, and loop crossing rules. Add loop-seam transitions explicitly when the property has a discontinuity at wrap.</p>
+<h2 id="capture-a-prop-without-measuring-its-offset">Capture a prop without measuring its offset</h2>
+<p>After placing an object, capture its current transform relative to a driving joint:</p>
+<pre><code>auto attachment = anima::capture_prop_attachment(pose, hand, object_placement);
+auto placement = anima::prop_placement(next_pose, attachment);
+viewer.set_object_placement(object, placement);</code></pre>
+<p>For the rigid joint frame J returned by <code>joint_frame()</code> and world object placement W, the captured local placement is J⁻¹W. Later poses evaluate J(t) times that local placement. Character scale affects the joint origin through affine forward kinematics. The frame uses the quaternion-channel orientation without inheriting shear or stretching the prop offset; the object&#x27;s positive scale is retained. <code>rebind_prop_attachment()</code> changes the driving joint while preserving the current world placement. Keep the last returned placement to release the object. This is kinematic attachment; it does not synthesize a grip or physical release.</p>
+<p>The example attaches a small marker to the default character&#x27;s hand frame and updates it through <code>Viewer::on_frame</code>, while reporting threshold events at 0.5 and 1.5 seconds.</p>
+<h2 id="attach-and-release-at-event-time">Attach and release at event time</h2>
+<p>The example program also checks a one-shot attachment between the two threshold events. It samples <code>motion.start + event.playback_time</code> at each boundary with looping disabled, captures the offset when attaching, and evaluates that exact boundary pose before release. The released transform remains fixed until application code moves it again. No physics is implied. Coarse 1.7 s updates and 60 Hz updates produce the same final placement in this check.</p>
+<p>The displayed animation shows continuous hand following so the captured offset and color property remain easy to inspect. <code>rebind_prop_attachment()</code> transfers an existing placement to another joint without a jump at the supplied pose. For looping or reverse event-driven attachment, define the application&#x27;s attach/release policy and use the dispatched cycle/direction fields; the one-shot demonstration does not assume that reverse events mean forward actions.</p><h2 id="example-program">Example program</h2><p><a href="source/38_properties.cpp" download>Download 38_properties.cpp</a>. This is the source used by the build target above.</p><details class="declaration"><summary>Read the C++ source</summary><pre><code>// SPDX-License-Identifier: MPL-2.0
+#include &quot;procedural.h&quot;
+#ifdef ANIMA_CLASSICAL_VIEWER
+#include &lt;anima/viewer.h&gt;
+#endif
+#include &lt;iostream&gt;
+using namespace anima;
+int main(int argc, char **argv) {
+  try {
+    auto motion = examples::locomotion(&quot;humanoid&quot;, .2, 2).motion;
+    PropertyTracks properties;
+    properties.start = 0;
+    properties.end = 2;
+    Curve pulse;
+    pulse.times = {0, 1, 2};
+    pulse.values.resize(3, 1);
+    pulse.values &lt;&lt; 0, 1, 0;
+    properties.tracks[&quot;highlight&quot;] = pulse;
+    auto crossings = threshold_crossings(pulse, .5);
+    auto events = crossing_events(crossings, &quot;highlight_on&quot;, &quot;highlight_off&quot;);
+    motion.events.insert(motion.events.end(), events.begin(), events.end());
+    for (const auto &amp;e : events)
+      std::cout &lt;&lt; e.name &lt;&lt; &quot;: &quot; &lt;&lt; e.begin &lt;&lt; &quot; s\n&quot;;
+    int hand = motion.skeleton-&gt;find_joint(&quot;LeftHand&quot;);
+    auto initial = sample(motion, 0);
+    auto world = joint_frame(initial, hand);
+    const auto wrist = joint_frame(initial, motion.skeleton-&gt;find_joint(&quot;LeftWrist&quot;));
+    world.translation += .07 * (world.translation - wrist.translation).normalized();
+    world.translation -= world.rotation * Eigen::Vector3d(0, .0225, 0);
+    auto attachment = capture_prop_attachment(initial, hand, world);
+    for (std::size_t f = 0; f &lt; motion.frames(); ++f) {
+      auto pose = sample(motion, f * motion.interval);
+      auto placement = prop_placement(pose, attachment);
+      if ((joint_frame(pose, hand).rotation.conjugate() *
+               (placement.translation - joint_frame(pose, hand).translation) -
+           attachment.local.translation)
+              .norm() &gt; 1e-8)
+        throw std::runtime_error(&quot;Prop tracking error&quot;);
+    }
+    // Sample the attachment boundary itself, even when a step crosses both events.
+    auto event_demo = [&amp;](double step) {
+      PlaybackState playback;
+      PlaybackOptions options;
+      options.loop = false;
+      std::optional&lt;PropAttachment&gt; active;
+      Transform placed = world;
+      double elapsed = 0;
+      while (elapsed &lt; 1.7 - 1e-10) {
+        const double dt = std::min(step, 1.7 - elapsed);
+        auto frame = update_player(motion, playback, dt, options);
+        for (const auto &amp;e : frame.events) {
+          auto boundary_pose = sample(motion, motion.start + e.playback_time);
+          if (e.name == &quot;highlight_on&quot;)
+            active = capture_prop_attachment(boundary_pose, hand, placed);
+          else if (e.name == &quot;highlight_off&quot; &amp;&amp; active) {
+            placed = prop_placement(boundary_pose, *active);
+            active.reset(); // Release holds the last placement; no dynamics are implied.
+          }
+        }
+        if (active)
+          placed = prop_placement(frame.pose, *active);
+        elapsed += dt;
+      }
+      return placed;
+    };
+    if (!event_demo(1.7).matrix().isApprox(event_demo(1. / 60).matrix(), 1e-10))
+      throw std::runtime_error(&quot;Attachment depends on event update step&quot;);
+    std::cout &lt;&lt; &quot;Attach/release placement agrees for coarse and 60 Hz event steps\n&quot;;
+    PlaybackState state;
+    auto frame = update_player(motion, state, 1.7);
+    std::cout &lt;&lt; frame.events.size() &lt;&lt; &quot; motion/property events crossed\n&quot;;
+#ifdef ANIMA_CLASSICAL_VIEWER
+    if (argc &gt; 1) {
+      Viewer viewer;
+      viewer.add_motion(motion, &quot;Named properties and a hand attachment&quot;);
+      auto object = viewer.add_object(examples::box({.045, .045, .045}, {.48, .55, .62, 1}),
+                                      &quot;Attached marker&quot;, world);
+      viewer.on_frame = [&amp;](Viewer &amp;v, double) {
+        double time = std::min(motion.end(), v.time());
+        auto pose = sample(motion, time);
+        v.set_object_placement(object, prop_placement(pose, attachment));
+        double w = sample_properties(properties, time).at(&quot;highlight&quot;)[0];
+        v.set_color(0, Eigen::Vector3f(.48f, .55f, .62f) * float(1 - w) +
+                           Eigen::Vector3f(.3f, .46f, .64f) * float(w));
+      };
+      viewer.set_time(1);
+      viewer.set_playing(false);
+      viewer.set_camera({{0, .9f, .2f}, -.65f, .2f, 2.9f});
+      auto env = viewer_style(ViewerStyle::Studio);
+      env.grid = false;
+      viewer.set_environment(env);
+      ViewerOptions display;
+      display.title = &quot;libanima | Properties and prop capture&quot;;
+      display.width = 1000;
+      display.height = 750;
+      if (argc == 3 &amp;&amp; std::string(argv[1]) == &quot;--capture&quot;) {
+        display.visible = false;
+        display.frame_limit = 3;
+        display.show_controls = false;
+        display.capture = argv[2];
+        display.throw_on_render_error = true;
+      } else if (argc == 3 &amp;&amp; std::string(argv[1]) == &quot;--sequence&quot;) {
+        // Fixed-rate capture below.
+      } else if (argc == 2 &amp;&amp; std::string(argv[1]) == &quot;--view&quot;)
+        viewer.set_playing(true);
+      else
+        throw std::invalid_argument(&quot;Use --view, --capture file.png, or --sequence directory&quot;);
+      if (argc == 3 &amp;&amp; std::string(argv[1]) == &quot;--sequence&quot;) {
+        ViewerCapture sequence;
+        sequence.width = 1000;
+        sequence.height = 600;
+        sequence.fps = 30;
+        sequence.begin = 0;
+        sequence.end = 2;
+        viewer.capture_sequence(argv[2], sequence);
+      } else
+        viewer.launch(display);
+    }
+#else
+    if (argc &gt; 1)
+      throw std::invalid_argument(&quot;Enable viewer for display&quot;);
+#endif
+  } catch (const std::exception &amp;e) {
+    std::cerr &lt;&lt; e.what() &lt;&lt; &#x27;\n&#x27;;
+    return 1;
+  }
+}
+</code></pre></details><p>Shared example helpers: <a href="source/procedural.h" download><code>procedural.h</code></a>. Build the example from the source checkout using the commands above.</p><h2 id="api-used-here">API used here</h2><div class="api-links"><a href="type-propertytrackst.html"><code>PropertyTracksT</code></a><a href="function-sample-properties.html"><code>sample_properties</code></a><a href="function-threshold-crossings.html"><code>threshold_crossings</code></a><a href="function-crossing-events.html"><code>crossing_events</code></a><a href="type-propattachmentt.html"><code>PropAttachmentT</code></a><a href="function-capture-prop-attachment.html"><code>capture_prop_attachment</code></a><a href="function-prop-placement.html"><code>prop_placement</code></a><a href="function-rebind-prop-attachment.html"><code>rebind_prop_attachment</code></a></div><section class="next-reading"><h2 id="continue-from-here">Continue from here</h2><p>These workflows use this operation.</p><ul><li><a href="tutorial-object-handling.html">Pick up, carry, and place an object</a></li><li><a href="tutorial-independent-characters.html">Animate independent characters</a></li></ul></section><nav class="lesson-nav" aria-label="Related learning pages"><span>Previous in this topic<br><a href="tutorial-runtime.html">Runtime controllers and root motion</a></span><a href="tutorials.html#runtime">All retrieval and runtime tutorials</a><span>Next in this topic<br><a href="tutorial-retrieval.html">Motion retrieval and matching</a></span></nav><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Prepare a Direct Delta Mush model once and compare it with linear and dual-quaternion skinning on the same motion."><title>62_delta_mush.cpp · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="true" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources"><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a class="active" aria-current="location" href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="resources.html">Resources</a><span aria-hidden="true">/</span><a href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><span aria-hidden="true">/</span><a href="source-examples.html">Example source catalog</a><span aria-hidden="true">/</span><span aria-current="page">62_delta_mush.cpp</span></nav><h1>62_delta_mush.cpp</h1><p>Prepare a Direct Delta Mush model once and compare it with linear and dual-quaternion skinning on the same motion.</p><p>For build instructions and usage, see <a href="tutorial-delta-mush.html">Compare Direct Delta Mush deformation</a>.</p><a href="source/62_delta_mush.cpp" download>Download source</a><pre><code>// SPDX-License-Identifier: MPL-2.0
+#include &quot;binding_scene.h&quot;
+#include &quot;workflow_common.h&quot;
+#include &lt;Eigen/LU&gt;
+#include &lt;anima/delta_mush.h&gt;
+#include &lt;fstream&gt;
+using namespace anima;
+int main(int argc, char **argv) {
+  try {
+    workflows::Args args(argc, argv);
+    auto character = examples::binding_scene();
+    auto bind = rest_pose(character.skeleton);
+    auto &amp;mesh = character.meshes[0];
+    mesh.joint_nodes = {0, 1, 2};
+    for (const auto &amp;g : forward_kinematics(bind))
+      mesh.inverse_bind.push_back(g.inverse());
+    mesh.weights = Eigen::MatrixXd::Zero(mesh.positions.rows(), 3);
+    // The same prescribed linear weights and poses isolate the deformation method.
+    for (Eigen::Index v = 0; v &lt; mesh.positions.rows(); ++v) {
+      double u = mesh.positions(v, 1) / 1.2;
+      int j = std::min(1, int(u));
+      mesh.weights(v, j) = 1 - (u - j);
+      mesh.weights(v, j + 1) = u - j;
+    }
+    validate(character);
+    DeltaMushOptions options;
+    auto model = prepare_delta_mush(mesh, bind, options);
+    auto neutral = deform_delta_mush(model, bind);
+    double rest_error = (neutral.positions - mesh.positions).rowwise().norm().maxCoeff();
+    workflows::require(rest_error &lt; 1e-8, &quot;Direct Delta Mush changed the bind shape&quot;);
+    auto motion = examples::binding_motion(character.skeleton);
+    double difference = 0;
+    Eigen::Vector3d lower = mesh.positions.colwise().minCoeff();
+    Eigen::Vector3d upper = mesh.positions.colwise().maxCoeff();
+#ifdef ANIMA_WORKFLOW_VIEWER
+    std::vector&lt;Character&gt; shown(3, character);
+    for (auto &amp;c : shown) {
+      auto &amp;m = c.meshes[0];
+      m.joint_nodes.clear();
+      m.inverse_bind.clear();
+      m.weights.resize(0, 0);
+      m.tangents.resize(0, 0);
+      m.morph_targets.clear();
+      m.morph_defaults.assign(motion.frames(), 0);
+    }
+    shown[0].meshes[0].material.base_color = {.48, .55, .62, 1};
+    shown[1].meshes[0].material.base_color = {.38, .53, .69, 1};
+    auto playback = workflows::recording(character.skeleton, 15);
+    playback.morph_weights[0] = Matrix&lt;double&gt;::Identity(motion.frames(), motion.frames());
+#endif
+    for (std::size_t f = 0; f &lt; motion.frames(); ++f) {
+      auto pose = sample(motion, motion.start + f * motion.interval);
+      std::vector&lt;DeformedMesh&gt; surfaces = {deform_mesh(mesh, pose),
+                                            deform_mesh(mesh, pose, SkinningMethod::DualQuaternion),
+                                            deform_delta_mush(model, pose)};
+      for (const auto &amp;s : surfaces) {
+        workflows::require(s.positions.allFinite() &amp;&amp; s.normals.allFinite(), &quot;Invalid deformation&quot;);
+        lower = lower.cwiseMin(Eigen::Vector3d(s.positions.colwise().minCoeff()));
+        upper = upper.cwiseMax(Eigen::Vector3d(s.positions.colwise().maxCoeff()));
+      }
+      difference = std::max(
+          difference, (surfaces[0].positions - surfaces[2].positions).rowwise().norm().maxCoeff());
+#ifdef ANIMA_WORKFLOW_VIEWER
+      if (args.visual()) {
+        for (std::size_t method = 0; method &lt; shown.size(); ++method) {
+          MorphTargetT&lt;double&gt; shape;
+          shape.positions = surfaces[method].positions - mesh.positions;
+          // All comparisons use geometric normals from their deformed triangles.
+          shape.normals = vertex_normals(surfaces[method].positions, mesh.triangles) - mesh.normals;
+          shown[method].meshes[0].morph_targets.push_back(std::move(shape));
+        }
+        workflows::append(playback, bind);
+      }
+#endif
+    }
+    std::filesystem::create_directories(args.output);
+    std::ofstream out(args.output / &quot;deformation.txt&quot;);
+    out &lt;&lt; &quot;duration_seconds &quot; &lt;&lt; motion.duration() &lt;&lt; &quot;\nrest_error_m &quot; &lt;&lt; rest_error
+        &lt;&lt; &quot;\nmaximum_lbs_ddm_difference_m &quot; &lt;&lt; difference &lt;&lt; &#x27;\n&#x27;;
+    if (!out)
+      throw std::runtime_error(&quot;Cannot write deformation.txt&quot;);
+    std::cout &lt;&lt; &quot;Bind-shape error &quot; &lt;&lt; rest_error &lt;&lt; &quot; m; maximum LBS/DDM difference &quot;
+              &lt;&lt; difference &lt;&lt; &quot; m (a difference, not a quality score)\n&quot;;
+#ifdef ANIMA_WORKFLOW_VIEWER
+    if (args.visual()) {
+      Viewer v;
+      const std::vector&lt;std::string&gt; names = {&quot;Linear blend&quot;, &quot;Dual quaternion&quot;,
+                                              &quot;Direct Delta Mush&quot;};
+      for (std::size_t i = 0; i &lt; shown.size(); ++i)
+        v.add_character(shown[i], playback, names[i]);
+      v.set_mesh_visible(true);
+      v.set_skeleton_visible(false);
+      workflows::style(v);
+      v.set_root_trails_visible(false);
+      // Fit the complete deformed sequence, including the widest bend. Use the
+      // narrower recording viewport (960 / three panels / 600 pixels).
+      auto camera = v.camera();
+      camera.center = ((lower + upper) * .5).cast&lt;float&gt;();
+      Eigen::Vector3d z(std::cos(camera.pitch) * std::sin(camera.yaw), std::sin(camera.pitch),
+                        std::cos(camera.pitch) * std::cos(camera.yaw));
+      Eigen::Vector3d x(std::cos(camera.yaw), 0, -std::sin(camera.yaw)), y = z.cross(x);
+      double distance = 0;
+      for (int corner = 0; corner &lt; 8; ++corner) {
+        Eigen::Vector3d point;
+        for (int axis = 0; axis &lt; 3; ++axis)
+          point[axis] = (corner &amp; (1 &lt;&lt; axis)) ? upper[axis] : lower[axis];
+        Eigen::Vector3d offset = point - camera.center.cast&lt;double&gt;();
+        distance =
+            std::max(distance, z.dot(offset) + std::max(std::abs(x.dot(offset)) /
+                                                            (std::tan(.42) * (960. / 3 / 600)),
+                                                        std::abs(y.dot(offset)) / std::tan(.42)));
+      }
+      camera.distance = float(distance * 1.08);
+      v.set_camera(camera);
+      workflows::show(v, args, 2);
+    }
+#endif
+  } catch (const std::exception &amp;e) {
+    std::cerr &lt;&lt; e.what() &lt;&lt; &#x27;\n&#x27;;
+    return 1;
+  }
+}
+</code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Represent phase channels and step a pose sequence between supplied endpoints. Include &lt;anima/phase.h&gt;."><title>phase.h · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a class="active" aria-current="location" href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="false" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources" hidden><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="api.html">API reference</a><span aria-hidden="true">/</span><span aria-current="page">phase.h</span></nav><h1>phase.h</h1><p>Represent phase channels and step a pose sequence between supplied endpoints. Include <code>&lt;anima/phase.h&gt;</code>.</p><a href="source/phase.h" download>Download header</a><pre class="source"><code><span id="L1" class="source-line"><a class="line-no" href="#L1">1</a>// SPDX-License-Identifier: MPL-2.0</span>
+<span id="L2" class="source-line"><a class="line-no" href="#L2">2</a>// See LICENSE in the libanima source distribution.</span>
+<span id="L3" class="source-line"><a class="line-no" href="#L3">3</a>#pragma once</span>
+<span id="L4" class="source-line"><a class="line-no" href="#L4">4</a>#include &quot;kinematics.h&quot;</span>
+<span id="L5" class="source-line"><a class="line-no" href="#L5">5</a>#include &quot;motion.h&quot;</span>
+<span id="L6" class="source-line"><a class="line-no" href="#L6">6</a>#include &lt;array&gt;</span>
+<span id="L7" class="source-line"><a class="line-no" href="#L7">7</a>#include &lt;functional&gt;</span>
+<span id="L8" class="source-line"><a class="line-no" href="#L8">8</a></span>
+<span id="L9" class="source-line"><a class="line-no" href="#L9">9</a>namespace anima {</span>
+<span id="L10" class="source-line"><a class="line-no" href="#L10">10</a>/// Periodic latent channel: phase in cycles, frequency in cycles/second.</span>
+<span id="L11" class="source-line"><a class="line-no" href="#L11">11</a>/// Embedding is amplitude * [sin(2*pi*phase), cos(2*pi*phase)].</span>
+<span id="L12" class="source-line"><a class="line-no" href="#L12">12</a>/// Offset is the scalar latent signal&#x27;s mean, not part of the gating embedding.</span>
+<span id="L13" class="source-line"><a class="line-no" href="#L13">13</a>template &lt;class S&gt; struct PhaseChannelT {</span>
+<span id="L14" class="source-line"><a class="line-no" href="#L14">14</a>  S phase = 0, amplitude = 0, frequency = 0, offset = 0;</span>
+<span id="L15" class="source-line"><a class="line-no" href="#L15">15</a>};</span>
+<span id="L16" class="source-line"><a class="line-no" href="#L16">16</a>template &lt;class S&gt; Eigen::Matrix&lt;S, 2, 1&gt; phase_embedding(const PhaseChannelT&lt;S&gt; &amp;channel);</span>
+<span id="L17" class="source-line"><a class="line-no" href="#L17">17</a>template &lt;class S&gt; S phase_signal(const PhaseChannelT&lt;S&gt; &amp;channel, double seconds);</span>
+<span id="L18" class="source-line"><a class="line-no" href="#L18">18</a>template &lt;class S&gt; PhaseChannelT&lt;S&gt; advance_phase(const PhaseChannelT&lt;S&gt; &amp;channel, double seconds);</span>
+<span id="L19" class="source-line"><a class="line-no" href="#L19">19</a>/// Circular interpolation follows the shortest arc, or the forward cycle when requested.</span>
+<span id="L20" class="source-line"><a class="line-no" href="#L20">20</a>template &lt;class S&gt;</span>
+<span id="L21" class="source-line"><a class="line-no" href="#L21">21</a>PhaseChannelT&lt;S&gt; interpolate_phase(const PhaseChannelT&lt;S&gt; &amp;a, const PhaseChannelT&lt;S&gt; &amp;b, S weight,</span>
+<span id="L22" class="source-line"><a class="line-no" href="#L22">22</a>                                   bool forward_cycle = false);</span>
+<span id="L23" class="source-line"><a class="line-no" href="#L23">23</a></span>
+<span id="L24" class="source-line"><a class="line-no" href="#L24">24</a>/// World-space planar root with linear velocity in metres/second.</span>
+<span id="L25" class="source-line"><a class="line-no" href="#L25">25</a>template &lt;class S&gt; struct PhaseRootT {</span>
+<span id="L26" class="source-line"><a class="line-no" href="#L26">26</a>  TransformT&lt;S&gt; transform;</span>
+<span id="L27" class="source-line"><a class="line-no" href="#L27">27</a>  Vec3&lt;S&gt; velocity = Vec3&lt;S&gt;::Zero();</span>
+<span id="L28" class="source-line"><a class="line-no" href="#L28">28</a>};</span>
+<span id="L29" class="source-line"><a class="line-no" href="#L29">29</a>/// World transforms and velocities in the model&#x27;s explicit bone order.</span>
+<span id="L30" class="source-line"><a class="line-no" href="#L30">30</a>template &lt;class S&gt; struct PhaseFrameT {</span>
+<span id="L31" class="source-line"><a class="line-no" href="#L31">31</a>  PhaseRootT&lt;S&gt; root;</span>
+<span id="L32" class="source-line"><a class="line-no" href="#L32">32</a>  std::vector&lt;TransformT&lt;S&gt;&gt; bones;</span>
+<span id="L33" class="source-line"><a class="line-no" href="#L33">33</a>  std::vector&lt;Vec3&lt;S&gt;&gt; velocities;</span>
+<span id="L34" class="source-line"><a class="line-no" href="#L34">34</a>};</span>
+<span id="L35" class="source-line"><a class="line-no" href="#L35">35</a>/// PhaseBetweener LaFAN1 DeepPhases contract: 30 Hz, 22 bones, five contacts,</span>
+<span id="L36" class="source-line"><a class="line-no" href="#L36">36</a>/// five latent channels, 61 samples over [-1,+1] seconds, keys every five samples.</span>
+<span id="L37" class="source-line"><a class="line-no" href="#L37">37</a>/// Input 784 floats; output 757 floats. Normalization is embedded in the released ONNX.</span>
+<span id="L38" class="source-line"><a class="line-no" href="#L38">38</a>/// Bone order: Hips, LeftUpLeg, LeftLeg, LeftFoot, LeftToe, RightUpLeg,</span>
+<span id="L39" class="source-line"><a class="line-no" href="#L39">39</a>/// RightLeg, RightFoot, RightToe, Spine, Spine1, Spine2, LeftShoulder,</span>
+<span id="L40" class="source-line"><a class="line-no" href="#L40">40</a>/// LeftArm, LeftForeArm, LeftHand, Neck, Head, RightShoulder, RightArm,</span>
+<span id="L41" class="source-line"><a class="line-no" href="#L41">41</a>/// RightForeArm, RightHand. Contact order: Hips, LeftHand, RightHand, LeftFoot, RightFoot.</span>
+<span id="L42" class="source-line"><a class="line-no" href="#L42">42</a>template &lt;class S&gt; struct PhaseInbetweenStateT {</span>
+<span id="L43" class="source-line"><a class="line-no" href="#L43">43</a>  double time = 0;</span>
+<span id="L44" class="source-line"><a class="line-no" href="#L44">44</a>  PhaseFrameT&lt;S&gt; frame;</span>
+<span id="L45" class="source-line"><a class="line-no" href="#L45">45</a>  std::array&lt;PhaseRootT&lt;S&gt;, 61&gt; trajectory;</span>
+<span id="L46" class="source-line"><a class="line-no" href="#L46">46</a>  std::array&lt;std::array&lt;S, 5&gt;, 61&gt; contacts{};</span>
+<span id="L47" class="source-line"><a class="line-no" href="#L47">47</a>  std::array&lt;std::array&lt;PhaseChannelT&lt;S&gt;, 5&gt;, 61&gt; phases{};</span>
+<span id="L48" class="source-line"><a class="line-no" href="#L48">48</a>};</span>
+<span id="L49" class="source-line"><a class="line-no" href="#L49">49</a>template &lt;class S&gt; struct PhaseTargetT {</span>
+<span id="L50" class="source-line"><a class="line-no" href="#L50">50</a>  double time = 0;</span>
+<span id="L51" class="source-line"><a class="line-no" href="#L51">51</a>  PhaseFrameT&lt;S&gt; frame;</span>
+<span id="L52" class="source-line"><a class="line-no" href="#L52">52</a>};</span>
+<span id="L53" class="source-line"><a class="line-no" href="#L53">53</a>struct PhaseInbetweenOptions {</span>
+<span id="L54" class="source-line"><a class="line-no" href="#L54">54</a>  double trajectory_control = .5, trajectory_correction = 1, phase_stability = .5;</span>
+<span id="L55" class="source-line"><a class="line-no" href="#L55">55</a>  bool preserve_bone_lengths = true; // Reconstruct interior poses with skeleton rest offsets.</span>
+<span id="L56" class="source-line"><a class="line-no" href="#L56">56</a>  double boundary_blend = .1;        // Fraction of interval at each boundary, in [0,.5].</span>
+<span id="L57" class="source-line"><a class="line-no" href="#L57">57</a>};</span>
+<span id="L58" class="source-line"><a class="line-no" href="#L58">58</a>template &lt;class S&gt; using PhasePredictorT = std::function&lt;std::vector&lt;S&gt;(const std::vector&lt;S&gt; &amp;)&gt;;</span>
+<span id="L59" class="source-line"><a class="line-no" href="#L59">59</a>/// Encode a prepared state without advancing it. The target pose/time condition is explicit.</span>
+<span id="L60" class="source-line"><a class="line-no" href="#L60">60</a>template &lt;class S&gt;</span>
+<span id="L61" class="source-line"><a class="line-no" href="#L61">61</a>std::vector&lt;S&gt; phase_inbetween_features(const PhaseInbetweenStateT&lt;S&gt; &amp;state,</span>
+<span id="L62" class="source-line"><a class="line-no" href="#L62">62</a>                                        const PhaseTargetT&lt;S&gt; &amp;target);</span>
+<span id="L63" class="source-line"><a class="line-no" href="#L63">63</a>/// Decode a single raw model prediction. Updates contact/phase history, but does not advance root</span>
+<span id="L64" class="source-line"><a class="line-no" href="#L64">64</a>/// history or run inference. Progress is the normalized elapsed transition time in [0,1].</span>
+<span id="L65" class="source-line"><a class="line-no" href="#L65">65</a>template &lt;class S&gt;</span>
+<span id="L66" class="source-line"><a class="line-no" href="#L66">66</a>PhaseInbetweenStateT&lt;S&gt; decode_phase_inbetween(const PhaseInbetweenStateT&lt;S&gt; &amp;state,</span>
+<span id="L67" class="source-line"><a class="line-no" href="#L67">67</a>                                               const PhaseTargetT&lt;S&gt; &amp;target,</span>
+<span id="L68" class="source-line"><a class="line-no" href="#L68">68</a>                                               const std::vector&lt;S&gt; &amp;prediction, S progress,</span>
+<span id="L69" class="source-line"><a class="line-no" href="#L69">69</a>                                               const PhaseInbetweenOptions &amp;options = {});</span>
+<span id="L70" class="source-line"><a class="line-no" href="#L70">70</a>/// Advance root history, condition future keys on a supplied planar trajectory,</span>
+<span id="L71" class="source-line"><a class="line-no" href="#L71">71</a>/// run the predictor, and update contacts and latent phases autoregressively.</span>
+<span id="L72" class="source-line"><a class="line-no" href="#L72">72</a>/// The guide contains pivot and six future keys at 1/6-second spacing.</span>
+<span id="L73" class="source-line"><a class="line-no" href="#L73">73</a>/// The current and target poses are never substituted for model output inside the interval.</span>
+<span id="L74" class="source-line"><a class="line-no" href="#L74">74</a>template &lt;class S&gt;</span>
+<span id="L75" class="source-line"><a class="line-no" href="#L75">75</a>PhaseInbetweenStateT&lt;S&gt; step_phase_inbetween(const PhaseInbetweenStateT&lt;S&gt; &amp;state,</span>
+<span id="L76" class="source-line"><a class="line-no" href="#L76">76</a>                                             const PhaseTargetT&lt;S&gt; &amp;target, double begin,</span>
+<span id="L77" class="source-line"><a class="line-no" href="#L77">77</a>                                             const std::array&lt;PhaseRootT&lt;S&gt;, 7&gt; &amp;guide,</span>
+<span id="L78" class="source-line"><a class="line-no" href="#L78">78</a>                                             const PhasePredictorT&lt;S&gt; &amp;predictor,</span>
+<span id="L79" class="source-line"><a class="line-no" href="#L79">79</a>                                             const PhaseInbetweenOptions &amp;options = {});</span>
+<span id="L80" class="source-line"><a class="line-no" href="#L80">80</a>/// Convert a model frame to a local pose using explicit name mapping. Unmapped joints</span>
+<span id="L81" class="source-line"><a class="line-no" href="#L81">81</a>/// retain rest transforms. Optionally keep rest bone lengths (orientations from prediction).</span>
+<span id="L82" class="source-line"><a class="line-no" href="#L82">82</a>template &lt;class S&gt;</span>
+<span id="L83" class="source-line"><a class="line-no" href="#L83">83</a>PoseT&lt;S&gt; phase_pose(const PhaseFrameT&lt;S&gt; &amp;frame, std::shared_ptr&lt;const SkeletonT&lt;S&gt;&gt; skeleton,</span>
+<span id="L84" class="source-line"><a class="line-no" href="#L84">84</a>                    bool preserve_lengths = false);</span>
+<span id="L85" class="source-line"><a class="line-no" href="#L85">85</a>template &lt;class S&gt; using PhaseGuideT = std::function&lt;std::array&lt;PhaseRootT&lt;S&gt;, 7&gt;(double)&gt;;</span>
+<span id="L86" class="source-line"><a class="line-no" href="#L86">86</a>template &lt;class S&gt; struct PhaseInbetweenResultT {</span>
+<span id="L87" class="source-line"><a class="line-no" href="#L87">87</a>  SampledMotionT&lt;S&gt; motion;</span>
+<span id="L88" class="source-line"><a class="line-no" href="#L88">88</a>  PhaseInbetweenStateT&lt;S&gt; state; // Raw recurrent state, separate from displayed boundary blending.</span>
+<span id="L89" class="source-line"><a class="line-no" href="#L89">89</a>};</span>
+<span id="L90" class="source-line"><a class="line-no" href="#L90">90</a>/// Generate a full interval using the trained predictor. Duration must be a positive</span>
+<span id="L91" class="source-line"><a class="line-no" href="#L91">91</a>/// multiple of 1/30 s. Output includes both exact supplied endpoint poses. Boundary</span>
+<span id="L92" class="source-line"><a class="line-no" href="#L92">92</a>/// blending affects only the returned motion; interior states come from the network.</span>
+<span id="L93" class="source-line"><a class="line-no" href="#L93">93</a>/// Foot locks and ground constraints can be applied with the contact/temporal solvers.</span>
+<span id="L94" class="source-line"><a class="line-no" href="#L94">94</a>template &lt;class S&gt;</span>
+<span id="L95" class="source-line"><a class="line-no" href="#L95">95</a>PhaseInbetweenResultT&lt;S&gt;</span>
+<span id="L96" class="source-line"><a class="line-no" href="#L96">96</a>inbetween_phases(const PhaseInbetweenStateT&lt;S&gt; &amp;initial, const PhaseTargetT&lt;S&gt; &amp;target,</span>
+<span id="L97" class="source-line"><a class="line-no" href="#L97">97</a>                 std::shared_ptr&lt;const SkeletonT&lt;S&gt;&gt; skeleton, const PhaseGuideT&lt;S&gt; &amp;guide,</span>
+<span id="L98" class="source-line"><a class="line-no" href="#L98">98</a>                 const PhasePredictorT&lt;S&gt; &amp;predictor, const PhaseInbetweenOptions &amp;options = {});</span>
+<span id="L99" class="source-line"><a class="line-no" href="#L99">99</a>const std::array&lt;std::string, 22&gt; &amp;phase_bone_names();</span>
+<span id="L100" class="source-line"><a class="line-no" href="#L100">100</a>using PhaseChannel = PhaseChannelT&lt;double&gt;;</span>
+<span id="L101" class="source-line"><a class="line-no" href="#L101">101</a>using PhaseRoot = PhaseRootT&lt;double&gt;;</span>
+<span id="L102" class="source-line"><a class="line-no" href="#L102">102</a>using PhaseFrame = PhaseFrameT&lt;double&gt;;</span>
+<span id="L103" class="source-line"><a class="line-no" href="#L103">103</a>using PhaseTarget = PhaseTargetT&lt;double&gt;;</span>
+<span id="L104" class="source-line"><a class="line-no" href="#L104">104</a>using PhaseInbetweenState = PhaseInbetweenStateT&lt;double&gt;;</span>
+<span id="L105" class="source-line"><a class="line-no" href="#L105">105</a>using PhasePredictor = PhasePredictorT&lt;double&gt;;</span>
+<span id="L106" class="source-line"><a class="line-no" href="#L106">106</a>} // namespace anima</span></code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

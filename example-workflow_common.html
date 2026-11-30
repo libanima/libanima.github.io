@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Parse shared example options, assemble sampled motions from poses, and configure viewer playback and capture."><title>workflow_common.h · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="true" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources"><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a class="active" aria-current="location" href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="resources.html">Resources</a><span aria-hidden="true">/</span><a href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><span aria-hidden="true">/</span><a href="source-examples.html">Example source catalog</a><span aria-hidden="true">/</span><span aria-current="page">workflow_common.h</span></nav><h1>workflow_common.h</h1><p>Parse shared example options, assemble sampled motions from poses, and configure viewer playback and capture.</p><p>See the <a href="build.html">build guide</a> for build options and dependencies.</p><a href="source/workflow_common.h" download>Download source</a><pre><code>// SPDX-License-Identifier: MPL-2.0
+#pragma once
+#include &quot;procedural.h&quot;
+#include &lt;filesystem&gt;
+#include &lt;iostream&gt;
+#ifdef ANIMA_WORKFLOW_VIEWER
+#include &lt;anima/viewer.h&gt;
+#include &lt;imgui.h&gt;
+#endif
+namespace workflows {
+struct Args {
+  bool view = false;
+  std::filesystem::path capture, sequence, interface, output = &quot;workflow-output&quot;, source, target,
+                                                      inputs, setup, profile, textures;
+  std::string rig = &quot;quadruped&quot;, up = &quot;y&quot;, contacts = &quot;auto&quot;, material = &quot;imported&quot;;
+  bool prepare_target = true, flat_soles = true;
+  bool cycle_travel = false;
+  bool source_support = false;
+  bool running_posture = false;
+  double contact_speed = .12, contact_height = .04;
+  std::optional&lt;double&gt; surface_tolerance;
+  std::optional&lt;double&gt; contact_fps;
+  double units = 1;
+  Args(int argc, char **argv) {
+    for (int i = 1; i &lt; argc; ++i) {
+      std::string k = argv[i];
+      if (k == &quot;--view&quot;) {
+        view = true;
+        continue;
+      }
+      if (i + 1 == argc)
+        throw std::invalid_argument(&quot;Missing value for &quot; + k);
+      std::string v = argv[++i];
+      if (k == &quot;--interface&quot;)
+        interface = v;
+      else if (k == &quot;--capture&quot;)
+        capture = v;
+      else if (k == &quot;--sequence&quot;)
+        sequence = v;
+      else if (k == &quot;--output&quot;)
+        output = v;
+      else if (k == &quot;--source&quot;)
+        source = v;
+      else if (k == &quot;--target&quot;)
+        target = v;
+      else if (k == &quot;--textures&quot;)
+        textures = v;
+      else if (k == &quot;--setup&quot;)
+        setup = v;
+      else if (k == &quot;--profile&quot;)
+        profile = v;
+      else if (k == &quot;--contacts&quot;)
+        contacts = v;
+      else if (k == &quot;--contact-speed&quot;)
+        contact_speed = std::stod(v);
+      else if (k == &quot;--contact-height&quot;)
+        contact_height = std::stod(v);
+      else if (k == &quot;--surface-tolerance&quot;)
+        surface_tolerance = std::stod(v);
+      else if (k == &quot;--contact-fps&quot;)
+        contact_fps = std::stod(v);
+      else if (k == &quot;--cycle-travel&quot;) {
+        if (v != &quot;on&quot; &amp;&amp; v != &quot;off&quot;)
+          throw std::invalid_argument(&quot;Choose --cycle-travel on or off&quot;);
+        cycle_travel = v == &quot;on&quot;;
+      }
+      else if (k == &quot;--source-support&quot;) {
+        if (v != &quot;on&quot; &amp;&amp; v != &quot;off&quot;)
+          throw std::invalid_argument(&quot;Choose --source-support on or off&quot;);
+        source_support = v == &quot;on&quot;;
+      }
+      else if (k == &quot;--running-posture&quot;) {
+        if (v != &quot;on&quot; &amp;&amp; v != &quot;off&quot;)
+          throw std::invalid_argument(&quot;Choose --running-posture on or off&quot;);
+        running_posture = v == &quot;on&quot;;
+      }
+      else if (k == &quot;--material&quot;)
+        material = v;
+      else if (k == &quot;--flat-soles&quot;) {
+        if (v != &quot;on&quot; &amp;&amp; v != &quot;off&quot;)
+          throw std::invalid_argument(&quot;Choose --flat-soles on or off&quot;);
+        flat_soles = v == &quot;on&quot;;
+      }
+      else if (k == &quot;--prepare-target&quot;) {
+        if (v != &quot;on&quot; &amp;&amp; v != &quot;off&quot;)
+          throw std::invalid_argument(&quot;Choose --prepare-target on or off&quot;);
+        prepare_target = v == &quot;on&quot;;
+      }
+      else if (k == &quot;--input-dir&quot;)
+        inputs = v;
+      else if (k == &quot;--rig&quot;)
+        rig = v;
+      else if (k == &quot;--up&quot;)
+        up = v;
+      else if (k == &quot;--units&quot;)
+        units = std::stod(v);
+      else
+        throw std::invalid_argument(&quot;Unknown option &quot; + k);
+    }
+    if (!setup.empty() &amp;&amp; !profile.empty())
+      throw std::invalid_argument(&quot;Choose --setup or --profile, not both&quot;);
+    if (contacts != &quot;auto&quot; &amp;&amp; contacts != &quot;none&quot;)
+      throw std::invalid_argument(&quot;Choose --contacts auto or none&quot;);
+    if (!std::isfinite(contact_speed) || contact_speed &lt; 0 ||
+        !std::isfinite(contact_height) || contact_height &lt;= 0)
+      throw std::invalid_argument(&quot;Contact speed must be nonnegative and contact height positive&quot;);
+    if (surface_tolerance &amp;&amp; (!std::isfinite(*surface_tolerance) || *surface_tolerance &lt;= 0))
+      throw std::invalid_argument(&quot;Surface tolerance must be positive&quot;);
+    if (contact_fps &amp;&amp; (!std::isfinite(*contact_fps) || *contact_fps &lt;= 0 || *contact_fps &gt; 480))
+      throw std::invalid_argument(&quot;Contact sampling rate must be positive and at most 480 Hz&quot;);
+    if (cycle_travel &amp;&amp; contacts == &quot;none&quot;)
+      throw std::invalid_argument(&quot;Cycle travel requires foot setup through --contacts auto&quot;);
+    if (source_support &amp;&amp; contacts == &quot;none&quot;)
+      throw std::invalid_argument(&quot;Source support requires foot setup through --contacts auto&quot;);
+    if (material != &quot;imported&quot; &amp;&amp; material != &quot;textured&quot;)
+      throw std::invalid_argument(&quot;Choose --material imported or textured&quot;);
+    if (up != &quot;y&quot; &amp;&amp; up != &quot;z&quot;)
+      throw std::invalid_argument(&quot;Choose --up y or --up z&quot;);
+    if (!std::isfinite(units) || units &lt;= 0)
+      throw std::invalid_argument(&quot;Units must be positive&quot;);
+#ifndef ANIMA_WORKFLOW_VIEWER
+    if (view || !capture.empty() || !sequence.empty() || !interface.empty())
+      throw std::invalid_argument(&quot;Enable the viewer build&quot;);
+#endif
+  }
+  anima::BvhOptions bvh_options() const {
+    anima::BvhOptions b;
+    b.unit_scale = units;
+    if (up == &quot;z&quot;)
+      b.basis = Eigen::AngleAxisd(-std::acos(-1.) / 2, Eigen::Vector3d::UnitX()).toRotationMatrix();
+    return b;
+  }
+  bool visual() const {
+    return view || !capture.empty() || !sequence.empty() || !interface.empty();
+  }
+};
+inline void require(bool b, const char *message) {
+  if (!b)
+    throw std::runtime_error(message);
+}
+inline anima::SampledMotion recording(std::shared_ptr&lt;const anima::Skeleton&gt; skeleton,
+                                      double fps = 30) {
+  anima::SampledMotion out;
+  out.skeleton = std::move(skeleton);
+  out.interval = 1 / fps;
+  return out;
+}
+inline void append(anima::SampledMotion &amp;out, const anima::Pose &amp;pose) {
+  out.local.insert(out.local.end(), pose.local.begin(), pose.local.end());
+}
+inline anima::Pose standing(const examples::ProceduralMotion &amp;fixture) {
+  auto p = anima::rest_pose(fixture.motion.skeleton);
+  for (const auto &amp;side : {std::string(&quot;Left&quot;), std::string(&quot;Right&quot;)}) {
+    int s = p.skeleton-&gt;find_joint(side + &quot;Shoulder&quot;);
+    if (s &gt;= 0)
+      p.local[s].rotation = anima::Quat&lt;double&gt;(
+          Eigen::AngleAxisd(side == &quot;Left&quot; ? -1.3 : 1.3, Eigen::Vector3d::UnitZ()));
+  }
+  return examples::ground_stick_pose(std::move(p), fixture.feet);
+}
+#ifdef ANIMA_WORKFLOW_VIEWER
+inline void style(anima::Viewer &amp;v) {
+  auto e = anima::viewer_style(anima::ViewerStyle::Studio);
+  e.grid = true;
+  e.shadow_mode = anima::ViewerShadowMode::ShadowMap;
+  e.shadow_samples = 12;
+  v.set_environment(e);
+  // Keep the presentation floor&#x27;s edges outside the camera frustum.
+  v.add_plane(200, 200);
+  v.set_playing(false);
+  for (std::size_t i = 0; i &lt; v.layer_count(); ++i)
+    v.set_color(i, i % 2 ? Eigen::Vector3f(.48f, .55f, .62f) : Eigen::Vector3f(.30f, .46f, .64f));
+}
+inline void show(anima::Viewer &amp;v, const Args &amp;args, double time = 1.) {
+  v.set_time(time);
+  anima::ViewerCapture c;
+  c.width = 1280;
+  c.height = 720;
+  c.fps = 15;
+  c.begin = time;
+  if (!args.capture.empty()) {
+    std::filesystem::create_directories(
+        args.capture.parent_path().empty() ? &quot;.&quot; : args.capture.parent_path());
+    v.capture_image(args.capture, c);
+  }
+  if (!args.sequence.empty()) {
+    c.width = 960;
+    c.height = 600;
+    c.begin = v.motion(0).start;
+    c.end = v.motion(0).end();
+    v.capture_sequence(args.sequence, c);
+  }
+  if (args.view || !args.interface.empty()) {
+    v.set_playing(true);
+    anima::ViewerOptions o;
+    o.title = &quot;libanima | Complete animation workflow&quot;;
+    o.samples = 8;
+    if (!args.interface.empty()) {
+      o.visible = false;
+      o.frame_limit = 8;
+      o.fixed_step = 1. / 60;
+      o.capture = args.interface;
+      o.throw_on_render_error = true;
+    }
+    v.launch(o);
+  }
+}
+#endif
+} // namespace workflows
+</code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

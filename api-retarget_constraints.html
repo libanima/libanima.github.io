@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Apply retargeting constraints and transfer contact information between rigs. Include &lt;anima/retarget_constraints.h&gt;."><title>retarget_constraints.h · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a class="active" aria-current="location" href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="false" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources" hidden><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="api.html">API reference</a><span aria-hidden="true">/</span><span aria-current="page">retarget_constraints.h</span></nav><h1>retarget_constraints.h</h1><p>Apply retargeting constraints and transfer contact information between rigs. Include <code>&lt;anima/retarget_constraints.h&gt;</code>.</p><a href="source/retarget_constraints.h" download>Download header</a><pre class="source"><code><span id="L1" class="source-line"><a class="line-no" href="#L1">1</a>// SPDX-License-Identifier: MPL-2.0</span>
+<span id="L2" class="source-line"><a class="line-no" href="#L2">2</a>// This Source Code Form is subject to the terms of the Mozilla Public</span>
+<span id="L3" class="source-line"><a class="line-no" href="#L3">3</a>// License, v. 2.0. If a copy of the MPL was not distributed with this</span>
+<span id="L4" class="source-line"><a class="line-no" href="#L4">4</a>// file, You can obtain one at https://mozilla.org/MPL/2.0/.</span>
+<span id="L5" class="source-line"><a class="line-no" href="#L5">5</a></span>
+<span id="L6" class="source-line"><a class="line-no" href="#L6">6</a>#pragma once</span>
+<span id="L7" class="source-line"><a class="line-no" href="#L7">7</a>#include &quot;contact_schedule.h&quot;</span>
+<span id="L8" class="source-line"><a class="line-no" href="#L8">8</a>#include &quot;retarget.h&quot;</span>
+<span id="L9" class="source-line"><a class="line-no" href="#L9">9</a>namespace anima {</span>
+<span id="L10" class="source-line"><a class="line-no" href="#L10">10</a>struct RetargetChain {</span>
+<span id="L11" class="source-line"><a class="line-no" href="#L11">11</a>  std::string name;                // Caller-defined semantic role, unique within the mapping.</span>
+<span id="L12" class="source-line"><a class="line-no" href="#L12">12</a>  std::vector&lt;int&gt; source, target; // Consecutive root-to-tip joint indices.</span>
+<span id="L13" class="source-line"><a class="line-no" href="#L13">13</a>  double position_scale = 0;       // Zero uses target/source rest chain length.</span>
+<span id="L14" class="source-line"><a class="line-no" href="#L14">14</a>  bool match_orientation = true;</span>
+<span id="L15" class="source-line"><a class="line-no" href="#L15">15</a>};</span>
+<span id="L16" class="source-line"><a class="line-no" href="#L16">16</a>struct MappingReport {</span>
+<span id="L17" class="source-line"><a class="line-no" href="#L17">17</a>  std::vector&lt;int&gt; unmapped_source_joints, unmapped_target_joints;</span>
+<span id="L18" class="source-line"><a class="line-no" href="#L18">18</a>  std::vector&lt;std::string&gt; unsupported;</span>
+<span id="L19" class="source-line"><a class="line-no" href="#L19">19</a>  bool valid() const { return unsupported.empty(); }</span>
+<span id="L20" class="source-line"><a class="line-no" href="#L20">20</a>};</span>
+<span id="L21" class="source-line"><a class="line-no" href="#L21">21</a>template &lt;class S&gt;</span>
+<span id="L22" class="source-line"><a class="line-no" href="#L22">22</a>MappingReport inspect_mapping(const SkeletonT&lt;S&gt; &amp;source, const SkeletonT&lt;S&gt; &amp;target,</span>
+<span id="L23" class="source-line"><a class="line-no" href="#L23">23</a>                              const SkeletonMap &amp;map,</span>
+<span id="L24" class="source-line"><a class="line-no" href="#L24">24</a>                              const std::vector&lt;RetargetChain&gt; &amp;chains = {});</span>
+<span id="L25" class="source-line"><a class="line-no" href="#L25">25</a>/// Equal-size chains map each joint; unequal chains map endpoints only. Explicit</span>
+<span id="L26" class="source-line"><a class="line-no" href="#L26">26</a>/// conflicts with the supplied base map are rejected, not overwritten.</span>
+<span id="L27" class="source-line"><a class="line-no" href="#L27">27</a>template &lt;class S&gt;</span>
+<span id="L28" class="source-line"><a class="line-no" href="#L28">28</a>SkeletonMap map_chains(const SkeletonT&lt;S&gt; &amp;source, const SkeletonT&lt;S&gt; &amp;target,</span>
+<span id="L29" class="source-line"><a class="line-no" href="#L29">29</a>                       const std::vector&lt;RetargetChain&gt; &amp;chains, const SkeletonMap &amp;base = {});</span>
+<span id="L30" class="source-line"><a class="line-no" href="#L30">30</a>/// Median target/source rest arc-length ratio of the supplied chains. This is an</span>
+<span id="L31" class="source-line"><a class="line-no" href="#L31">31</a>/// explicit scale suggestion, not inferred anatomical semantics.</span>
+<span id="L32" class="source-line"><a class="line-no" href="#L32">32</a>template &lt;class S&gt;</span>
+<span id="L33" class="source-line"><a class="line-no" href="#L33">33</a>double chain_scale(const SkeletonT&lt;S&gt; &amp;source, const SkeletonT&lt;S&gt; &amp;target,</span>
+<span id="L34" class="source-line"><a class="line-no" href="#L34">34</a>                   const std::vector&lt;RetargetChain&gt; &amp;chains);</span>
+<span id="L35" class="source-line"><a class="line-no" href="#L35">35</a>template &lt;class S&gt; struct RetargetPoseResultT {</span>
+<span id="L36" class="source-line"><a class="line-no" href="#L36">36</a>  PoseT&lt;S&gt; pose;</span>
+<span id="L37" class="source-line"><a class="line-no" href="#L37">37</a>  MappingReport mapping;</span>
+<span id="L38" class="source-line"><a class="line-no" href="#L38">38</a>  SolverStatus status = SolverStatus::Converged;</span>
+<span id="L39" class="source-line"><a class="line-no" href="#L39">39</a>  std::vector&lt;IKTargetT&lt;S&gt;&gt; targets;</span>
+<span id="L40" class="source-line"><a class="line-no" href="#L40">40</a>  std::vector&lt;S&gt; position_residuals, orientation_residuals, limit_residuals;</span>
+<span id="L41" class="source-line"><a class="line-no" href="#L41">41</a>  Vec3&lt;S&gt; translation_adjustment = Vec3&lt;S&gt;::Zero(); // Sum of explicit world-space adjustments.</span>
+<span id="L42" class="source-line"><a class="line-no" href="#L42">42</a>};</span>
+<span id="L43" class="source-line"><a class="line-no" href="#L43">43</a>template &lt;class S&gt;</span>
+<span id="L44" class="source-line"><a class="line-no" href="#L44">44</a>RetargetPoseResultT&lt;S&gt; retarget_pose(const PoseT&lt;S&gt; &amp;source,</span>
+<span id="L45" class="source-line"><a class="line-no" href="#L45">45</a>                                     std::shared_ptr&lt;const SkeletonT&lt;S&gt;&gt; target,</span>
+<span id="L46" class="source-line"><a class="line-no" href="#L46">46</a>                                     const SkeletonMap &amp;map, const RetargetOptions &amp;options = {});</span>
+<span id="L47" class="source-line"><a class="line-no" href="#L47">47</a>enum class RetargetTargetPolicy { OverrideEndEffector, Combine };</span>
+<span id="L48" class="source-line"><a class="line-no" href="#L48">48</a>struct ConstrainedRetargetOptions {</span>
+<span id="L49" class="source-line"><a class="line-no" href="#L49">49</a>  RetargetOptions transfer;</span>
+<span id="L50" class="source-line"><a class="line-no" href="#L50">50</a>  std::vector&lt;RetargetChain&gt; chains;</span>
+<span id="L51" class="source-line"><a class="line-no" href="#L51">51</a>  IKOptions solver; // DLS required for simultaneous endpoint/contact targets.</span>
+<span id="L52" class="source-line"><a class="line-no" href="#L52">52</a>  RetargetTargetPolicy target_policy = RetargetTargetPolicy::OverrideEndEffector;</span>
+<span id="L53" class="source-line"><a class="line-no" href="#L53">53</a>  int translation_joint = -1;  // Optional root/pelvis translation DOF; -1 disables.</span>
+<span id="L54" class="source-line"><a class="line-no" href="#L54">54</a>  double max_translation = .1; // Norm bound on cumulative explicit world adjustment.</span>
+<span id="L55" class="source-line"><a class="line-no" href="#L55">55</a>  int translation_iterations = 4;</span>
+<span id="L56" class="source-line"><a class="line-no" href="#L56">56</a>};</span>
+<span id="L57" class="source-line"><a class="line-no" href="#L57">57</a>/// Endpoint goals use target rest offsets plus scaled/aligned source displacement</span>
+<span id="L58" class="source-line"><a class="line-no" href="#L58">58</a>/// relative to each chain&#x27;s source rest offset. Rest poses remain the reference;</span>
+<span id="L59" class="source-line"><a class="line-no" href="#L59">59</a>/// arbitrary differing rest axes/topologies do not imply equivalent semantics.</span>
+<span id="L60" class="source-line"><a class="line-no" href="#L60">60</a>/// Extra targets are already in the target world frame, e.g., contact_targets().</span>
+<span id="L61" class="source-line"><a class="line-no" href="#L61">61</a>/// OverrideEndEffector replaces only matching position/orientation components</span>
+<span id="L62" class="source-line"><a class="line-no" href="#L62">62</a>/// of chain goals; Combine retains both requests and reports their residuals.</span>
+<span id="L63" class="source-line"><a class="line-no" href="#L63">63</a>template &lt;class S&gt;</span>
+<span id="L64" class="source-line"><a class="line-no" href="#L64">64</a>RetargetPoseResultT&lt;S&gt;</span>
+<span id="L65" class="source-line"><a class="line-no" href="#L65">65</a>retarget_pose_constrained(const PoseT&lt;S&gt; &amp;source, std::shared_ptr&lt;const SkeletonT&lt;S&gt;&gt; target,</span>
+<span id="L66" class="source-line"><a class="line-no" href="#L66">66</a>                          const SkeletonMap &amp;map, const ConstrainedRetargetOptions &amp;options,</span>
+<span id="L67" class="source-line"><a class="line-no" href="#L67">67</a>                          const std::vector&lt;IKTargetT&lt;S&gt;&gt; &amp;extra_targets = {},</span>
+<span id="L68" class="source-line"><a class="line-no" href="#L68">68</a>                          IKStateT&lt;S&gt; *state = nullptr);</span>
+<span id="L69" class="source-line"><a class="line-no" href="#L69">69</a>template &lt;class S&gt; struct RetargetFrameReportT {</span>
+<span id="L70" class="source-line"><a class="line-no" href="#L70">70</a>  std::size_t frame = 0;</span>
+<span id="L71" class="source-line"><a class="line-no" href="#L71">71</a>  SolverStatus status = SolverStatus::Converged;</span>
+<span id="L72" class="source-line"><a class="line-no" href="#L72">72</a>  std::vector&lt;IKTargetT&lt;S&gt;&gt; targets;</span>
+<span id="L73" class="source-line"><a class="line-no" href="#L73">73</a>  std::vector&lt;S&gt; position_residuals, orientation_residuals, limit_residuals;</span>
+<span id="L74" class="source-line"><a class="line-no" href="#L74">74</a>  Vec3&lt;S&gt; translation_adjustment = Vec3&lt;S&gt;::Zero();</span>
+<span id="L75" class="source-line"><a class="line-no" href="#L75">75</a>  std::vector&lt;ContactConflict&gt; contact_conflicts;</span>
+<span id="L76" class="source-line"><a class="line-no" href="#L76">76</a>};</span>
+<span id="L77" class="source-line"><a class="line-no" href="#L77">77</a>template &lt;class S&gt; struct ConstrainedRetargetResultT {</span>
+<span id="L78" class="source-line"><a class="line-no" href="#L78">78</a>  SampledMotionT&lt;S&gt; motion;</span>
+<span id="L79" class="source-line"><a class="line-no" href="#L79">79</a>  MappingReport mapping;</span>
+<span id="L80" class="source-line"><a class="line-no" href="#L80">80</a>  std::vector&lt;RetargetFrameReportT&lt;S&gt;&gt; reports;</span>
+<span id="L81" class="source-line"><a class="line-no" href="#L81">81</a>  std::vector&lt;ContactDiagnosticT&lt;S&gt;&gt; contact_diagnostics;</span>
+<span id="L82" class="source-line"><a class="line-no" href="#L82">82</a>};</span>
+<span id="L83" class="source-line"><a class="line-no" href="#L83">83</a>template &lt;class S&gt;</span>
+<span id="L84" class="source-line"><a class="line-no" href="#L84">84</a>ConstrainedRetargetResultT&lt;S&gt;</span>
+<span id="L85" class="source-line"><a class="line-no" href="#L85">85</a>retarget_constrained(const SampledMotionT&lt;S&gt; &amp;source, std::shared_ptr&lt;const SkeletonT&lt;S&gt;&gt; target,</span>
+<span id="L86" class="source-line"><a class="line-no" href="#L86">86</a>                     const SkeletonMap &amp;map, const ConstrainedRetargetOptions &amp;options,</span>
+<span id="L87" class="source-line"><a class="line-no" href="#L87">87</a>                     const ContactScheduleT&lt;S&gt; *contacts = nullptr);</span>
+<span id="L88" class="source-line"><a class="line-no" href="#L88">88</a>template &lt;class S&gt; struct RetargetContactsT {</span>
+<span id="L89" class="source-line"><a class="line-no" href="#L89">89</a>  ContactTrackT&lt;S&gt; contacts;</span>
+<span id="L90" class="source-line"><a class="line-no" href="#L90">90</a>  std::vector&lt;std::size_t&gt; unmapped; // Indices into source.contacts.</span>
+<span id="L91" class="source-line"><a class="line-no" href="#L91">91</a>};</span>
+<span id="L92" class="source-line"><a class="line-no" href="#L92">92</a>/// Maps specified observed anchors with explicit source/target motion roots,</span>
+<span id="L93" class="source-line"><a class="line-no" href="#L93">93</a>/// root_scale, world alignment, and rest-axis correction. Classification is</span>
+<span id="L94" class="source-line"><a class="line-no" href="#L94">94</a>/// marked invalid after transfer; call contact_schedule() to request preservation.</span>
+<span id="L95" class="source-line"><a class="line-no" href="#L95">95</a>template &lt;class S&gt;</span>
+<span id="L96" class="source-line"><a class="line-no" href="#L96">96</a>RetargetContactsT&lt;S&gt; retarget_contacts(const ContactTrackT&lt;S&gt; &amp;source,</span>
+<span id="L97" class="source-line"><a class="line-no" href="#L97">97</a>                                       std::shared_ptr&lt;const SkeletonT&lt;S&gt;&gt; target,</span>
+<span id="L98" class="source-line"><a class="line-no" href="#L98">98</a>                                       const SkeletonMap &amp;map, const RetargetOptions &amp;options);</span>
+<span id="L99" class="source-line"><a class="line-no" href="#L99">99</a>} // namespace anima</span></code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

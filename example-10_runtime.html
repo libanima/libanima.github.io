@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Update a state machine, synchronize phase markers, and assign root displacement to the application."><title>10_runtime.cpp · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="true" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources"><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a class="active" aria-current="location" href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="resources.html">Resources</a><span aria-hidden="true">/</span><a href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><span aria-hidden="true">/</span><a href="source-examples.html">Example source catalog</a><span aria-hidden="true">/</span><span aria-current="page">10_runtime.cpp</span></nav><h1>10_runtime.cpp</h1><p>Update a state machine, synchronize phase markers, and assign root displacement to the application.</p><p>For build instructions and usage, see <a href="tutorial-runtime.html">Runtime controllers and root motion</a>.</p><a href="source/10_runtime.cpp" download>Download source</a><pre><code>// SPDX-License-Identifier: MPL-2.0
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+#include &quot;procedural.h&quot;
+#include &lt;anima/anima.h&gt;
+#ifdef ANIMA_RUNTIME_VIEWER
+#include &lt;anima/viewer.h&gt;
+#endif
+#include &lt;iostream&gt;
+#ifdef ANIMA_RUNTIME_PARALLEL
+#include &lt;anima/batch.h&gt;
+#endif
+using namespace anima;
+int main(int argc, char **argv) {
+  try {
+    auto walk = examples::locomotion(&quot;humanoid&quot;, .3).motion;
+    auto quick = examples::locomotion(&quot;humanoid&quot;, .6).motion;
+    // Full translation/rotation can be extracted relative to the first pose.
+    RootExtractionOptions extraction;
+    extraction.translation_axes = {true, true, true};
+    extraction.rotation = RootRotation::Full;
+    extraction.reference = RootReference::Initial;
+    auto split = extract_root_motion(walk, 0, extraction, true);
+    auto restored = apply_root_motion(split.in_place, split.root);
+    double reconstruction_error = 0;
+    for (std::size_t i = 0; i &lt; walk.local.size(); ++i)
+      reconstruction_error = std::max(reconstruction_error,
+                                      (walk.local[i].matrix() - restored.local[i].matrix()).norm());
+    if (reconstruction_error &gt; 1e-8)
+      throw std::runtime_error(&quot;Root reconstruction failed&quot;);
+    std::cout &lt;&lt; &quot;Full root reconstruction matrix error: &quot; &lt;&lt; reconstruction_error &lt;&lt; &#x27;\n&#x27;;
+#ifdef ANIMA_RUNTIME_PARALLEL
+    auto packed = compress_motion(walk);
+    std::vector&lt;SamplingRequest&gt; requests;
+    for (int i = 0; i &lt; 64; ++i)
+      requests.push_back({&amp;packed, i * .03, Boundary::Loop});
+    auto batch = sample_batch(requests, {4, true});
+    std::cout &lt;&lt; batch.size() &lt;&lt; &quot; independent poses sampled with parallel FK\n&quot;;
+#endif
+    StateMachine machine;
+    PlaybackOptions playback;
+    playback.extract_root = true;
+    machine.states = {{&quot;walk&quot;, walk, playback}, {&quot;quick&quot;, quick, playback}};
+    machine.transitions = {{0, 1, 0, .2, [](const RuntimeInput &amp;input) {
+                              return input.parameters.at(&quot;speed&quot;) &gt; .45;
+                            }}};
+    std::vector&lt;RecordedInput&gt; inputs;
+    for (int frame = 0; frame &lt; 180; ++frame)
+      inputs.push_back({1. / 60, {{{&quot;speed&quot;, frame &lt; 90 ? .3 : .6}}}});
+    StateMachineState state;
+    auto output = replay(machine, inputs, state);
+    SampledMotion result;
+    result.skeleton = walk.skeleton;
+    result.interval = 1. / 60;
+    Transform placement;
+    for (const auto &amp;frame : output) {
+      placement.translation += placement.rotation * frame.root_delta.translation;
+      placement.rotation = (placement.rotation * frame.root_delta.rotation).normalized();
+      auto pose = place_pose(frame.pose, placement);
+      result.local.insert(result.local.end(), pose.local.begin(), pose.local.end());
+    }
+    validate(result);
+    // Align one cycle per clip before mixing slow/medium/fast locomotion.
+    // Imported walk/jog/run clips use their own matching cycle markers here.
+    std::vector&lt;SampledMotion&gt; cycles;
+    for (double speed : {.3, .6, .8})
+      cycles.push_back(examples::locomotion(&quot;humanoid&quot;, speed, 1.1).motion);
+    for (auto &amp;clip : cycles)
+      clip.events = {{&quot;opposite_foot&quot;, .55, .55}};
+    auto synchronized = synchronize_phase(cycles, 0, {&quot;opposite_foot&quot;}, 60);
+    BlendTree tree;
+    tree.clips = synchronized.motions;
+    BlendNode a, b, c, mix;
+    b.clip = 1;
+    c.clip = 2;
+    a.playback.extract_root = b.playback.extract_root = c.playback.extract_root = true;
+    mix.kind = BlendNodeKind::Weighted;
+    mix.children = {0, 1, 2};
+    mix.weights = blend_weights_1d({.3, .6, .8}, .5);
+    tree.nodes = {a, b, c, mix};
+    tree.root = 3;
+    BlendTreeState tree_state;
+    ControllerFrame mixed;
+    Transform steering;
+    for (int frame = 0; frame &lt; 60; ++frame) {
+      mixed = update_blend_tree(tree, tree_state, {}, 1. / 60);
+      if (mixed.root_owner != RootOwnership::Separate)
+        throw std::runtime_error(&quot;Blend root ownership changed&quot;);
+      steering.rotation =
+          (steering.rotation * Quat&lt;double&gt;(Eigen::AngleAxisd(.12 / 60, Eigen::Vector3d::UnitY())))
+              .normalized();
+      steering.translation += steering.rotation * mixed.root_delta.translation;
+      steering.rotation = (steering.rotation * mixed.root_delta.rotation).normalized();
+      validate(place_pose(mixed.pose, steering));
+    }
+    const double distance = steering.translation.head&lt;3&gt;().norm();
+    if (distance &lt; .49 || distance &gt; .51)
+      throw std::runtime_error(&quot;Synchronized pose/root blend displacement changed&quot;);
+    std::cout &lt;&lt; &quot;Three-speed pose/root blend distance with steering: &quot; &lt;&lt; distance &lt;&lt; &quot; m\n&quot;;
+    Spring spring;
+    update_spring&lt;double&gt;(spring, Eigen::Vector3d(1, 0, 1), 8., 1. / 60);
+    PathFollowerState path;
+    auto target = follow_path&lt;double&gt;({{0, 0, 0}, {0, 0, 2}, {1, 0, 3}}, path, .5, 1. / 60);
+    auto looking = look_at&lt;double&gt;(mixed.pose, walk.skeleton-&gt;find_joint(&quot;Head&quot;),
+                                   Eigen::Vector3d(1, 1.5, 2), .5);
+    (void)target;
+    validate(looking);
+    std::cout &lt;&lt; output.size()
+              &lt;&lt; &quot; replayed frames; blend tree, spring, path, and look-at evaluated\n&quot;;
+#ifdef ANIMA_RUNTIME_VIEWER
+    if (argc &gt; 1 &amp;&amp; std::string(argv[1]) == &quot;--view&quot;)
+      view(result);
+#else
+    (void)argc;
+    (void)argv;
+#endif
+  } catch (const std::exception &amp;e) {
+    std::cerr &lt;&lt; e.what() &lt;&lt; &#x27;\n&#x27;;
+    return 1;
+  }
+}
+</code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

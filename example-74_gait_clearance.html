@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Record procedural motion, keep its stance anchors, and correct selected body/environment collisions."><title>74_gait_clearance.cpp · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="true" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources"><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a class="active" aria-current="location" href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="resources.html">Resources</a><span aria-hidden="true">/</span><a href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><span aria-hidden="true">/</span><a href="source-examples.html">Example source catalog</a><span aria-hidden="true">/</span><span aria-current="page">74_gait_clearance.cpp</span></nav><h1>74_gait_clearance.cpp</h1><p>Record procedural motion, keep its stance anchors, and correct selected body/environment collisions.</p><p>For build instructions and usage, see <a href="tutorial-gait-clearance.html">Preserve gait contacts around moving geometry</a>.</p><a href="source/74_gait_clearance.cpp" download>Download source</a><pre><code>// SPDX-License-Identifier: MPL-2.0
+#include &quot;rigged_capsules.h&quot;
+#include &quot;workflow_common.h&quot;
+#include &lt;anima/io.h&gt;
+using namespace anima;
+int main(int argc, char **argv) {
+  try {
+    workflows::Args args(argc, argv);
+    auto fixture = examples::locomotion(&quot;humanoid&quot;, 0, 3, 12);
+    auto pose = sample(fixture.motion, 0);
+    auto character = examples::rigged_capsules(pose.skeleton, 1, 8);
+    auto rig = setup_gait(pose, fixture.feet);
+    ProceduralGaitController controller(rig, biped_gait(BipedGait::Walk), {});
+    auto gait = record_gait&lt;double&gt;(
+        controller,
+        [](double) {
+          GaitControl c;
+          c.speed = .12;
+          c.period = 1;
+          return c;
+        },
+        3, 12);
+    const auto &amp;moving = gait.motion;
+    int shoulder = pose.skeleton-&gt;find_joint(&quot;LeftShoulder&quot;),
+        elbow = pose.skeleton-&gt;find_joint(&quot;LeftElbow&quot;);
+    std::vector&lt;std::size_t&gt; arm;
+    for (std::size_t i = 0; i &lt; character.meshes.size(); ++i) {
+      character.meshes[i].material.base_color = {.30, .46, .64, 1};
+      if (character.meshes[i].name == &quot;LeftWrist surface&quot;)
+        arm.push_back(i);
+    }
+    workflows::require(arm.size() == 1, &quot;Missing forearm surface&quot;);
+    Character obstacle;
+    Joint j;
+    j.name = &quot;Obstacle&quot;;
+    obstacle.skeleton = std::make_shared&lt;const Skeleton&gt;(std::vector&lt;Joint&gt;{j});
+    SkinnedMesh mesh;
+    mesh.name = &quot;Moving obstacle&quot;;
+    mesh.mesh_node = 0;
+    mesh.positions.resize(8, 3);
+    mesh.positions &lt;&lt; -1, -1, -1, 1, -1, -1, 1, 1, -1, -1, 1, -1, -1, -1, 1, 1, -1, 1, 1, 1, 1, -1,
+        1, 1;
+    mesh.positions *= .05;
+    mesh.triangles.resize(12, 3);
+    mesh.triangles &lt;&lt; 0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 4, 7, 0, 7, 3, 1, 2, 6, 1, 6, 5, 0, 1,
+        5, 0, 5, 4, 3, 7, 6, 3, 6, 2;
+    mesh.material.base_color = {.55, .59, .64, 1};
+    mesh.material.metallic = 0;
+    mesh.material.roughness = .8;
+    obstacle.meshes = {mesh};
+    auto obstacle_motion = workflows::recording(obstacle.skeleton, 12);
+    Eigen::Vector3d center = deform_mesh(character.meshes[arm[0]], sample(moving, moving.start))
+                                 .positions.colwise()
+                                 .mean()
+                                 .transpose();
+    for (int f = 0; f &lt;= 36; ++f) {
+      auto p = rest_pose(obstacle.skeleton);
+      const double t = double(f) / 12;
+      const Eigen::Vector3d root =
+          sample(moving, t).local[0].translation - moving.frame(0)[0].translation;
+      p.local[0].translation =
+          center + root + Eigen::Vector3d(.045, 0, .32 * std::cos(std::acos(-1.) * t));
+      workflows::append(obstacle_motion, p);
+    }
+    GaitClearanceOptions options;
+    options.actor_meshes = arm;
+    options.geometry.temporal.solver.variables = PoseVariables{{shoulder, elbow}, {}};
+    for (const auto &amp;limb : rig.limbs)
+      for (int joint : limb.chain)
+        options.geometry.temporal.solver.variables-&gt;rotations.push_back(joint);
+    options.geometry.temporal.solver.limits = {{shoulder, Eigen::Vector3d::UnitX(), 1.8, -1.2, 1.2},
+                                               {elbow, Eigen::Vector3d::UnitY(), 0, -2.4, 0}};
+    options.geometry.temporal.max_iterations = 12;
+    options.geometry.temporal.acceleration_weight = .01;
+    options.geometry.safety_margin = .015;
+    options.geometry.collision.max_queries = 20000;
+    const auto corrected =
+        refine_gait_motion&lt;double&gt;(character, gait, {{obstacle, obstacle_motion}}, options);
+    const auto &amp;assembly = corrected.scene;
+    const auto &amp;result = corrected.geometry;
+    workflows::require(result.constraints_satisfied, &quot;Stance preservation failed&quot;);
+    workflows::require(result.before.has_collision(), &quot;Example must contain an input collision&quot;);
+    workflows::require(result.collision_free, &quot;Motion clearance unresolved&quot;);
+    auto edited = extract_motion(assembly, 0, result.motion);
+    double maximum_stance_error = 0;
+    for (const auto &amp;d : contact_diagnostics(edited, gait.contacts))
+      maximum_stance_error = std::max(maximum_stance_error, d.position_error);
+    workflows::require(maximum_stance_error &lt; 1e-4, &quot;Stance anchor moved&quot;);
+    double maximum_joint_step = 0;
+    for (std::size_t f = 1; f &lt; edited.frames(); ++f) {
+      auto previous = joint_positions(sample(edited, edited.start + (f - 1) * edited.interval));
+      auto current = joint_positions(sample(edited, edited.start + f * edited.interval));
+      for (std::size_t k = 0; k &lt; current.size(); ++k)
+        maximum_joint_step = std::max(maximum_joint_step, (current[k] - previous[k]).norm());
+    }
+    std::filesystem::create_directories(args.output);
+    MotionAsset asset;
+    asset.motion = edited;
+    save_motion(args.output / &quot;gait-clearance.anima&quot;, asset);
+    write_json(args.output / &quot;stance-anchors.json&quot;, encode(gait.contacts));
+    write_json(args.output / &quot;result.json&quot;,
+               {{&quot;clear&quot;, result.collision_free},
+                {&quot;maximum_stance_error&quot;, maximum_stance_error},
+                {&quot;duration_seconds&quot;, result.motion.end() - result.motion.start},
+                {&quot;obstacle_crossings&quot;, 3},
+                {&quot;maximum_joint_step&quot;, maximum_joint_step},
+                {&quot;iterations&quot;, result.iterations},
+                {&quot;refinements&quot;, result.refinements},
+                {&quot;frames&quot;, result.motion.frames()},
+                {&quot;queries&quot;, result.after.queries}});
+    std::cout &lt;&lt; &quot;Procedural stance and body clearance verified over &quot;
+              &lt;&lt; result.after.intervals.size() &lt;&lt; &quot; intervals\n&quot;;
+#ifdef ANIMA_WORKFLOW_VIEWER
+    if (args.visual()) {
+      Viewer v;
+      auto original = assembly.character;
+      for (std::size_t i = 0; i &lt; character.meshes.size(); ++i)
+        original.meshes[i].material.base_color = {.48, .55, .62, 1};
+      v.add_character(original, assembly.motion, &quot;Input&quot;);
+      v.add_character(assembly.character, result.motion, &quot;Geometry-aware motion&quot;);
+      v.set_mesh_visible(true);
+      v.set_skeleton_visible(false);
+      workflows::style(v);
+      v.set_root_trails_visible(false);
+      // A near-front view exposes the lateral gap between the forearm and box.
+      v.set_camera({{.08f, .95f, 0}, -.65f, .12f, 2.9f});
+      workflows::show(v, args, 1.5);
+    }
+#endif
+  } catch (const std::exception &amp;e) {
+    std::cerr &lt;&lt; e.what() &lt;&lt; &#x27;\n&#x27;;
+    return 1;
+  }
+}
+</code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Split, join, resample, and augment sampled motions. Include &lt;anima/processing.h&gt;."><title>processing.h · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a class="active" aria-current="location" href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="false" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources" hidden><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="api.html">API reference</a><span aria-hidden="true">/</span><span aria-current="page">processing.h</span></nav><h1>processing.h</h1><p>Split, join, resample, and augment sampled motions. Include <code>&lt;anima/processing.h&gt;</code>.</p><a href="source/processing.h" download>Download header</a><pre class="source"><code><span id="L1" class="source-line"><a class="line-no" href="#L1">1</a>// SPDX-License-Identifier: MPL-2.0</span>
+<span id="L2" class="source-line"><a class="line-no" href="#L2">2</a>// This Source Code Form is subject to the terms of the Mozilla Public</span>
+<span id="L3" class="source-line"><a class="line-no" href="#L3">3</a>// License, v. 2.0. If a copy of the MPL was not distributed with this</span>
+<span id="L4" class="source-line"><a class="line-no" href="#L4">4</a>// file, You can obtain one at https://mozilla.org/MPL/2.0/.</span>
+<span id="L5" class="source-line"><a class="line-no" href="#L5">5</a></span>
+<span id="L6" class="source-line"><a class="line-no" href="#L6">6</a>#pragma once</span>
+<span id="L7" class="source-line"><a class="line-no" href="#L7">7</a>#include &quot;rigid.h&quot;</span>
+<span id="L8" class="source-line"><a class="line-no" href="#L8">8</a>#include &quot;time_map.h&quot;</span>
+<span id="L9" class="source-line"><a class="line-no" href="#L9">9</a>#include &lt;cstdint&gt;</span>
+<span id="L10" class="source-line"><a class="line-no" href="#L10">10</a>namespace anima {</span>
+<span id="L11" class="source-line"><a class="line-no" href="#L11">11</a>/// Split before sample index. Each piece exposes events within its own sample times.</span>
+<span id="L12" class="source-line"><a class="line-no" href="#L12">12</a>template &lt;class S&gt;</span>
+<span id="L13" class="source-line"><a class="line-no" href="#L13">13</a>std::pair&lt;SampledMotionT&lt;S&gt;, SampledMotionT&lt;S&gt;&gt; split(const SampledMotionT&lt;S&gt; &amp;motion,</span>
+<span id="L14" class="source-line"><a class="line-no" href="#L14">14</a>                                                      std::size_t index);</span>
+<span id="L15" class="source-line"><a class="line-no" href="#L15">15</a>/// Same skeleton, interval, and morph layout; rebases and concatenates all samples</span>
+<span id="L16" class="source-line"><a class="line-no" href="#L16">16</a>/// and events. Rejoining adjacent pieces of a split also restores markers</span>
+<span id="L17" class="source-line"><a class="line-no" href="#L17">17</a>/// between samples and reconnects intervals crossing the cut. Independent clips keep</span>
+<span id="L18" class="source-line"><a class="line-no" href="#L18">18</a>/// their own annotations, including matching names. Native sampled .anima files</span>
+<span id="L19" class="source-line"><a class="line-no" href="#L19">19</a>/// retain this information across saves. Blending, splicing, stitching, uniform</span>
+<span id="L20" class="source-line"><a class="line-no" href="#L20">20</a>/// retiming, and reversal carry it forward for the selected event tracks.</span>
+<span id="L21" class="source-line"><a class="line-no" href="#L21">21</a>template &lt;class S&gt; SampledMotionT&lt;S&gt; concatenate(const std::vector&lt;SampledMotionT&lt;S&gt;&gt; &amp;motions);</span>
+<span id="L22" class="source-line"><a class="line-no" href="#L22">22</a>/// Resample ordered pieces on one clock. Cut-spanning annotations are reconstructed before</span>
+<span id="L23" class="source-line"><a class="line-no" href="#L23">23</a>/// choosing samples. Includes a non-grid-aligned ending when requested.</span>
+<span id="L24" class="source-line"><a class="line-no" href="#L24">24</a>template &lt;class S&gt;</span>
+<span id="L25" class="source-line"><a class="line-no" href="#L25">25</a>SampledMotionT&lt;S&gt; resample(const std::vector&lt;SampledMotionT&lt;S&gt;&gt; &amp;pieces, double fps,</span>
+<span id="L26" class="source-line"><a class="line-no" href="#L26">26</a>                           SamplingEndpoint endpoint = SamplingEndpoint::KeepRate) {</span>
+<span id="L27" class="source-line"><a class="line-no" href="#L27">27</a>  return resample(concatenate(pieces), fps, endpoint);</span>
+<span id="L28" class="source-line"><a class="line-no" href="#L28">28</a>}</span>
+<span id="L29" class="source-line"><a class="line-no" href="#L29">29</a></span>
+<span id="L30" class="source-line"><a class="line-no" href="#L30">30</a>enum class RepeatRoot { Reset, Accumulate };</span>
+<span id="L31" class="source-line"><a class="line-no" href="#L31">31</a>/// count * frames samples. Accumulate applies end*inverse(start) to each repeat,</span>
+<span id="L32" class="source-line"><a class="line-no" href="#L32">32</a>/// including all top-level joints. Root must be top-level; cycle placement uses translation and</span>
+<span id="L33" class="source-line"><a class="line-no" href="#L33">33</a>/// rotation, retaining scale channels. A duplicate endpoint occupies a sample interval; use stitch</span>
+<span id="L34" class="source-line"><a class="line-no" href="#L34">34</a>/// for overlapping transitions.</span>
+<span id="L35" class="source-line"><a class="line-no" href="#L35">35</a>template &lt;class S&gt;</span>
+<span id="L36" class="source-line"><a class="line-no" href="#L36">36</a>SampledMotionT&lt;S&gt; repeat(const SampledMotionT&lt;S&gt; &amp;motion, std::size_t count,</span>
+<span id="L37" class="source-line"><a class="line-no" href="#L37">37</a>                         RepeatRoot policy = RepeatRoot::Reset, int root = 0);</span>
+<span id="L38" class="source-line"><a class="line-no" href="#L38">38</a>/// Repeat a cycle with a shared endpoint, retaining one pose at each seam and</span>
+<span id="L39" class="source-line"><a class="line-no" href="#L39">39</a>/// preserving subframe annotations. The endpoints must agree after root placement.</span>
+<span id="L40" class="source-line"><a class="line-no" href="#L40">40</a>template &lt;class S&gt;</span>
+<span id="L41" class="source-line"><a class="line-no" href="#L41">41</a>SampledMotionT&lt;S&gt; repeat_cycle(const SampledMotionT&lt;S&gt; &amp;motion, std::size_t count,</span>
+<span id="L42" class="source-line"><a class="line-no" href="#L42">42</a>                               RepeatRoot policy = RepeatRoot::Reset, int root = 0);</span>
+<span id="L43" class="source-line"><a class="line-no" href="#L43">43</a>/// A world rigid placement; only top-level locals change, rest data is retained.</span>
+<span id="L44" class="source-line"><a class="line-no" href="#L44">44</a>template &lt;class S&gt;</span>
+<span id="L45" class="source-line"><a class="line-no" href="#L45">45</a>SampledMotionT&lt;S&gt; transform_motion(const SampledMotionT&lt;S&gt; &amp;motion, const TransformT&lt;S&gt; &amp;placement);</span>
+<span id="L46" class="source-line"><a class="line-no" href="#L46">46</a>struct MirrorMap {</span>
+<span id="L47" class="source-line"><a class="line-no" href="#L47">47</a>  int axis = 0;</span>
+<span id="L48" class="source-line"><a class="line-no" href="#L48">48</a>  std::vector&lt;int&gt; target_to_source;</span>
+<span id="L49" class="source-line"><a class="line-no" href="#L49">49</a>  std::map&lt;std::string, std::string&gt; event_names;</span>
+<span id="L50" class="source-line"><a class="line-no" href="#L50">50</a>  std::map&lt;int, std::vector&lt;int&gt;&gt; morph_target_to_source;</span>
+<span id="L51" class="source-line"><a class="line-no" href="#L51">51</a>};</span>
+<span id="L52" class="source-line"><a class="line-no" href="#L52">52</a>/// Infer a hierarchy-preserving mirror permutation from reflected rest joint positions.</span>
+<span id="L53" class="source-line"><a class="line-no" href="#L53">53</a>/// Returns -1 for a missing or ambiguous partner. Inspect these entries before</span>
+<span id="L54" class="source-line"><a class="line-no" href="#L54">54</a>/// calling mirror, or supply a manual permutation for asymmetric rigs.</span>
+<span id="L55" class="source-line"><a class="line-no" href="#L55">55</a>template &lt;class S&gt;</span>
+<span id="L56" class="source-line"><a class="line-no" href="#L56">56</a>MirrorMap suggest_mirror_map(std::shared_ptr&lt;const SkeletonT&lt;S&gt;&gt; skeleton, int axis = 0,</span>
+<span id="L57" class="source-line"><a class="line-no" href="#L57">57</a>                             double tolerance = 1e-4);</span>
+<span id="L58" class="source-line"><a class="line-no" href="#L58">58</a>/// Explicit involutive joint permutation must preserve parents. Reflects rest and</span>
+<span id="L59" class="source-line"><a class="line-no" href="#L59">59</a>/// motion through the selected coordinate plane, returning a compatible original</span>
+<span id="L60" class="source-line"><a class="line-no" href="#L60">60</a>/// skeleton when possible. Unlisted event names and morph component order stay.</span>
+<span id="L61" class="source-line"><a class="line-no" href="#L61">61</a>template &lt;class S&gt; SampledMotionT&lt;S&gt; mirror(const SampledMotionT&lt;S&gt; &amp;motion, const MirrorMap &amp;map);</span>
+<span id="L62" class="source-line"><a class="line-no" href="#L62">62</a>template &lt;class S&gt; ContactTrackT&lt;S&gt; mirror(const ContactTrackT&lt;S&gt; &amp;contacts, const MirrorMap &amp;map);</span>
+<span id="L63" class="source-line"><a class="line-no" href="#L63">63</a>template &lt;class S&gt;</span>
+<span id="L64" class="source-line"><a class="line-no" href="#L64">64</a>ConstraintSetT&lt;S&gt; mirror(const ConstraintSetT&lt;S&gt; &amp;constraints, const MirrorMap &amp;map);</span>
+<span id="L65" class="source-line"><a class="line-no" href="#L65">65</a>/// Orthogonal basis (reflection allowed), positive unit scale. Transforms both</span>
+<span id="L66" class="source-line"><a class="line-no" href="#L66">66</a>/// rest and animated TRS. Rejects conversions that would require storing shear.</span>
+<span id="L67" class="source-line"><a class="line-no" href="#L67">67</a>template &lt;class S&gt;</span>
+<span id="L68" class="source-line"><a class="line-no" href="#L68">68</a>SampledMotionT&lt;S&gt; convert_coordinates(const SampledMotionT&lt;S&gt; &amp;motion, const Mat3&lt;S&gt; &amp;basis,</span>
+<span id="L69" class="source-line"><a class="line-no" href="#L69">69</a>                                      S units = S(1));</span>
+<span id="L70" class="source-line"><a class="line-no" href="#L70">70</a>/// Polynomial finite differences with a shifted contiguous stencil at boundaries.</span>
+<span id="L71" class="source-line"><a class="line-no" href="#L71">71</a>/// Stencil 3..9, capped by sample count; requires count &gt; derivative (1..3).</span>
+<span id="L72" class="source-line"><a class="line-no" href="#L72">72</a>template &lt;class S&gt;</span>
+<span id="L73" class="source-line"><a class="line-no" href="#L73">73</a>Matrix&lt;S&gt; differentiate(const Matrix&lt;S&gt; &amp;samples, double interval, int derivative, int stencil = 5);</span>
+<span id="L74" class="source-line"><a class="line-no" href="#L74">74</a>template &lt;class S&gt;</span>
+<span id="L75" class="source-line"><a class="line-no" href="#L75">75</a>std::vector&lt;Vec3&lt;S&gt;&gt; joint_accelerations(const SampledMotionT&lt;S&gt; &amp;motion, int joint,</span>
+<span id="L76" class="source-line"><a class="line-no" href="#L76">76</a>                                         int stencil = 5);</span>
+<span id="L77" class="source-line"><a class="line-no" href="#L77">77</a>template &lt;class S&gt;</span>
+<span id="L78" class="source-line"><a class="line-no" href="#L78">78</a>std::vector&lt;Vec3&lt;S&gt;&gt; joint_jerks(const SampledMotionT&lt;S&gt; &amp;motion, int joint, int stencil = 5);</span>
+<span id="L79" class="source-line"><a class="line-no" href="#L79">79</a>/// World angular velocity from shortest interframe rotations, averaged at interior</span>
+<span id="L80" class="source-line"><a class="line-no" href="#L80">80</a>/// samples and one-sided at endpoints. Uses rotation-channel orientations and requires &gt;=2 samples.</span>
+<span id="L81" class="source-line"><a class="line-no" href="#L81">81</a>/// Rotations exceeding pi between samples cannot be recovered uniquely.</span>
+<span id="L82" class="source-line"><a class="line-no" href="#L82">82</a>template &lt;class S&gt;</span>
+<span id="L83" class="source-line"><a class="line-no" href="#L83">83</a>std::vector&lt;Vec3&lt;S&gt;&gt; angular_velocities(const SampledMotionT&lt;S&gt; &amp;motion, int joint);</span>
+<span id="L84" class="source-line"><a class="line-no" href="#L84">84</a>struct AugmentationOptions {</span>
+<span id="L85" class="source-line"><a class="line-no" href="#L85">85</a>  std::uint32_t seed = 0;</span>
+<span id="L86" class="source-line"><a class="line-no" href="#L86">86</a>  double translation_radius = 0, min_yaw = 0, max_yaw = 0, min_speed = 1, max_speed = 1,</span>
+<span id="L87" class="source-line"><a class="line-no" href="#L87">87</a>         mirror_probability = 0;</span>
+<span id="L88" class="source-line"><a class="line-no" href="#L88">88</a>  MirrorMap mirror_map;</span>
+<span id="L89" class="source-line"><a class="line-no" href="#L89">89</a>};</span>
+<span id="L90" class="source-line"><a class="line-no" href="#L90">90</a>template &lt;class S&gt; struct AugmentationT {</span>
+<span id="L91" class="source-line"><a class="line-no" href="#L91">91</a>  SampledMotionT&lt;S&gt; motion;</span>
+<span id="L92" class="source-line"><a class="line-no" href="#L92">92</a>  TransformT&lt;S&gt; placement;</span>
+<span id="L93" class="source-line"><a class="line-no" href="#L93">93</a>  TimeMap timing;</span>
+<span id="L94" class="source-line"><a class="line-no" href="#L94">94</a>  bool mirrored = false;</span>
+<span id="L95" class="source-line"><a class="line-no" href="#L95">95</a>  double speed = 1;</span>
+<span id="L96" class="source-line"><a class="line-no" href="#L96">96</a>};</span>
+<span id="L97" class="source-line"><a class="line-no" href="#L97">97</a>/// Seeded box translation, Y-axis yaw, speed, and optional mirror. Returned maps</span>
+<span id="L98" class="source-line"><a class="line-no" href="#L98">98</a>/// describe the applied choices. Requires a positive-duration input motion.</span>
+<span id="L99" class="source-line"><a class="line-no" href="#L99">99</a>template &lt;class S&gt;</span>
+<span id="L100" class="source-line"><a class="line-no" href="#L100">100</a>AugmentationT&lt;S&gt; augment(const SampledMotionT&lt;S&gt; &amp;motion, const AugmentationOptions &amp;options);</span>
+<span id="L101" class="source-line"><a class="line-no" href="#L101">101</a>} // namespace anima</span></code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

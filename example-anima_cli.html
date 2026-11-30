@@ -1,0 +1,931 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Inspect, convert, retarget, and evaluate motion files or run a saved workflow from the command line."><title>anima_cli.cpp · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="true" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources"><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a class="active" aria-current="location" href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="resources.html">Resources</a><span aria-hidden="true">/</span><a href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><span aria-hidden="true">/</span><a href="source-examples.html">Example source catalog</a><span aria-hidden="true">/</span><span aria-current="page">anima_cli.cpp</span></nav><h1>anima_cli.cpp</h1><p>Inspect, convert, retarget, and evaluate motion files or run a saved workflow from the command line.</p><p>See the <a href="build.html">build guide</a> for build options and dependencies.</p><a href="source/anima_cli.cpp" download>Download source</a><pre><code>// SPDX-License-Identifier: MPL-2.0
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+#include &quot;../src/file_edit.h&quot;
+#include &quot;../src/feature_output.h&quot;
+#include &quot;../src/file_set.h&quot;
+#include &quot;../src/file_signature.h&quot;
+#include &quot;../src/import_settings.h&quot;
+#include &lt;anima/anima.h&gt;
+#include &lt;anima/asset_io.h&gt;
+#include &lt;anima/export_group.h&gt;
+#include &lt;anima/io.h&gt;
+#include &lt;anima/motion_input_io.h&gt;
+#include &lt;anima/workflow.h&gt;
+#ifdef ANIMA_CLI_GLTF
+#include &lt;anima/gltf.h&gt;
+#endif
+#ifdef ANIMA_CLI_FBX
+#include &lt;anima/fbx.h&gt;
+#endif
+#include &lt;iostream&gt;
+#include &lt;string_view&gt;
+using namespace anima;
+namespace {
+std::string extension(const std::filesystem::path &amp;p) {
+  auto s=p.extension().string();
+  for(auto &amp;c:s)c=char(std::tolower(static_cast&lt;unsigned char&gt;(c)));
+  return s;
+}
+struct Loaded {
+  MotionAsset asset;
+  std::optional&lt;Character&gt; character;
+  std::size_t selected_clip = 0;
+  std::vector&lt;std::filesystem::path&gt; resources;
+  std::filesystem::path source;
+  std::string source_animation_path, source_skeleton_path;
+};
+std::filesystem::path relative(const std::filesystem::path &amp;base, const std::string &amp;name) {
+  std::filesystem::path p = name;
+  return p.is_relative() ? base / p : p;
+}
+Loaded load(const std::filesystem::path &amp;path, const Json &amp;config) {
+  const auto options = detail::import_settings(path, config);
+  auto imported = load_asset(path, options);
+  for (const auto &amp;warning : imported.warnings) std::cerr &lt;&lt; warning &lt;&lt; &#x27;\n&#x27;;
+  return {std::move(imported.motion),
+          std::move(imported.character),
+          imported.selected_clip,
+          std::move(imported.resources),
+          imported.source,
+          imported.source_animation_path,
+          imported.source_skeleton_path};
+}
+void save(const std::filesystem::path &amp;path, const Loaded &amp;value, const Json &amp;config,
+          bool preserve_character = false) {
+  const auto ext = extension(path);
+  auto character = [&amp;] {
+    auto c = character_for_export(value.character.value_or(Character{}), value.asset,
+                                  value.selected_clip, preserve_character,
+                                  config.value(&quot;single_clip&quot;, false));
+    c.name = value.asset.id;
+    return c;
+  };
+  if (ext == &quot;.bvh&quot; || ext == &quot;.anima&quot;) {
+    bool paired =
+        ext == &quot;.bvh&quot; &amp;&amp; (bvh_has_companion(path) ||
+                          config.value(&quot;write_bvh_companion&quot;, bool(value.asset.contacts)));
+    if (ext == &quot;.bvh&quot; &amp;&amp; !paired) {
+      if (value.asset.contacts)
+        std::cerr
+            &lt;&lt; &quot;Plain BVH omits contact annotations. Enable write_bvh_companion to retain them.\n&quot;;
+      save_bvh(path, value.asset.motion);
+    } else if (preserve_character &amp;&amp; value.character &amp;&amp; !value.character-&gt;clips.empty()) {
+      auto c = character_for_export(*value.character, value.asset, value.selected_clip, true, true);
+      if (paired)
+        save_bvh_exchange(path, value.asset, c.clips.front());
+      else
+        save_motion(path, value.asset, c.clips.front());
+    } else if (paired)
+      save_bvh_exchange(path, value.asset);
+    else
+      save_motion(path, value.asset);
+  }
+#ifdef ANIMA_CLI_GLTF
+  else if (ext == &quot;.gltf&quot; || ext == &quot;.glb&quot;) {
+    const auto c = character();
+    const bool in_place =
+        std::filesystem::exists(path) &amp;&amp; std::filesystem::equivalent(path, value.source);
+    auto report =
+        in_place ? replace_gltf_animation(path, c, value.selected_clip) : save_gltf(path, c);
+    for (const auto &amp;w : report.warnings)
+      std::cerr &lt;&lt; w &lt;&lt; &#x27;\n&#x27;;
+  }
+#endif
+#ifdef ANIMA_CLI_FBX
+  else if (ext == &quot;.fbx&quot;) {
+    const auto c = character();
+    if (std::filesystem::exists(path) &amp;&amp; std::filesystem::equivalent(path, value.source) &amp;&amp;
+        !fbx_character_export_matches(path, FbxOptions{}.max_file_bytes)) {
+      double speed = 1;
+      if (!preserve_character || value.asset.contacts || config.contains(&quot;annotations&quot;))
+        throw std::invalid_argument(
+            &quot;This scene edit needs a separate destination or a source-curve edit&quot;);
+      for (const auto &amp;op : config.value(&quot;operations&quot;, Json::array())) {
+        if (op.at(&quot;operation&quot;) != &quot;retime&quot;)
+          throw std::invalid_argument(
+              &quot;Use fbx-edit for source-space curve values or a new file for this operation&quot;);
+        speed *= op.at(&quot;speed&quot;).get&lt;double&gt;();
+      }
+      retime_fbx_animation(path, value.selected_clip, speed);
+      return;
+    }
+    const auto report = save_fbx(path, c);
+    for (const auto &amp;warning : report.warnings)
+      std::cerr &lt;&lt; warning &lt;&lt; &#x27;\n&#x27;;
+  }
+#endif
+#ifdef ANIMA_CLI_USD
+  else if (ext == &quot;.usd&quot; || ext == &quot;.usda&quot; || ext == &quot;.usdc&quot; || ext == &quot;.usdz&quot;) {
+    const auto c = character();
+    if (std::filesystem::exists(path) &amp;&amp; std::filesystem::equivalent(path, value.source)) {
+      double speed = 1;
+      bool clock_only = preserve_character;
+      for (const auto &amp;op : config.value(&quot;operations&quot;, Json::array())) {
+        if (op.at(&quot;operation&quot;) == &quot;retime&quot;)
+          speed *= op.at(&quot;speed&quot;).get&lt;double&gt;();
+        else if (op.at(&quot;operation&quot;) != &quot;contacts&quot;)
+          clock_only = false;
+      }
+      const auto at = c.clip_contact_annotations.find(value.selected_clip);
+      UsdOptions selection;
+      selection.skeleton_path = value.source_skeleton_path;
+      selection.fps = 1 / value.asset.motion.interval;
+      if (clock_only)
+        retime_usd_animation(path, value.source_animation_path, speed,
+                             c.clips.at(value.selected_clip),
+                             at == c.clip_contact_annotations.end() ? &quot;&quot; : at-&gt;second, selection);
+      else
+        replace_usd_animation(path, value.source_animation_path, c, value.selected_clip,
+                              selection.fps, selection.skeleton_path);
+      return;
+    }
+    const auto report = save_usd(path, c);
+    for (const auto &amp;warning : report.warnings)
+      std::cerr &lt;&lt; warning &lt;&lt; &#x27;\n&#x27;;
+  }
+#endif
+  else
+    throw std::invalid_argument(&quot;Unsupported output extension or adapter disabled: &quot; + ext);
+}
+struct TakeOperation {
+  std::string name;
+  std::function&lt;void(ImportedAsset &amp;)&gt; apply;
+  DerivedContactPolicy contacts = DerivedContactPolicy::Preserve;
+};
+std::vector&lt;TakeOperation&gt; take_operations(const Json &amp;config, const std::filesystem::path &amp;base) {
+  std::vector&lt;TakeOperation&gt; operations;
+  for (const auto &amp;op : config.value(&quot;operations&quot;, Json::array())) {
+    TakeOperation stage;
+    stage.name = op.at(&quot;operation&quot;).get&lt;std::string&gt;();
+    if (stage.name == &quot;retime&quot;) {
+      const auto speed = op.at(&quot;speed&quot;).get&lt;double&gt;();
+      stage.apply = [speed](auto &amp;a) { a = retime(std::move(a), speed); };
+    } else if (stage.name == &quot;reverse&quot;)
+      stage.apply = [](auto &amp;a) { a = reverse(std::move(a)); };
+    else if (stage.name == &quot;crop&quot;) {
+      auto first = detail::size_value(op.at(&quot;first&quot;)), last = detail::size_value(op.at(&quot;last&quot;));
+      stage.apply = [first, last](auto &amp;a) { a = crop(std::move(a), first, last); };
+    } else if (stage.name == &quot;repeat&quot;) {
+      auto count = detail::size_value(op.at(&quot;count&quot;));
+      stage.apply = [count](auto &amp;a) { a = repeat(std::move(a), count); };
+    } else if (stage.name == &quot;smooth&quot;) {
+      auto radius = op.at(&quot;radius&quot;).get&lt;int&gt;();
+      stage.apply = [radius](auto &amp;a) { a = smooth(std::move(a), radius); };
+      if (radius)
+        stage.contacts = DerivedContactPolicy::Invalidate;
+    } else if (stage.name == &quot;loop&quot;) {
+      auto frames = detail::size_value(op.at(&quot;frames&quot;));
+      stage.apply = [frames](auto &amp;a) { a = make_loop(std::move(a), frames); };
+      stage.contacts = DerivedContactPolicy::Invalidate;
+    } else if (stage.name == &quot;resample&quot;) {
+      double fps = op.at(&quot;fps&quot;);
+      stage.apply = [fps](auto &amp;a) { a = resample(std::move(a), fps); };
+    } else if (stage.name == &quot;warp&quot;) {
+      auto map = load_time_map(relative(base, op.at(&quot;mapping&quot;).get&lt;std::string&gt;()));
+      stage.apply = [map = std::move(map), op](auto &amp;a) {
+        auto fps = op.value(&quot;fps&quot;, 1 / a.motion.motion.interval);
+        a = time_warp(std::move(a), map, fps);
+      };
+    } else if (stage.name == &quot;contacts&quot;) {
+      auto joints = op.at(&quot;joints&quot;).get&lt;std::vector&lt;int&gt;&gt;();
+      ContactDetectionOptions options;
+      options.ground_height = op.value(&quot;ground_height&quot;, 0.);
+      options.max_height = op.value(&quot;max_height&quot;, .03);
+      options.max_speed = op.value(&quot;max_speed&quot;, .08);
+      options.min_duration = op.value(&quot;min_duration&quot;, .1);
+      stage.apply = [joints = std::move(joints), options](auto &amp;a) {
+        a.motion.contacts = detect_contacts(a.motion.motion, joints, options);
+      };
+    } else
+      throw std::invalid_argument(&quot;Unknown processing operation: &quot; + stage.name);
+    operations.push_back(std::move(stage));
+  }
+  return operations;
+}
+FeatureOptions feature_options(const Json &amp;j) {
+  FeatureOptions o;
+  o.root = j.value(&quot;root&quot;, 0);
+  o.joints = j.value(&quot;joints&quot;, std::vector&lt;int&gt;{});
+  o.windows = j.value(&quot;windows&quot;, std::vector&lt;double&gt;{0});
+  o.trajectory_times = j.value(&quot;trajectory_times&quot;, std::vector&lt;double&gt;{});
+  o.positions = j.value(&quot;positions&quot;, true);
+  o.velocities = j.value(&quot;velocities&quot;, true);
+  o.orientations = j.value(&quot;orientations&quot;, false);
+  o.contacts = j.value(&quot;contacts&quot;, false);
+  o.root_features = j.value(&quot;root_features&quot;, true);
+  o.root_relative = j.value(&quot;root_relative&quot;, true);
+  return o;
+}
+} // namespace
+int main(int argc, char **argv) {
+  auto run = [&amp;]() -&gt; int {
+#ifdef ANIMA_CLI_FBX
+    if (argc &gt;= 2 &amp;&amp; std::string(argv[1]) == &quot;fbx-curves&quot;) {
+      if (argc &lt; 3 || argc &gt; 4)
+        throw std::invalid_argument(&quot;Usage: anima fbx-curves INPUT [TAKE]&quot;);
+      const auto curves = fbx_source_curves(argv[2], argc == 4 ? std::stoull(argv[3]) : 0);
+      Json rows = Json::array();
+      for (const auto &amp;c : curves)
+        rows.push_back({{&quot;id&quot;, c.id},
+                        {&quot;node&quot;, c.node},
+                        {&quot;property&quot;, c.property},
+                        {&quot;component&quot;, c.component},
+                        {&quot;times&quot;, c.times},
+                        {&quot;values&quot;, c.values}});
+      std::cout &lt;&lt; rows.dump(2) &lt;&lt; &#x27;\n&#x27;;
+      return 0;
+    }
+    if (argc &gt;= 2 &amp;&amp; std::string(argv[1]) == &quot;fbx-edit&quot;) {
+      if (argc != 4)
+        throw std::invalid_argument(&quot;Usage: anima fbx-edit INPUT EDITS.json&quot;);
+      detail::protect_inputs({std::filesystem::weakly_canonical(argv[3])}, argv[2]);
+      const auto doc = read_json(argv[3]);
+      std::vector&lt;FbxCurveValues&gt; edits;
+      for (const auto &amp;c : doc.at(&quot;curves&quot;))
+        edits.push_back({c.at(&quot;id&quot;), c.at(&quot;values&quot;).get&lt;std::vector&lt;double&gt;&gt;()});
+      if (doc.value(&quot;all_takes&quot;, false)) {
+        if (doc.contains(&quot;take&quot;))
+          throw std::invalid_argument(&quot;Choose either one FBX take or all_takes&quot;);
+        edit_fbx_curve_values(argv[2], edits);
+      } else {
+        edit_fbx_curve_values(argv[2], doc.value(&quot;take&quot;, std::size_t(0)), edits);
+      }
+      return 0;
+    }
+#endif
+    if (argc &gt;= 2 &amp;&amp; std::string(argv[1]) == &quot;workflow&quot;) {
+      if (argc != 4) throw std::invalid_argument(&quot;Usage: anima workflow RECIPE.json OUTPUT_DIRECTORY&quot;);
+      const std::filesystem::path path=argv[2], output=argv[3];
+      Workflow workflow(decode_workflow(read_json(path)),builtin_workflow_operations(),path.parent_path());
+      for(const auto &amp;e:workflow.recipe().exports) {
+        const auto export_path = std::filesystem::weakly_canonical(output/e.path);
+        const auto recipe_path = std::filesystem::weakly_canonical(std::filesystem::absolute(path));
+        detail::protect_inputs({recipe_path}, output / e.path);
+        if (extension(e.path) == &quot;.csv&quot;)
+          detail::protect_inputs({recipe_path}, (output / e.path).string() + &quot;.json&quot;);
+        if (e.write_bvh_companion ||
+            (extension(e.path) == &quot;.bvh&quot; &amp;&amp; bvh_has_companion(output / e.path)))
+          detail::protect_inputs({recipe_path}, (output / e.path).string() + &quot;.anima&quot;);
+        if(export_path == std::filesystem::weakly_canonical(path))
+          throw std::invalid_argument(&quot;Export would overwrite its recipe&quot;);
+        if(export_path == std::filesystem::weakly_canonical(output/&quot;workflow-run.json&quot;))
+          throw std::invalid_argument(&quot;workflow-run.json is reserved for the execution report&quot;);
+      }
+      const auto report_path=std::filesystem::weakly_canonical(output/&quot;workflow-run.json&quot;);
+      detail::protect_inputs({std::filesystem::weakly_canonical(std::filesystem::absolute(path))},
+                             output / &quot;workflow-run.json&quot;);
+      if(report_path==std::filesystem::weakly_canonical(path))throw std::invalid_argument(&quot;Report would overwrite its recipe&quot;);
+      auto run = export_workflow(workflow, output, true);
+      std::cout &lt;&lt; run.outputs.size() &lt;&lt; &quot; workflow outputs written\n&quot;;return 0;
+    }
+    if (argc &lt; 3) {
+      std::cout
+          &lt;&lt; &quot;Usage: anima inspect|validate INPUT [CONFIG.json]\n       anima &quot;
+             &quot;convert|compress|snapshot|render|simulate|face|plugin|analog INPUT OUTPUT &quot;
+             &quot;[CONFIG.json]\n       anima process|retarget|features|evaluate INPUT OUTPUT &quot;
+             &quot;CONFIG.json\n       anima batch MANIFEST.json OUTPUT_DIRECTORY CONFIG.json\nPaths &quot;
+             &quot;inside CONFIG.json and manifests resolve relative to their files.\n&quot;
+             &quot;       anima workflow RECIPE.json OUTPUT_DIRECTORY\n&quot;;
+#ifdef ANIMA_CLI_FBX
+      std::cout &lt;&lt; &quot;       anima fbx-curves INPUT [TAKE]\n&quot;
+                   &quot;       anima fbx-edit INPUT EDITS.json\n&quot;;
+#endif
+      const std::string_view option = argc == 2 ? argv[1] : &quot;&quot;;
+      return option == &quot;--help&quot; || option == &quot;-h&quot; || option == &quot;help&quot; ? 0 : 2;
+    }
+    const std::string command = argv[1];
+    const bool inspect = command == &quot;inspect&quot; || command == &quot;validate&quot;;
+    if (inspect ? (argc &lt; 3 || argc &gt; 4) : (argc &lt; 4 || argc &gt; 5))
+      throw std::invalid_argument(&quot;Wrong argument count; run anima for usage&quot;);
+    const std::filesystem::path input = argv[2],
+                                output = inspect ? std::filesystem::path{} : argv[3],
+                                config_path = argc == (inspect ? 4 : 5) ? argv[argc - 1] : &quot;&quot;;
+    auto config = config_path.empty() ? Json::object() : read_json(config_path);
+    const auto base = config_path.parent_path();
+    if (!config.is_object())
+      throw std::invalid_argument(&quot;Configuration must be an object&quot;);
+    for (const char *key : {&quot;asf&quot;, &quot;texture_directory&quot;, &quot;c3d_rig&quot;})
+      if (config.contains(key)) config[key] = relative(base, config.at(key).get&lt;std::string&gt;()).string();
+    auto canonical = [](const std::filesystem::path &amp;p) {
+      return std::filesystem::weakly_canonical(std::filesystem::absolute(p));
+    };
+    std::set&lt;std::filesystem::path&gt; protected_files;
+    if (!config_path.empty())
+      protected_files.insert(canonical(config_path));
+    if (!inspect &amp;&amp; command != &quot;batch&quot;)
+      detail::protect_inputs(protected_files, output);
+    if (command == &quot;analog&quot;) {
+      detail::protect_inputs({canonical(input)}, output);
+      if (extension(input) != &quot;.c3d&quot; || extension(output) != &quot;.csv&quot;)
+        throw std::invalid_argument(&quot;Analog export requires C3D input and CSV output&quot;);
+      detail::StagedOutput staged(output);
+      std::ofstream csv(staged.path());
+      csv.exceptions(std::ios::failbit | std::ios::badbit);
+      csv &lt;&lt; std::setprecision(std::numeric_limits&lt;double&gt;::max_digits10);
+      visit_c3d(input, [&amp;](const C3dInfo &amp;info, std::size_t i, const C3dFrame &amp;frame) {
+        if (info.analog_labels.empty())
+          throw std::invalid_argument(&quot;Capture has no analog channels&quot;);
+        if (!i) {
+          csv &lt;&lt; &quot;time_seconds&quot;;
+          for (std::size_t c = 0; c &lt; info.analog_labels.size(); ++c) {
+            auto label = info.analog_labels[c];
+            if (!info.analog_units[c].empty())
+              label += &quot; [&quot; + info.analog_units[c] + &quot;]&quot;;
+            csv &lt;&lt; &#x27;,&#x27; &lt;&lt; &#x27;&quot;&#x27;;
+            for (char ch : label) {
+              if (ch == &#x27;&quot;&#x27;)
+                csv &lt;&lt; &#x27;&quot;&#x27;;
+              csv &lt;&lt; ch;
+            }
+            csv &lt;&lt; &#x27;&quot;&#x27;;
+          }
+          csv &lt;&lt; &#x27;\n&#x27;;
+        }
+        for (Eigen::Index k = 0; k &lt; frame.analog.rows(); ++k) {
+          csv &lt;&lt; (double(info.first_frame ? info.first_frame - 1 : 0) + i) * info.interval +
+                     k / info.analog_rate;
+          for (Eigen::Index c = 0; c &lt; frame.analog.cols(); ++c)
+            csv &lt;&lt; &#x27;,&#x27; &lt;&lt; frame.analog(k, c);
+          csv &lt;&lt; &#x27;\n&#x27;;
+        }
+      });
+      csv.close();
+      staged.commit();
+      return 0;
+    }
+    if (command == &quot;batch&quot;) {
+      auto manifest = resolve_paths(decode_manifest(read_json(input)), input.parent_path());
+      std::set&lt;std::filesystem::path&gt; sources;
+      auto protect = [&amp;](const std::filesystem::path &amp;path) {
+        if (!path.empty())
+          sources.insert(std::filesystem::weakly_canonical(std::filesystem::absolute(path)));
+      };
+      protect(input);
+      protect(config_path);
+      for (const auto &amp;e : manifest.entries) {
+        protect(e.motion);
+        protect(e.skeleton);
+        protect(e.annotations);
+        protect(e.asset);
+        if (config.value(&quot;bvh_companion&quot;, false) &amp;&amp; extension(e.motion) == &quot;.bvh&quot;)
+          protect(e.motion.string() + &quot;.anima&quot;);
+      }
+      for (const char *key : {&quot;asf&quot;, &quot;c3d_rig&quot;})
+        if (config.contains(key))
+          protect(config.at(key).get&lt;std::string&gt;());
+      for (const auto &amp;op : config.value(&quot;operations&quot;, Json::array()))
+        if (op.contains(&quot;mapping&quot;))
+          protect(relative(base, op.at(&quot;mapping&quot;).get&lt;std::string&gt;()));
+      std::map&lt;std::string, MotionClip&gt; authored;
+      AssetLoaderT&lt;double&gt; loader = [&amp;](const DatasetEntry &amp;e) {
+        auto entry_config = config;
+        if (extension(e.motion) == &quot;.amc&quot; &amp;&amp; !e.skeleton.empty())
+          entry_config[&quot;asf&quot;] = e.skeleton.string();
+        for (const auto &amp;p :
+             asset_dependencies(e.motion, detail::import_settings(e.motion, entry_config)))
+          protect(p);
+        auto loaded = load(e.motion, entry_config);
+        for (const auto &amp;p : loaded.resources)
+          protect(p);
+        auto a = std::move(loaded.asset);
+        auto &amp;key = authored[e.id];
+        if (loaded.character &amp;&amp; !loaded.character-&gt;clips.empty())
+          key = std::move(loaded.character-&gt;clips.at(loaded.selected_clip));
+        else
+          key = to_clip(a.motion);
+        if (!e.annotations.empty())
+          a.contacts = decode_contacts(read_json(e.annotations));
+        return a;
+      };
+      std::vector&lt;ProcessingStage&gt; stages;
+      for (const auto &amp;op : take_operations(config, base)) {
+        ProcessingStage stage;
+        stage.name = op.name;
+        stage.contacts = op.contacts;
+        stage.operation = [&amp;authored, operation = op.apply](MotionAsset &amp;asset) {
+          auto &amp;key = authored.at(asset.id);
+          ImportedAsset take;
+          take.motion = std::move(asset);
+          take.character.skeleton = key.skeleton;
+          take.character.clips.push_back(std::move(key));
+          operation(take);
+          key = std::move(take.character.clips.at(0));
+          asset = std::move(take.motion);
+        };
+        stages.push_back(std::move(stage));
+      }
+      auto result =
+          process_dataset&lt;double&gt;(manifest, loader, stages, {},
+                                  {{&quot;configuration&quot;, config.dump()}, {&quot;manifest&quot;, input.string()}});
+      std::filesystem::create_directories(output);
+      inspect_export_group(output, ExportGroup::Batch, [&amp;] {
+        const auto report = output / &quot;results.json&quot;;
+        detail::protect_inputs(sources, report);
+        std::map&lt;std::string, std::string&gt; prior;
+        std::set&lt;std::string&gt; reserved, current, legacy;
+        if (std::filesystem::is_symlink(report))
+          throw std::invalid_argument(&quot;Batch report must be a regular file&quot;);
+        if (std::filesystem::exists(report)) {
+          const auto old = read_json(report);
+          if (!old.contains(&quot;inputs&quot;) || !old.contains(&quot;failures&quot;) || !old.at(&quot;outputs&quot;).is_array())
+            throw std::runtime_error(&quot;Existing results.json is not a batch report&quot;);
+          for (const auto &amp;entry : old.at(&quot;outputs&quot;)) {
+            const std::string name = entry.at(&quot;file&quot;), id = entry.at(&quot;id&quot;);
+            if (name.size() &lt; 14 || name.compare(0, 7, &quot;motion-&quot;) != 0 ||
+                name.substr(name.size() - 6) != &quot;.anima&quot; ||
+                name.substr(7, name.size() - 13).find_first_not_of(&quot;0123456789&quot;) !=
+                    std::string::npos ||
+                !reserved.insert(name).second || !prior.emplace(id, name).second)
+              throw std::runtime_error(
+                  &quot;Invalid filenames or duplicate entries in prior batch report&quot;);
+            const auto path = output / name;
+            detail::protect_inputs(sources, path);
+            if (std::filesystem::is_symlink(path))
+              throw std::invalid_argument(&quot;Batch output was replaced with a symlink: &quot; +
+                                          path.string());
+            if (std::filesystem::exists(path)) {
+              if (entry.contains(&quot;signature&quot;)) {
+                if (entry.at(&quot;signature&quot;) != Json(detail::file_signature(path)))
+                  throw std::runtime_error(&quot;Batch output was modified independently: &quot; +
+                                           path.string());
+              } else {
+                if (read_bundle(path).metadata.at(&quot;id&quot;) != id)
+                  throw std::runtime_error(&quot;Existing motion differs from prior batch report&quot;);
+                legacy.insert(name);
+              }
+            }
+          }
+        }
+        detail::OutputSet files;
+        Json summary = {{&quot;inputs&quot;, result.input_ids}, {&quot;filtered&quot;, result.filtered_ids},
+                        {&quot;configuration&quot;, config},    {&quot;outputs&quot;, Json::array()},
+                        {&quot;failures&quot;, Json::array()},  {&quot;warnings&quot;, Json::array()}};
+        // Early reports identified owners but contained no byte fingerprint. Keep
+        // their actual bytes when migrating so independent edits also survive.
+        for (const auto &amp;name : legacy) {
+          const auto dir = output / &quot;previous-batch&quot;;
+          if (std::filesystem::is_symlink(dir))
+            throw std::runtime_error(&quot;Unexpected batch archive symlink&quot;);
+          std::filesystem::create_directories(dir);
+          auto dest = dir / name;
+          for (std::size_t i = 1; std::filesystem::exists(std::filesystem::symlink_status(dest));
+               ++i)
+            dest = dir / (std::to_string(i) + &quot;-&quot; + name);
+          detail::protect_inputs(sources, dest);
+          std::filesystem::copy_file(output / name, files.add(dest));
+          summary[&quot;preserved_legacy_files&quot;].push_back(
+              dest.lexically_relative(output).generic_string());
+        }
+        std::size_t index = 0;
+        for (const auto &amp;motion : result.outputs) {
+          std::string name;
+          auto before = prior.find(motion.id);
+          if (before != prior.end())
+            name = before-&gt;second;
+          else {
+            do {
+              name = &quot;motion-&quot; + std::to_string(index++) + &quot;.anima&quot;;
+            } while (reserved.count(name));
+            detail::protect_inputs(sources, output / name);
+            if (std::filesystem::exists(std::filesystem::symlink_status(output / name)))
+              throw std::runtime_error(&quot;Batch destination already contains an unrelated file: &quot; +
+                                       name);
+          }
+          const auto staged = files.add(output / name);
+          save_motion(staged, motion, authored.at(motion.id));
+          current.insert(name);
+          summary[&quot;outputs&quot;].push_back(
+              {{&quot;id&quot;, motion.id}, {&quot;file&quot;, name}, {&quot;signature&quot;, detail::file_signature(staged)}});
+        }
+        for (const auto &amp;name : reserved)
+          if (!current.count(name) &amp;&amp; std::filesystem::exists(output / name))
+            files.retire(output / name);
+        for (const auto &amp;e : result.failures)
+          summary[&quot;failures&quot;].push_back({{&quot;id&quot;, e.id}, {&quot;stage&quot;, e.stage}, {&quot;message&quot;, e.message}});
+        for (const auto &amp;e : result.warnings)
+          summary[&quot;warnings&quot;].push_back({{&quot;id&quot;, e.id}, {&quot;stage&quot;, e.stage}, {&quot;message&quot;, e.message}});
+        write_json(files.add(output / &quot;results.json&quot;), summary);
+        files.commit(output / &quot;.libanima-batch-lock&quot;);
+      });
+      std::cout &lt;&lt; result.outputs.size() &lt;&lt; &quot; processed; &quot; &lt;&lt; result.failures.size() &lt;&lt; &quot; failed\n&quot;;
+      return result.failures.empty() ? 0 : 1;
+    }
+    const bool in_place = !inspect &amp;&amp; canonical(input) == canonical(output);
+    if (in_place) {
+      const auto ext=extension(input);
+      const bool usd=ext==&quot;.usd&quot; || ext==&quot;.usda&quot; || ext==&quot;.usdc&quot; || ext==&quot;.usdz&quot;;
+      if (config.value(&quot;single_clip&quot;, false) || config.contains(&quot;geometry_time&quot;) ||
+          (usd &amp;&amp; (!config.value(&quot;usd_animations&quot;, std::vector&lt;std::string&gt;{}).empty() ||
+                   !config.value(&quot;usd_skeleton&quot;, std::string{}).empty())))
+        throw std::invalid_argument(&quot;A geometry snapshot or filtered USD scene needs a separate output path to preserve the source&quot;);
+    }
+    if (in_place &amp;&amp; extension(input) == &quot;.bvh&quot; &amp;&amp; bvh_has_companion(input))
+      config[&quot;bvh_companion&quot;] = true;
+    auto loaded = load(input, config);
+    if (!inspect) {
+      // A primary motion edit may replace itself. Other input files and sidecars remain protected.
+      for (const auto &amp;p : loaded.resources) {
+        if (in_place &amp;&amp;
+            (canonical(p) == canonical(input) ||
+             (extension(input) == &quot;.bvh&quot; &amp;&amp; canonical(p) == canonical(input.string() + &quot;.anima&quot;))))
+          continue;
+        protected_files.insert(canonical(p));
+      }
+      if (!in_place || command == &quot;features&quot; || command == &quot;evaluate&quot; || command == &quot;snapshot&quot; ||
+          command == &quot;render&quot;)
+        protected_files.insert(canonical(input));
+      if (command == &quot;simulate&quot;)
+        for (const auto &amp;entry : config.value(&quot;mesh_colliders&quot;, Json::array())) {
+          const auto collider = relative(base, entry.at(&quot;path&quot;).get&lt;std::string&gt;());
+          for (const auto &amp;dependency : asset_dependencies(collider))
+            protected_files.insert(canonical(dependency));
+        }
+      for (const char *key : {&quot;annotations&quot;, &quot;skeleton&quot;, &quot;map&quot;, &quot;reference&quot;, &quot;schedule&quot;, &quot;module&quot;})
+        if (config.contains(key) &amp;&amp; config.at(key).is_string())
+          protected_files.insert(canonical(relative(base, config.at(key).get&lt;std::string&gt;())));
+      for (const auto &amp;op : config.value(&quot;operations&quot;, Json::array()))
+        if (op.contains(&quot;mapping&quot;))
+          protected_files.insert(canonical(relative(base, op.at(&quot;mapping&quot;).get&lt;std::string&gt;())));
+      if (command == &quot;evaluate&quot; &amp;&amp; config.contains(&quot;reference&quot;)) {
+        const auto ref = relative(base, config.at(&quot;reference&quot;).get&lt;std::string&gt;());
+        for (const auto &amp;dependency : asset_dependencies(ref, detail::import_settings(ref, config)))
+          protected_files.insert(canonical(dependency));
+      }
+      detail::protect_inputs(protected_files, output);
+      if (extension(output) == &quot;.bvh&quot; &amp;&amp;
+          (config.value(&quot;write_bvh_companion&quot;, false) || bvh_has_companion(output)))
+        detail::protect_inputs(protected_files, output.string() + &quot;.anima&quot;);
+      if (command == &quot;features&quot; &amp;&amp; extension(output) == &quot;.csv&quot;)
+        detail::protect_inputs(protected_files, output.string() + &quot;.json&quot;);
+    }
+    if (config.contains(&quot;annotations&quot;))
+      loaded.asset.contacts =
+          decode_contacts(read_json(relative(base, config.at(&quot;annotations&quot;).get&lt;std::string&gt;())));
+    auto &amp;m = loaded.asset.motion;
+    const auto source_ext = extension(input);
+    const bool scene = source_ext == &quot;.gltf&quot; || source_ext == &quot;.glb&quot; || source_ext == &quot;.fbx&quot; ||
+                       source_ext == &quot;.usd&quot; || source_ext == &quot;.usda&quot; || source_ext == &quot;.usdc&quot; ||
+                       source_ext == &quot;.usdz&quot;;
+    if (in_place &amp;&amp; scene &amp;&amp; (command == &quot;convert&quot; || command == &quot;process&quot;) &amp;&amp;
+        !config.contains(&quot;annotations&quot;) &amp;&amp; config.value(&quot;operations&quot;, Json::array()).empty())
+      return 0;
+    if (inspect) {
+      validate(m);
+      if (loaded.asset.contacts) {
+        validate(*loaded.asset.contacts);
+        if (!compatible(*m.skeleton, *loaded.asset.contacts-&gt;skeleton))
+          throw std::invalid_argument(&quot;Contact skeleton mismatch&quot;);
+      }
+      std::cout &lt;&lt; &quot;joints=&quot; &lt;&lt; m.skeleton-&gt;size() &lt;&lt; &quot; frames=&quot; &lt;&lt; m.frames()
+                &lt;&lt; &quot; fps=&quot; &lt;&lt; 1 / m.interval &lt;&lt; &quot; start=&quot; &lt;&lt; m.start &lt;&lt; &quot; end=&quot; &lt;&lt; m.end()
+                &lt;&lt; &quot; meshes=&quot; &lt;&lt; (loaded.character ? loaded.character-&gt;meshes.size() : 0) &lt;&lt; &#x27;\n&#x27;;
+      return 0;
+    }
+#ifdef ANIMA_CLI_OBJ
+    if (command == &quot;snapshot&quot; || (command == &quot;convert&quot; &amp;&amp; extension(output) == &quot;.obj&quot;)) {
+      if (!loaded.character || extension(output) != &quot;.obj&quot;)
+        throw std::invalid_argument(&quot;OBJ snapshot needs a character and an .obj output&quot;);
+      const double t = config.value(&quot;time&quot;, m.start);
+      if (!std::isfinite(t) || t &lt; m.start || t &gt; m.end())
+        throw std::out_of_range(&quot;Snapshot time outside clip&quot;);
+      const auto report = save_obj(output, *loaded.character, sample(m, t), protected_files);
+      for (const auto &amp;warning : report.warnings)
+        std::cerr &lt;&lt; warning &lt;&lt; &#x27;\n&#x27;;
+      return 0;
+    }
+#endif
+    if (command == &quot;render&quot;) {
+      const double begin = config.value(&quot;time&quot;, m.start);
+      if (!std::isfinite(begin) || begin &lt; m.start || begin &gt; m.end())
+        throw std::invalid_argument(&quot;Render time outside motion&quot;);
+      RenderOptions render;
+      render.width = config.value(&quot;width&quot;, render.width);
+      render.height = config.value(&quot;height&quot;, render.height);
+      render.samples_per_axis = config.value(&quot;samples_per_axis&quot;, render.samples_per_axis);
+      render.indirect_bounces = config.value(&quot;indirect_bounces&quot;, render.indirect_bounces);
+      render.indirect_specular = config.value(&quot;indirect_specular&quot;, render.indirect_specular);
+      render.indirect_samples = config.value(&quot;indirect_samples&quot;, render.indirect_samples);
+      render.seed = config.value(&quot;seed&quot;, render.seed);
+      auto vec = [&amp;](const char *key) -&gt; Eigen::Vector3d {
+        auto a = config.at(key).get&lt;std::array&lt;double, 3&gt;&gt;();
+        return {a[0], a[1], a[2]};
+      };
+      if (config.contains(&quot;background&quot;))
+        render.background = vec(&quot;background&quot;);
+      if (config.contains(&quot;floor_color&quot;))
+        render.floor_color = vec(&quot;floor_color&quot;);
+      if (config.contains(&quot;light_direction&quot;))
+        render.light_direction = vec(&quot;light_direction&quot;);
+      if (config.contains(&quot;stick_color&quot;))
+        render.stick_color = vec(&quot;stick_color&quot;);
+      if (config.contains(&quot;eye&quot;))
+        render.eye = vec(&quot;eye&quot;);
+      if (config.contains(&quot;target&quot;))
+        render.target = vec(&quot;target&quot;);
+      if (config.contains(&quot;floor_y&quot;))
+        render.floor_y = config.at(&quot;floor_y&quot;).get&lt;double&gt;();
+      render.shadows = config.value(&quot;shadows&quot;, true);
+      Character character = loaded.character.value_or(Character{});
+      character.skeleton = m.skeleton;
+      if (extension(output) == &quot;.png&quot;)
+        save_png(output, render_character(character, sample(m, begin), render));
+      else if (extension(output) == &quot;.apng&quot;) {
+        const auto num = detail::size_value(config.value(&quot;delay_numerator&quot;, Json(1))),
+                   den = detail::size_value(config.value(&quot;delay_denominator&quot;, Json(30)));
+        const double end = config.value(&quot;end&quot;, m.end());
+        if (!num || num &gt; 65535 || !den || den &gt; 65535 || !std::isfinite(end) || end &lt; begin ||
+            end &gt; m.end())
+          throw std::invalid_argument(&quot;Invalid APNG timing or range&quot;);
+        const double steps = (end - begin) * double(den) / double(num);
+        if (steps &gt;= 2147483647.)
+          throw std::length_error(&quot;APNG frame count exceeds format limit&quot;);
+        if (!render.eye &amp;&amp; !render.target) {
+          Eigen::AlignedBox3d bounds;
+          for (std::size_t f = 0; f &lt; m.frames(); ++f) {
+            const auto pose = sample(m, m.start + f * m.interval);
+            if (character.meshes.empty())
+              for (const auto &amp;v : joint_positions(pose))
+                bounds.extend(v);
+            else
+              for (const auto &amp;mesh : character.meshes) {
+                const auto v = deform_mesh(mesh, pose).positions;
+                if (v.rows()) {
+                  bounds.extend(v.colwise().minCoeff().transpose());
+                  bounds.extend(v.colwise().maxCoeff().transpose());
+                }
+              }
+          }
+          if (!bounds.isEmpty()) {
+            render.target = bounds.center();
+            const double slope = std::tan(render.vertical_fov_degrees * std::acos(-1.) / 360.) *
+                                 std::min(1., double(render.width) / render.height);
+            render.eye = *render.target + render.view_direction.normalized() *
+                                              std::max(.05, bounds.diagonal().norm() * .58) /
+                                              std::sin(std::atan(slope));
+          }
+        }
+        save_apng(output, std::size_t(std::floor(steps + 1e-10)) + 1, std::uint16_t(num),
+                  std::uint16_t(den), [&amp;](std::size_t f) {
+                    return render_character(character, sample(m, begin + f * double(num) / den),
+                                            render);
+                  });
+      } else
+        throw std::invalid_argument(&quot;Use a PNG or APNG output for rendering&quot;);
+      return 0;
+    }
+    if (command == &quot;face&quot;) {
+      auto weights = [&amp;](const Json &amp;j) {
+        if (!j.is_object())
+          throw std::invalid_argument(&quot;Expected facial weights by joint name&quot;);
+        FacialWeights result;
+        for (auto it = j.begin(); it != j.end(); ++it) {
+          const int joint = m.skeleton-&gt;find_joint(it.key());
+          if (joint &lt; 0)
+            throw std::invalid_argument(&quot;Unknown facial morph node: &quot; + it.key());
+          result[joint] = it.value().get&lt;std::vector&lt;double&gt;&gt;();
+        }
+        return result;
+      };
+      FacialWeights neutral =
+          loaded.character ? facial_neutral(*loaded.character) : FacialWeights{};
+      for (const auto &amp;track : m.morph_weights)
+        if (!neutral.count(track.first))
+          neutral[track.first].resize(track.second.cols());
+      if (config.contains(&quot;neutral&quot;))
+        for (auto &amp;[j, v] : weights(config.at(&quot;neutral&quot;)))
+          neutral[j] = std::move(v);
+      const auto &amp;expressions = config.at(&quot;poses&quot;);
+      if (!expressions.is_object() || !config.at(&quot;cues&quot;).is_array())
+        throw std::invalid_argument(&quot;Facial settings need a poses object and a cues array&quot;);
+      FacialPoses poses;
+      for (auto it = expressions.begin(); it != expressions.end(); ++it)
+        poses[it.key()] = weights(it.value());
+      std::vector&lt;FacialCue&gt; cues;
+      for (const auto &amp;cue : config.at(&quot;cues&quot;))
+        cues.push_back({cue.at(&quot;pose&quot;), cue.at(&quot;begin&quot;), cue.at(&quot;end&quot;), cue.value(&quot;attack&quot;, .06),
+                        cue.value(&quot;release&quot;, .08), cue.value(&quot;strength&quot;, 1.),
+                        cue.value(&quot;group&quot;, std::string(&quot;speech&quot;))});
+      FacialPerformance performance(std::move(neutral), std::move(poses), std::move(cues));
+      if (auto range = performance.cue_range();
+          range &amp;&amp; m.frames() &gt; 1 &amp;&amp; (range-&gt;first &lt; m.start || range-&gt;second &gt; m.end()))
+        std::cerr &lt;&lt; &quot;Facial cues outside the body clip range are clipped at its endpoints.\n&quot;;
+      loaded.asset.motion =
+          performance.bake(m, detail::import_settings(input, config).max_decoded_transforms);
+      save(output, loaded, config);
+      return 0;
+    }
+    if (command == &quot;plugin&quot;) {
+      MotionPlugin plugin(relative(base, config.at(&quot;module&quot;).get&lt;std::string&gt;()));
+      loaded.asset.motion = plugin.apply(m, config.value(&quot;parameters&quot;, Json::object()).dump());
+      if (loaded.asset.contacts)
+        loaded.asset.contacts-&gt;detection_valid = false;
+      save(output, loaded, config);
+      return 0;
+    }
+    if (command == &quot;simulate&quot;) {
+      DynamicsBakeOptions settings;
+      if (config.contains(&quot;driven_joints&quot;)) {
+        for (const auto &amp;joint : config.at(&quot;driven_joints&quot;)) {
+          if (joint.is_string())
+            settings.driven_joints.push_back(m.skeleton-&gt;find_joint(joint.get&lt;std::string&gt;()));
+          else
+            settings.driven_joints.push_back(joint.get&lt;int&gt;());
+        }
+      }
+      settings.bodies.total_mass = config.value(&quot;total_mass&quot;, settings.bodies.total_mass);
+      settings.solver.substeps = config.value(&quot;substeps&quot;, settings.solver.substeps);
+      settings.solver.iterations = config.value(&quot;iterations&quot;, settings.solver.iterations);
+      settings.solver.friction = config.value(&quot;friction&quot;, settings.solver.friction);
+      if (config.contains(&quot;floor_y&quot;))
+        settings.solver.planes.push_back(
+            {Eigen::Vector3d::UnitY(), config.at(&quot;floor_y&quot;).get&lt;double&gt;()});
+      for (const auto &amp;entry : config.value(&quot;mesh_colliders&quot;, Json::array())) {
+        auto collider = load(relative(base, entry.at(&quot;path&quot;).get&lt;std::string&gt;()), Json::object());
+        if (!collider.character || collider.character-&gt;meshes.empty())
+          throw std::invalid_argument(&quot;Collider file requires triangle geometry&quot;);
+        DynamicsMesh mesh;
+        mesh.surface = collision_surface(
+            *collider.character, sample(collider.asset.motion, collider.asset.motion.start));
+        for (auto [key, field] :
+             {std::make_pair(&quot;offset&quot;, &amp;mesh.offset), std::make_pair(&quot;velocity&quot;, &amp;mesh.velocity)}) {
+          if (entry.contains(key)) {
+            auto v = entry.at(key).get&lt;std::array&lt;double, 3&gt;&gt;();
+            *field = Eigen::Vector3d(v[0], v[1], v[2]);
+          }
+        }
+        settings.solver.meshes.push_back(std::move(mesh));
+      }
+      settings.inherit_initial_velocity = config.value(&quot;inherit_initial_velocity&quot;, true);
+      auto baked = bake_dynamics(m, settings);
+      loaded.asset.motion = std::move(baked.motion);
+      loaded.asset.contacts
+          .reset(); // Observations of the source do not describe the simulated take.
+      save(output, loaded, config);
+      return 0;
+    }
+    if (command == &quot;compress&quot;) {
+      if (extension(output) != &quot;.anima&quot; &amp;&amp; extension(output) != &quot;.animmap&quot;)
+        throw std::invalid_argument(
+            &quot;Use .anima for a packed archive or .animmap for mapped playback&quot;);
+      CompressionOptions options;
+      options.position_tolerance = config.value(&quot;position_tolerance&quot;, options.position_tolerance);
+      options.angular_tolerance = config.value(&quot;angular_tolerance&quot;, options.angular_tolerance);
+      options.scale_tolerance = config.value(&quot;scale_tolerance&quot;, options.scale_tolerance);
+      options.morph_tolerance = config.value(&quot;morph_tolerance&quot;, options.morph_tolerance);
+      if (extension(output) == &quot;.animmap&quot;)
+        save_mapped_motion(output, loaded.asset, options);
+      else
+        save_compressed_asset(output, loaded.asset, options);
+      return 0;
+    }
+    if (command == &quot;convert&quot;) {
+      if (extension(output) == &quot;.amc&quot;) {
+        auto opts = detail::import_settings(input, config);
+        const auto asf =
+            config.contains(&quot;output_asf&quot;)
+                ? relative(base, config.at(&quot;output_asf&quot;).get&lt;std::string&gt;())
+                : acclaim_companion(input, opts.asf_path.empty() ? std::filesystem::path{}
+                                                                 : opts.asf_path);
+        auto paired_asf = output;
+        paired_asf.replace_extension(&quot;.asf&quot;);
+        if (canonical(asf) != canonical(paired_asf))
+          detail::protect_inputs(protected_files, paired_asf);
+        if (loaded.asset.contacts)
+          throw std::invalid_argument(&quot;AMC cannot carry authored contacts&quot;);
+        save_asf_amc(output, asf, m, opts.asf, config.value(&quot;output_fps&quot;, 0.));
+      } else
+        save(output, loaded, config, true);
+      return 0;
+    }
+    if (command == &quot;process&quot;) {
+      ImportedAsset edited;
+      edited.motion = std::move(loaded.asset);
+      if (loaded.character)
+        edited.character = std::move(*loaded.character);
+      edited.selected_clip = loaded.selected_clip;
+      for (const auto &amp;stage : take_operations(config, base)) {
+        stage.apply(edited);
+        validate(edited.motion.motion);
+        if (stage.contacts == DerivedContactPolicy::Invalidate &amp;&amp; edited.motion.contacts)
+          std::cerr &lt;&lt; stage.name
+                    &lt;&lt; &quot;: Contact estimates invalidated; recompute before using as observations\n&quot;;
+      }
+      loaded.asset = std::move(edited.motion);
+      loaded.character = std::move(edited.character);
+      save(output, loaded, config, true);
+      return 0;
+    }
+    if (command == &quot;retarget&quot;) {
+      auto target =
+          decode_skeleton(read_json(relative(base, config.at(&quot;skeleton&quot;).get&lt;std::string&gt;())));
+      const auto mapping =
+          config.contains(&quot;map&quot;)
+              ? decode_skeleton_map(read_json(relative(base, config.at(&quot;map&quot;).get&lt;std::string&gt;())))
+              : suggest_mapping(*m.skeleton, *target).map;
+      RetargetOptions options;
+      options.root_scale = config.value(&quot;root_scale&quot;, 1.);
+      options.source_root = config.value(&quot;source_root&quot;, -1);
+      options.target_root = config.value(&quot;target_root&quot;, -1);
+      auto result = retarget(m, target, mapping, options);
+      for (const auto &amp;w : result.warnings)
+        std::cerr &lt;&lt; w &lt;&lt; &#x27;\n&#x27;;
+      loaded.asset.motion = std::move(result.motion);
+      loaded.asset.contacts.reset();
+      if (!loaded.character || !compatible(*loaded.character-&gt;skeleton, *target)) {
+        if (in_place &amp;&amp; loaded.character &amp;&amp;
+            (!loaded.character-&gt;meshes.empty() || loaded.character-&gt;clips.size() &gt; 1))
+          throw std::invalid_argument(
+              &quot;Retargeting to a different rig requires a new destination for this character&quot;);
+        loaded.character.reset();
+        loaded.selected_clip = 0;
+      }
+      save(output, loaded, config);
+      return 0;
+    }
+    if (command == &quot;features&quot;) {
+      if (extension(output) != &quot;.csv&quot; &amp;&amp; extension(output) != &quot;.anima&quot;)
+        throw std::invalid_argument(&quot;Feature output must be .csv or .anima&quot;);
+      const auto options = feature_options(config);
+      auto db =
+          build_database&lt;double&gt;({loaded.asset}, options, config.value(&quot;stride&quot;, std::size_t(1)),
+                                 config.value(&quot;fit_rows&quot;, std::vector&lt;std::size_t&gt;{}));
+      if (extension(output) == &quot;.csv&quot;) {
+        detail::OutputSet files;
+        write_features_csv(files.add(output), db);
+        write_json(files.add(output.string() + &quot;.json&quot;), feature_metadata(db, config));
+        inspect_export_group(output, ExportGroup::FeatureCsv, [&amp;] {
+          detail::protect_feature_sidecar(output.string() + &quot;.json&quot;);
+          files.commit(output.string() + &quot;.libanima-lock&quot;);
+        });
+      } else
+        write_bundle(output, feature_bundle(db, config));
+      std::cout &lt;&lt; db.raw.rows() &lt;&lt; &quot; feature rows, &quot; &lt;&lt; db.raw.cols() &lt;&lt; &quot; dimensions\n&quot;;
+      return 0;
+    }
+    if (command == &quot;evaluate&quot;) {
+      if (extension(output) != &quot;.csv&quot; &amp;&amp; extension(output) != &quot;.json&quot;)
+        throw std::invalid_argument(&quot;Evaluation output must be .csv or .json&quot;);
+      EvaluationContext context;
+      context.motion = &amp;m;
+      context.input_id = loaded.asset.id;
+      std::optional&lt;Loaded&gt; reference;
+      if (config.contains(&quot;reference&quot;)) {
+        reference = load(relative(base, config.at(&quot;reference&quot;).get&lt;std::string&gt;()), config);
+        context.reference = &amp;reference-&gt;asset.motion;
+        context.reference_id = reference-&gt;asset.id;
+      }
+      context.options.joints = config.value(&quot;joints&quot;, std::vector&lt;int&gt;{});
+      context.options.root = config.value(&quot;root&quot;, 0);
+      context.options.length_scale = config.value(&quot;length_scale&quot;, 1.);
+      context.options.length_unit = config.value(&quot;length_unit&quot;, std::string(&quot;m&quot;));
+      context.options.derivatives = config.value(&quot;derivatives&quot;, true);
+      context.options.transition_frames =
+          config.value(&quot;transition_frames&quot;, std::vector&lt;std::size_t&gt;{});
+      const auto alignment = config.value(&quot;alignment&quot;, std::string(&quot;none&quot;));
+      if (alignment == &quot;first-root-planar&quot;)
+        context.options.alignment = EvaluationAlignment::FirstRootPlanar;
+      else if (alignment != &quot;none&quot;)
+        throw std::invalid_argument(&quot;Unknown evaluation alignment&quot;);
+      std::optional&lt;ContactSchedule&gt; schedule;
+      if (config.contains(&quot;schedule&quot;)) {
+        schedule =
+            decode_schedule(read_json(relative(base, config.at(&quot;schedule&quot;).get&lt;std::string&gt;())));
+        context.contacts = &amp;*schedule;
+      }
+      auto result = evaluate_motion(context);
+      if (extension(output) == &quot;.csv&quot;)
+        write_metrics_csv(output, result);
+      else
+        write_json(output, encode(result));
+      std::cout &lt;&lt; result.metrics.size() &lt;&lt; &quot; separate motion measures\n&quot;;
+      return 0;
+    }
+    throw std::invalid_argument(&quot;Unknown command: &quot; + command);
+  };
+  try {
+    if (argc &gt;= 4) {
+      const std::string_view command(argv[1]);
+      const bool modifies = command == &quot;process&quot; || command == &quot;convert&quot; ||
+                            command == &quot;simulate&quot; || command == &quot;retarget&quot; || command == &quot;compress&quot; ||
+                            command == &quot;face&quot; || command == &quot;plugin&quot;;
+      std::error_code error;
+      if (modifies &amp;&amp; std::filesystem::equivalent(argv[2], argv[3], error)) {
+        int result = 1;
+        detail::edit_existing_file(argv[3], [&amp;] { result = run(); });
+        return result;
+      }
+    }
+    return run();
+  } catch (const std::exception &amp;e) {
+    std::cerr &lt;&lt; e.what() &lt;&lt; &#x27;\n&#x27;;
+    return 1;
+  }
+}
+</code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Add depth-map shadows between opaque characters, scene objects, and the floor."><title>Render shadows on scene geometry · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="true" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials"><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a class="active" aria-current="location" href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="false" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources" hidden><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="tutorials.html">Tutorials</a><span aria-hidden="true">/</span><a href="tutorials.html#viewer-output">Viewer and output</a><span aria-hidden="true">/</span><span aria-current="page">Render shadows on scene geometry</span></nav><div class="eyebrow"><a href="tutorials.html#viewer-output">Viewer and output</a> · Viewer</div><h1>Render shadows on scene geometry</h1><p class="lead">Add depth-map shadows between opaque characters, scene objects, and the floor.</p><details class="page-contents"><summary>On this page</summary><nav aria-label="On this page"><a href="#build-and-run" class="toc-level-2">Build and run</a><a href="#enable-mutual-occlusion" class="toc-level-2">Enable mutual occlusion</a><a href="#how-the-depth-test-works" class="toc-level-2">How the depth test works</a><a href="#capture-and-inspect" class="toc-level-2">Capture and inspect</a><a href="#example-program" class="toc-level-2">Example program</a><a href="#api-used-here" class="toc-level-2">API used here</a></nav></details><div class="lesson-context"><span>Useful background</span><div><a href="tutorial-scene-rendering.html">Scene, camera, and capture</a></div></div><figure class="tutorial-image"><a href="assets/tutorial-shadow-maps.png"><img src="assets/tutorial-shadow-maps.png?v=6fee55e19483" alt="The stick character and block cast shadows on the backdrop and floor in the native viewer."></a><figcaption>The stick character and block cast shadows on the backdrop and floor in the native viewer. <a href="assets/tutorial-shadow-maps.png">Open full-size image</a>.</figcaption></figure><h2 id="build-and-run">Build and run</h2>
+<p>Run these commands from the libanima source directory. Optional dependency details are in <a href="modules.html">Modules</a>.</p>
+<pre><code>cmake -S . -B build-viewer -DCMAKE_BUILD_TYPE=Release -DANIMA_BUILD_VIEWER=ON
+cmake --build build-viewer --target anima_shadow_maps --parallel</code></pre><pre><code>./build-viewer/anima_shadow_maps --view</code></pre><h2 id="enable-mutual-occlusion">Enable mutual occlusion</h2>
+<p>Shadow maps let opaque characters and objects cast shadows on other scene geometry. The example uses the default fingerless stick figure, a block, a backdrop, and a floor.</p>
+<pre><code>auto environment = anima::viewer_style(anima::ViewerStyle::Studio);
+environment.shadow_mode = anima::ViewerShadowMode::ShadowMap;
+environment.shadow_resolution = 2048;
+environment.shadow_samples = 16;
+environment.shadow_opacity = 0.34f;
+viewer.set_environment(environment);</code></pre>
+<p>The Rendering panel exposes the same method, resolution, opacity, softness, and depth-bias controls. Session files retain these settings. <code>Projected</code> remains the default and uses built-in floor planes as receivers.</p>
+<h2 id="how-the-depth-test-works">How the depth test works</h2>
+<p>A directional light first renders the visible opaque geometry into a depth texture. At each receiver, the light-space depth z is compared with the stored nearest depth D at projected texture coordinates (u, v). A point is occluded when z − b &gt; D(u, v), where b is the normalized light-depth bias. Several nearby samples soften the edge. Receiver-plane depth correction accounts for tilted surfaces.</p>
+<p>The implementation fits an orthographic light view to the displayed geometry and composites a darkening pass over visible receivers. This is a viewer shadow treatment, not a physically based lighting model. <code>shadow_softness</code> controls the filter radius in scene units; <code>shadow_samples</code> ranges from 1 to 16. Larger maps improve spatial resolution at a memory/rendering cost. Increasing <code>shadow_bias</code> reduces self-shadow artifacts but can detach shadows from contact points. Very large floors spread the available map resolution over a larger region.</p>
+<h2 id="capture-and-inspect">Capture and inspect</h2>
+<p><code>./build-viewer/anima_shadow_maps --capture output-directory</code> writes the shadow-map view, an unshadowed view, a projected-floor view, and views with changed light/scene placement. The images use the same actual viewer geometry. Image and sequence capture use the selected shadow method.</p>
+<p>Opaque meshes and stick geometry cast and receive shadows. Alpha-masked/blended meshes, trails, ghosts, and annotations are excluded. GPU skinning remains available for the main character pass; the shadow geometry uses CPU deformation. Shadow maps require the OpenGL framebuffer/shader entry points and report unavailable support as a rendering error.</p><h2 id="example-program">Example program</h2><p><a href="source/40_shadow_maps.cpp" download>Download 40_shadow_maps.cpp</a>. This is the source used by the build target above.</p><details class="declaration"><summary>Read the C++ source</summary><pre><code>// SPDX-License-Identifier: MPL-2.0
+#include &quot;procedural.h&quot;
+#include &lt;anima/viewer.h&gt;
+#include &lt;iostream&gt;
+using namespace anima;
+int main(int argc, char **argv) {
+  try {
+    auto fixture = examples::locomotion(&quot;humanoid&quot;, 0, 1);
+    auto pose = sample(fixture.motion, .4);
+    auto rest = rest_pose(fixture.motion.skeleton);
+    for (const auto &amp;leg : fixture.legs)
+      for (int j : leg)
+        pose.local[j] = rest.local[j];
+    double low = 1e10;
+    for (int j : fixture.feet)
+      low = std::min(low, joint_positions(pose)[j].y());
+    pose.local[0].translation.y() += .025 - low;
+    for (std::size_t f = 0; f &lt; fixture.motion.frames(); ++f)
+      std::copy(pose.local.begin(), pose.local.end(), fixture.motion.frame(f).begin());
+    Viewer viewer;
+    viewer.add_motion(fixture.motion, &quot;Shadow maps&quot;);
+    viewer.add_plane(5, 5);
+    Transform placement;
+    placement.translation = {.7, 0, -.3};
+    viewer.add_object(examples::box({.4, .65, .4}, {.64, .68, .73, 1}), &quot;Block&quot;, placement);
+    placement.translation = {0, 0, -.65};
+    viewer.add_object(examples::box({2.5, 2.2, .12}, {.78, .81, .85, 1}), &quot;Backdrop&quot;, placement);
+    viewer.look_at({2.6f, 1.8f, 4}, {0, 1, 0});
+    viewer.set_playing(false);
+    auto environment = viewer_style(ViewerStyle::Studio);
+    environment.grid = false;
+    environment.shadow_mode = ViewerShadowMode::ShadowMap;
+    environment.shadow_resolution = 2048;
+    environment.shadow_samples = 16;
+    environment.shadow_opacity = .34f;
+    environment.light_direction = {-.6f, 1.4f, 1};
+    viewer.set_environment(environment);
+    if (argc == 3 &amp;&amp; std::string(argv[1]) == &quot;--capture&quot;) {
+      std::filesystem::path output = argv[2];
+      std::filesystem::create_directories(output);
+      ViewerCapture capture;
+      capture.width = 1200;
+      capture.height = 850;
+      viewer.capture_image(output / &quot;shadow-map.png&quot;, capture);
+      environment.shadows = false;
+      viewer.set_environment(environment);
+      viewer.capture_image(output / &quot;no-shadow.png&quot;, capture);
+      environment.shadows = true;
+      environment.shadow_mode = ViewerShadowMode::Projected;
+      viewer.set_environment(environment);
+      viewer.capture_image(output / &quot;projected.png&quot;, capture);
+      environment.shadow_mode = ViewerShadowMode::ShadowMap;
+      environment.light_direction.x() = .8f;
+      viewer.set_environment(environment);
+      viewer.capture_image(output / &quot;moved-light.png&quot;, capture);
+      Transform scene;
+      scene.translation = {.2, .1, -.3};
+      scene.rotation = Quat&lt;double&gt;(Eigen::AngleAxisd(.4, Eigen::Vector3d::UnitY()));
+      viewer.set_scene_transform(scene);
+      viewer.capture_image(output / &quot;moved-scene.png&quot;, capture);
+    } else if (argc == 1 || (argc == 2 &amp;&amp; std::string(argv[1]) == &quot;--view&quot;)) {
+      ViewerOptions options;
+      options.title = &quot;libanima | Shadow maps&quot;;
+      viewer.launch(options);
+    } else
+      throw std::invalid_argument(&quot;Use --view or --capture directory&quot;);
+  } catch (const std::exception &amp;e) {
+    std::cerr &lt;&lt; e.what() &lt;&lt; &#x27;\n&#x27;;
+    return 1;
+  }
+}
+</code></pre></details><p>Shared example helpers: <a href="source/procedural.h" download><code>procedural.h</code></a>. Build the example from the source checkout using the commands above.</p><h2 id="api-used-here">API used here</h2><div class="api-links"><a href="type-viewershadowmode.html"><code>ViewerShadowMode</code></a><a href="type-viewerenvironment.html"><code>ViewerEnvironment</code></a><a href="function-viewer-style.html"><code>viewer_style</code></a><a href="type-viewer.html"><code>Viewer</code></a></div><nav class="lesson-nav" aria-label="Related learning pages"><span>Previous in this topic<br><a href="tutorial-scene-rendering.html">Scene, camera, and capture</a></span><a href="tutorials.html#viewer-output">All viewer and output tutorials</a></nav><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

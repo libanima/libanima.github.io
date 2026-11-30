@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Control speed, steering, cadence, and gait transitions while retaining foot anchors."><title>53_procedural_controller.cpp · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="true" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources"><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a class="active" aria-current="location" href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="resources.html">Resources</a><span aria-hidden="true">/</span><a href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><span aria-hidden="true">/</span><a href="source-examples.html">Example source catalog</a><span aria-hidden="true">/</span><span aria-current="page">53_procedural_controller.cpp</span></nav><h1>53_procedural_controller.cpp</h1><p>Control speed, steering, cadence, and gait transitions while retaining foot anchors.</p><p>For build instructions and usage, see <a href="tutorial-procedural-controller.html">Control procedural speed, turning, and cadence</a>.</p><a href="source/53_procedural_controller.cpp" download>Download source</a><pre><code>// SPDX-License-Identifier: MPL-2.0
+#include &quot;workflow_common.h&quot;
+#include &lt;fstream&gt;
+using namespace anima;
+int main(int argc, char **argv) {
+  try {
+    workflows::Args args(argc, argv);
+    auto fixture = examples::locomotion(&quot;quadruped&quot;, 0, 1, 30);
+    auto rig = setup_gait(sample(fixture.motion, 0), fixture.feet);
+    ProceduralGaitController controller(rig, quadruped_gait(QuadrupedGait::Trot),
+                                        GaitControllerOptions{});
+    auto motion = workflows::recording(fixture.motion.skeleton);
+    std::filesystem::create_directories(args.output);
+    std::ofstream csv(args.output / &quot;commands.csv&quot;);
+    csv &lt;&lt; &quot;time,speed,turn_rate,period,foot_lift,phase,max_ik_residual\n&quot;;
+    double maximum = 0, drift = 0;
+    GaitControllerFrame previous;
+    for (int f = 0; f &lt;= 360; ++f) {
+      double t = f / 30.;
+      GaitControl input;
+      input.speed = t &lt; 1 ? 0 : t &lt; 4 ? .35 : t &lt; 6 ? 0 : t &lt; 8 ? -.2 : t &lt; 10 ? 0 : .3;
+      input.turn_rate = t &gt;= 10 ? .2 : 0;
+      input.period = .9;
+      input.foot_lift = .10;
+      auto frame = controller.update(input, f ? 1. / 30 : 0);
+      workflows::require(frame.accepted, &quot;Procedural command exceeds reach&quot;);
+      workflows::append(motion, frame.pose);
+      double residual = *std::max_element(frame.residuals.begin(), frame.residuals.end());
+      maximum = std::max(maximum, residual);
+      for (std::size_t i = 0; i &lt; fixture.feet.size(); ++i)
+        if (f &amp;&amp; frame.stance[i] &amp;&amp; previous.stance[i])
+          drift = std::max(drift, (frame.foot_targets[i] - previous.foot_targets[i]).norm());
+      csv &lt;&lt; t &lt;&lt; &#x27;,&#x27; &lt;&lt; input.speed &lt;&lt; &#x27;,&#x27; &lt;&lt; input.turn_rate &lt;&lt; &#x27;,&#x27; &lt;&lt; input.period &lt;&lt; &#x27;,&#x27;
+          &lt;&lt; input.foot_lift &lt;&lt; &#x27;,&#x27; &lt;&lt; controller.phase() &lt;&lt; &#x27;,&#x27; &lt;&lt; residual &lt;&lt; &#x27;\n&#x27;;
+      previous = frame;
+    }
+    workflows::require(drift &lt; 1e-8, &quot;Controller stance anchors moved&quot;);
+    save_bvh(args.output / &quot;controller.bvh&quot;, motion);
+    std::cout &lt;&lt; &quot;12 seconds of starting, stopping, reverse travel, and turning; stance drift &quot;
+              &lt;&lt; drift &lt;&lt; &quot; m; IK residual &quot; &lt;&lt; maximum &lt;&lt; &quot; m\n&quot;;
+#ifdef ANIMA_WORKFLOW_VIEWER
+    if (args.visual()) {
+      Viewer v;
+      v.add_motion(motion, &quot;Procedural controller&quot;);
+      workflows::style(v);
+      auto e = v.environment();
+      e.grid = true;
+      e.grid_spacing = .5f;
+      e.grid_color = {.72f, .76f, .82f};
+      v.set_environment(e);
+      v.set_plane_size(0, 200, 200);
+      v.set_root_trails_visible(false);
+      v.set_color(0, {.30f, .46f, .64f});
+      v.look_at({2.5f, 1.55f, 2.5f}, {0, .65f, 0});
+      v.set_follow_target({0, -1, {0, .65f, 0}});
+      v.set_follow(true);
+      ViewerCapture capture;
+      capture.width = 1280;
+      capture.height = 720;
+      capture.fps = 30;
+      capture.begin = 3.;
+      if (!args.capture.empty())
+        v.capture_image(args.capture, capture);
+      if (!args.sequence.empty()) {
+        capture.begin = 0;
+        capture.end = motion.end();
+        v.capture_sequence(args.sequence, capture);
+      }
+      if (args.view || !args.interface.empty()) {
+        controller.reset();
+        GaitControl input;
+        input.speed = 0;
+        v.motion(0) = workflows::recording(motion.skeleton);
+        workflows::append(v.motion(0), controller.update(input, 0).pose);
+        float speed = 0, turn = 0, period = 1, lift = .10f;
+        bool paused = false, accepted = true;
+        int gait = 1;
+        v.on_controls = [&amp;](Viewer &amp;) {
+          ImGui::SetNextWindowPos({370, 12}, ImGuiCond_FirstUseEver);
+          ImGui::SetNextWindowSize({390, 275}, ImGuiCond_FirstUseEver);
+          ImGui::Begin(&quot;Procedural controller&quot;);
+          ImGui::SliderFloat(&quot;Speed (m/s)&quot;, &amp;speed, -.45f, .65f);
+          ImGui::SliderFloat(&quot;Turn (rad/s)&quot;, &amp;turn, -.6f, .6f);
+          ImGui::SliderFloat(&quot;Stride period (s)&quot;, &amp;period, .6f, 1.2f);
+          ImGui::SliderFloat(&quot;Foot lift (m)&quot;, &amp;lift, .04f, .15f);
+          if (ImGui::Combo(&quot;Gait&quot;, &amp;gait, &quot;Walk\0Trot\0Gallop\0&quot;))
+            controller.transition_gait(quadruped_gait(QuadrupedGait(gait)));
+          if (controller.transitioning())
+            ImGui::TextUnformatted(&quot;Footfall schedule changing&quot;);
+          ImGui::Checkbox(&quot;Pause&quot;, &amp;paused);
+          ImGui::SameLine();
+          if (ImGui::Button(&quot;Reset&quot;)) {
+            controller.reset();
+            gait = 1;
+          }
+          ImGui::Text(&quot;Phase %.2f&quot;, controller.phase());
+          ImGui::TextWrapped(
+              accepted
+                  ? &quot;Speed and turn changes ease in. Zero speed and turn settle to planted idle.&quot;
+                  : &quot;Target exceeds reach. Reduce speed, turn rate, period, or &quot;
+                    &quot;lift; the last accepted pose is retained.&quot;);
+          ImGui::End();
+        };
+        v.on_frame = [&amp;](Viewer &amp;viewer, double dt) {
+          input.speed = speed;
+          input.turn_rate = turn;
+          input.period = period;
+          input.foot_lift = lift;
+          auto next = controller.update(input, paused ? 0 : std::min(dt, .1));
+          accepted = next.accepted;
+          if (accepted)
+            viewer.motion(0).local = next.pose.local;
+        };
+        ViewerOptions options;
+        options.title = &quot;libanima | Procedural controller&quot;;
+        options.show_labels = false;
+        if (!args.interface.empty()) {
+          options.visible = false;
+          options.frame_limit = 8;
+          options.fixed_step = 1. / 60;
+          options.capture = args.interface;
+          options.throw_on_render_error = true;
+        }
+        v.launch(options);
+      }
+    }
+#endif
+  } catch (const std::exception &amp;e) {
+    std::cerr &lt;&lt; e.what() &lt;&lt; &#x27;\n&#x27;;
+    return 1;
+  }
+}
+</code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

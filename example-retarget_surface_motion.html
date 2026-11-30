@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Transfer foot clearance and rolling motion between characters using their skinned foot surfaces."><title>retarget_surface_motion.h · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="true" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources"><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a class="active" aria-current="location" href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="resources.html">Resources</a><span aria-hidden="true">/</span><a href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><span aria-hidden="true">/</span><a href="source-examples.html">Example source catalog</a><span aria-hidden="true">/</span><span aria-current="page">retarget_surface_motion.h</span></nav><h1>retarget_surface_motion.h</h1><p>Transfer foot clearance and rolling motion between characters using their skinned foot surfaces.</p><p>See the <a href="build.html">build guide</a> for build options and dependencies.</p><a href="source/retarget_surface_motion.h" download>Download source</a><pre><code>// SPDX-License-Identifier: MPL-2.0
+#pragma once
+#include &quot;retarget_ground_support.h&quot;
+#include &lt;anima/retarget_setup.h&gt;
+
+namespace examples {
+namespace surface_motion_detail {
+using Vertex = std::pair&lt;std::size_t, Eigen::Index&gt;;
+inline std::vector&lt;std::vector&lt;Vertex&gt;&gt; foot_vertices(
+    const anima::Character &amp;character, const std::vector&lt;anima::FootLimb&gt; &amp;feet) {
+  std::vector&lt;std::vector&lt;Vertex&gt;&gt; result(feet.size());
+  for (std::size_t k = 0; k &lt; feet.size(); ++k) {
+    auto belongs = [&amp;](int joint) {
+      while (joint &gt;= 0 &amp;&amp; joint != feet[k].chain[2])
+        joint = character.skeleton-&gt;joints()[joint].parent;
+      return joint &gt;= 0;
+    };
+    for (std::size_t m = 0; m &lt; character.meshes.size(); ++m) {
+      const auto &amp;mesh = character.meshes[m];
+      for (Eigen::Index v = 0; v &lt; mesh.positions.rows(); ++v) {
+        double weight = mesh.joint_nodes.empty() ? double(belongs(mesh.mesh_node)) : 0;
+        for (std::size_t j = 0; j &lt; mesh.joint_nodes.size(); ++j)
+          if (belongs(mesh.joint_nodes[j]))
+            weight += mesh.weights(v, j);
+        if (weight &gt;= .5)
+          result[k].emplace_back(m, v);
+      }
+    }
+    if (result[k].empty())
+      throw std::invalid_argument(&quot;Source support needs foot-weighted surfaces on both characters&quot;);
+  }
+  return result;
+}
+inline std::vector&lt;double&gt; heights(const anima::Character &amp;character, const anima::Pose &amp;pose,
+                                  const std::vector&lt;std::vector&lt;Vertex&gt;&gt; &amp;vertices) {
+  std::vector&lt;anima::Matrix&lt;double&gt;&gt; meshes;
+  for (const auto &amp;mesh : character.meshes)
+    meshes.push_back(anima::deform_mesh(mesh, pose).positions);
+  std::vector&lt;double&gt; result(vertices.size(), std::numeric_limits&lt;double&gt;::infinity());
+  for (std::size_t k = 0; k &lt; vertices.size(); ++k)
+    for (const auto &amp;[mesh, vertex] : vertices[k])
+      result[k] = std::min(result[k], meshes[mesh](vertex, 1));
+  return result;
+}
+} // namespace surface_motion_detail
+
+struct SurfaceMotionFrame {
+  std::vector&lt;double&gt; source_clearance, requested_clearance, clearance_error;
+  double root_shift_y = 0, endpoint_error = 0;
+};
+struct SurfaceMotionResult {
+  anima::SampledMotion motion;
+  std::vector&lt;SurfaceMotionFrame&gt; frames;
+  bool satisfied = true;
+};
+
+// Preserve source ankle trajectories relative to the hips, scaled by leg length,
+// and each foot&#x27;s deformed surface clearance. Reference-rotation transfer supplies
+// ankle/body orientations. A shared vertical root calibration is selected inside
+// both legs&#x27; reach bounds across the clip when their intersection exists. Otherwise
+// the reported per-frame reach adjustments remain. Two-bone IK handles foot goals.
+// This retains source rolling/toe motion and flight timing rather than inventing
+// flat stance intervals from an ankle-local midpoint. It does not remove sliding
+// already present in the source or infer a physically balanced trajectory.
+inline SurfaceMotionResult transfer_surface_motion(
+    const anima::Character &amp;source_character, const anima::SampledMotion &amp;source,
+    const std::vector&lt;anima::FootLimb&gt; &amp;source_feet,
+    const anima::Character &amp;target_character, const anima::SampledMotion &amp;baseline,
+    const std::vector&lt;anima::FootLimb&gt; &amp;target_feet, int root,
+    const Eigen::Quaterniond &amp;alignment = Eigen::Quaterniond::Identity(),
+    double ground = 0, double tolerance = 1e-4) {
+  using namespace anima;
+  using namespace surface_motion_detail;
+  validate(source_character); validate(target_character); validate(source); validate(baseline);
+  ground_support_detail::check_feet(*source.skeleton, source_feet);
+  ground_support_detail::check_feet(*baseline.skeleton, target_feet);
+  if (!compatible(*source_character.skeleton, *source.skeleton) ||
+      !compatible(*target_character.skeleton, *baseline.skeleton) ||
+      source_feet.size() != target_feet.size() || source.frames() != baseline.frames() ||
+      source.start != baseline.start || source.interval != baseline.interval ||
+      root &lt; 0 || root &gt;= int(baseline.skeleton-&gt;size()) ||
+      baseline.skeleton-&gt;joints()[root].parent &gt;= 0 || !std::isfinite(ground) ||
+      !std::isfinite(tolerance) || tolerance &lt;= 0 || !alignment.coeffs().allFinite() ||
+      std::abs(alignment.squaredNorm()-1) &gt; 1e-6 ||
+      (alignment*Eigen::Vector3d::UnitY()-Eigen::Vector3d::UnitY()).norm() &gt; 1e-6)
+    throw std::invalid_argument(&quot;Surface motion needs aligned Y-up rigs and matching timelines&quot;);
+  for (const auto &amp;joint : baseline.skeleton-&gt;joints())
+    if (joint.parent &lt; 0 &amp;&amp; &amp;joint != &amp;baseline.skeleton-&gt;joints()[root])
+      throw std::invalid_argument(&quot;Surface motion needs one target root&quot;);
+  for (const auto &amp;local : baseline.local)
+    if (!local.scale.isApprox(Eigen::Vector3d::Ones(), 1e-6))
+      throw std::invalid_argument(&quot;Surface motion needs unit target scales&quot;);
+  const auto sv = foot_vertices(source_character, source_feet);
+  const auto tv = foot_vertices(target_character, target_feet);
+  const auto sr = joint_positions(rest_pose(source.skeleton));
+  const auto tr = joint_positions(rest_pose(baseline.skeleton));
+  std::vector&lt;double&gt; scales(source_feet.size());
+  for (std::size_t k = 0; k &lt; scales.size(); ++k) {
+    auto length = [](const auto &amp;p, const auto &amp;c) {
+      return (p[c[1]]-p[c[0]]).norm()+(p[c[2]]-p[c[1]]).norm();
+    };
+    const double a=length(sr, source_feet[k].chain), b=length(tr, target_feet[k].chain);
+    if (a &lt; 1e-6 || b &lt; 1e-6)
+      throw std::invalid_argument(&quot;Surface motion needs nonzero leg lengths&quot;);
+    scales[k]=b/a;
+  }
+  SurfaceMotionResult result;
+  result.motion=baseline;
+  std::vector&lt;Eigen::Vector3d&gt; bend_axes(scales.size(),Eigen::Vector3d::Zero());
+  std::vector&lt;double&gt; bend_quality(scales.size(),0);
+  // Infer the knee plane in the thigh&#x27;s local rotation frame from the strongest
+  // observed bend. Transporting this axis avoids a pole crossing a straight leg.
+  for (std::size_t f=0; f&lt;source.frames(); ++f) {
+    const auto pose=sample(source,source.start+f*source.interval);
+    const auto positions=joint_positions(pose);
+    const auto rotations=forward_rotations(pose);
+    for (std::size_t k=0; k&lt;scales.size(); ++k) {
+      const auto &amp;c=source_feet[k].chain;
+      const Eigen::Vector3d a=positions[c[2]]-positions[c[0]], b=positions[c[1]]-positions[c[0]];
+      const Eigen::Vector3d normal=a.cross(b);
+      const double quality=normal.norm()/std::max(1e-12,a.norm()*b.norm());
+      if (quality&gt;bend_quality[k]) {
+        bend_quality[k]=quality;
+        bend_axes[k]=rotations[c[0]].conjugate()*normal.normalized();
+      }
+    }
+  }
+  for (double quality:bend_quality)
+    if (quality&lt;1e-6)
+      throw std::invalid_argument(&quot;Source support needs an observable knee bend to infer its plane&quot;);
+  std::vector&lt;std::vector&lt;Eigen::Vector3d&gt;&gt; frame_goals, frame_normals;
+  for (std::size_t f=0; f&lt;baseline.frames(); ++f) {
+    const double time=source.start+f*source.interval;
+    const auto sp=sample(source,time), original=sample(baseline,time);
+    const auto sx=joint_positions(sp), tx=joint_positions(original);
+    const auto rotations=forward_rotations(original);
+    const auto source_rotations=forward_rotations(sp);
+    auto pose=original;
+    SurfaceMotionFrame report;
+    report.source_clearance=heights(source_character,sp,sv);
+    std::vector&lt;Eigen::Vector3d&gt; goals(scales.size()), normals(scales.size());
+    for (std::size_t k=0; k&lt;scales.size(); ++k) {
+      const auto &amp;s=source_feet[k].chain, &amp;t=target_feet[k].chain;
+      goals[k]=tx[t[0]]+scales[k]*(alignment*(sx[s[2]]-sx[s[0]]));
+      normals[k]=alignment*source_rotations[s[0]]*bend_axes[k];
+      report.source_clearance[k]-=ground;
+      report.requested_clearance.push_back(scales[k]*std::max(0.,report.source_clearance[k]));
+    }
+    auto solve = [&amp;] {
+      // Keep the chosen body height inside the vertical intersection of both
+      // legs&#x27; reach spheres. Averaging sole offsets alone can overextend a leg.
+      const auto current=joint_positions(pose);
+      double lower=-std::numeric_limits&lt;double&gt;::infinity();
+      double upper=std::numeric_limits&lt;double&gt;::infinity();
+      for (std::size_t k=0; k&lt;scales.size(); ++k) {
+        const auto &amp;c=target_feet[k].chain;
+        const double length=(current[c[1]]-current[c[0]]).norm()+
+                            (current[c[2]]-current[c[1]]).norm();
+        const auto delta=(goals[k]-current[c[0]]).eval();
+        const double horizontal=delta.x()*delta.x()+delta.z()*delta.z();
+        if (horizontal&gt;length*length+tolerance*tolerance) {
+          result.satisfied=false;
+          continue;
+        }
+        const double reach=std::sqrt(std::max(0.,length*length-horizontal));
+        lower=std::max(lower,delta.y()-reach);
+        upper=std::min(upper,delta.y()+reach);
+      }
+      if (lower&lt;=upper) {
+        const double shift=std::clamp(0.,lower,upper);
+        pose.local[root].translation.y()+=shift;
+      } else result.satisfied=false;
+      for (std::size_t k=0; k&lt;scales.size(); ++k) {
+        const auto &amp;chain=target_feet[k].chain;
+        IKOptions options; options.method=IKMethod::TwoBone;
+        options.chain.assign(chain.begin(),chain.end());
+        options.position_tolerance=std::min(tolerance,1e-6);
+        const auto hip=joint_positions(pose)[chain[0]];
+        Eigen::Vector3d bend=normals[k].cross(goals[k]-hip);
+        if (bend.norm()&lt;1e-8)
+          throw std::invalid_argument(&quot;Transferred knee plane is parallel to the leg goal&quot;);
+        options.pole_target=hip+bend.normalized();
+        IKTarget target; target.joint=chain[2]; target.position=goals[k];
+        target.orientation=rotations[chain[2]];
+        pose=solve_ik(pose,std::vector&lt;IKTarget&gt;{target},options).pose;
+      }
+    };
+    solve();
+    for (int pass=0; pass&lt;5; ++pass) {
+      const auto low=heights(target_character,pose,tv);
+      double shift=0, worst=0;
+      for (std::size_t k=0; k&lt;scales.size(); ++k) {
+        const double delta=ground+report.requested_clearance[k]-low[k];
+        goals[k].y()+=delta; shift+=delta; worst=std::max(worst,std::abs(delta));
+      }
+      if (worst&lt;=tolerance) break;
+      shift/=double(scales.size());
+      pose.local[root].translation.y()+=shift;
+      solve();
+    }
+    const auto low=heights(target_character,pose,tv);
+    const auto positions=joint_positions(pose);
+    for (std::size_t k=0; k&lt;scales.size(); ++k) {
+      const double error=low[k]-ground-report.requested_clearance[k];
+      report.clearance_error.push_back(error);
+      report.endpoint_error=std::max(report.endpoint_error,
+                                    (positions[target_feet[k].chain[2]]-goals[k]).norm());
+      result.satisfied &amp;= std::abs(error)&lt;=tolerance;
+    }
+    result.satisfied &amp;= report.endpoint_error&lt;=tolerance;
+    report.root_shift_y=pose.local[root].translation.y()-original.local[root].translation.y();
+    std::copy(pose.local.begin(),pose.local.end(),result.motion.frame(f).begin());
+    result.frames.push_back(std::move(report));
+    frame_goals.push_back(goals);
+    frame_normals.push_back(normals);
+  }
+  // Use one feasible height offset for the cycle when possible. This preserves
+  // the source-derived vertical root curve, rather than introducing a new bob
+  // as the two feet exchange support. A lower/upper interval is retained per leg.
+  double lower=-std::numeric_limits&lt;double&gt;::infinity();
+  double upper=std::numeric_limits&lt;double&gt;::infinity();
+  for (std::size_t f=0; f&lt;baseline.frames(); ++f) {
+    const auto positions=joint_positions(sample(baseline,baseline.start+f*baseline.interval));
+    for (std::size_t k=0; k&lt;scales.size(); ++k) {
+      const auto &amp;c=target_feet[k].chain;
+      const double length=(positions[c[1]]-positions[c[0]]).norm()+
+                          (positions[c[2]]-positions[c[1]]).norm();
+      const Eigen::Vector3d delta=frame_goals[f][k]-positions[c[0]];
+      const double horizontal=delta.x()*delta.x()+delta.z()*delta.z();
+      const double reach=std::sqrt(std::max(0.,length*length-horizontal));
+      lower=std::max(lower,delta.y()-reach);
+      upper=std::min(upper,delta.y()+reach);
+    }
+  }
+  if (lower&lt;=upper) {
+    const double shift=std::clamp(0.,lower,upper);
+    for (std::size_t f=0; f&lt;baseline.frames(); ++f) {
+      const double time=baseline.start+f*baseline.interval;
+      const auto original=sample(baseline,time);
+      const auto rotations=forward_rotations(original);
+      auto pose=original;
+      pose.local[root].translation.y()+=shift;
+      for (std::size_t k=0; k&lt;scales.size(); ++k) {
+        const auto &amp;c=target_feet[k].chain;
+        const auto hip=joint_positions(pose)[c[0]];
+        Eigen::Vector3d bend=frame_normals[f][k].cross(frame_goals[f][k]-hip);
+        if (bend.norm()&lt;1e-8)
+          throw std::invalid_argument(&quot;Transferred knee plane is parallel to the leg goal&quot;);
+        IKOptions options; options.method=IKMethod::TwoBone;
+        options.chain.assign(c.begin(),c.end()); options.position_tolerance=std::min(tolerance,1e-6);
+        options.pole_target=hip+bend.normalized();
+        IKTarget target; target.joint=c[2]; target.position=frame_goals[f][k];
+        target.orientation=rotations[c[2]];
+        pose=solve_ik(pose,std::vector&lt;IKTarget&gt;{target},options).pose;
+      }
+      const auto low=heights(target_character,pose,tv);
+      const auto positions=joint_positions(pose);
+      auto &amp;report=result.frames[f];
+      report.root_shift_y=shift; report.endpoint_error=0;
+      for (std::size_t k=0; k&lt;scales.size(); ++k) {
+        report.clearance_error[k]=low[k]-ground-report.requested_clearance[k];
+        report.endpoint_error=std::max(report.endpoint_error,
+                                      (positions[target_feet[k].chain[2]]-frame_goals[f][k]).norm());
+        result.satisfied &amp;= std::abs(report.clearance_error[k])&lt;=tolerance;
+      }
+      result.satisfied &amp;= report.endpoint_error&lt;=tolerance;
+      std::copy(pose.local.begin(),pose.local.end(),result.motion.frame(f).begin());
+    }
+  }
+  return result;
+}
+} // namespace examples
+</code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

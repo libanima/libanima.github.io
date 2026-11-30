@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Reach targets and preserve planted feet while optimizing root motion and articulated pose across time."><title>59_whole_body.cpp · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="true" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources"><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a class="active" aria-current="location" href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="resources.html">Resources</a><span aria-hidden="true">/</span><a href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><span aria-hidden="true">/</span><a href="source-examples.html">Example source catalog</a><span aria-hidden="true">/</span><span aria-current="page">59_whole_body.cpp</span></nav><h1>59_whole_body.cpp</h1><p>Reach targets and preserve planted feet while optimizing root motion and articulated pose across time.</p><p>For build instructions and usage, see <a href="tutorial-whole-body.html">Optimize root and body motion</a>.</p><a href="source/59_whole_body.cpp" download>Download source</a><pre><code>// SPDX-License-Identifier: MPL-2.0
+#include &quot;workflow_common.h&quot;
+#include &lt;anima/io.h&gt;
+using namespace anima;
+int main(int argc, char **argv) {
+  try {
+    workflows::Args args(argc, argv);
+    auto fixture = examples::locomotion(&quot;humanoid&quot;, 0, 12, 12);
+    auto pose = workflows::standing(fixture);
+    auto find = [&amp;](const std::string &amp;name) { return pose.skeleton-&gt;find_joint(name); };
+    WholeBodyTemporalOptions options;
+    PoseVariables variables;
+    variables.translations = {0};
+    for (auto name : {&quot;Root&quot;, &quot;Spine&quot;, &quot;Chest&quot;}) {
+      int j = find(name);
+      variables.rotations.push_back(j);
+      options.solver.limits.push_back({j, Eigen::Vector3d::UnitY(), .25, -.25, .25});
+    }
+    for (auto side : {std::string(&quot;Left&quot;), std::string(&quot;Right&quot;)}) {
+      for (auto name : {&quot;Hip&quot;, &quot;Knee&quot;, &quot;Ankle&quot;, &quot;Shoulder&quot;, &quot;Elbow&quot;})
+        variables.rotations.push_back(find(side + name));
+      pose.local[find(side + &quot;Hip&quot;)].rotation = rotation_exp&lt;double&gt;({-.12, 0, 0});
+      pose.local[find(side + &quot;Knee&quot;)].rotation = rotation_exp&lt;double&gt;({.24, 0, 0});
+      pose.local[find(side + &quot;Ankle&quot;)].rotation = rotation_exp&lt;double&gt;({-.12, 0, 0});
+      options.solver.limits.push_back({find(side + &quot;Knee&quot;), Eigen::Vector3d::UnitX(), 0, 0, 2.4});
+      options.solver.limits.push_back(
+          {find(side + &quot;Shoulder&quot;), Eigen::Vector3d::UnitX(), 1.8, -1.2, 1.2});
+      options.solver.limits.push_back({find(side + &quot;Elbow&quot;), Eigen::Vector3d::UnitY(), 0,
+                                       side == &quot;Left&quot; ? -2.4 : 0, side == &quot;Left&quot; ? 0 : 2.4});
+    }
+    pose.local[0].translation.y() -= joint_positions(pose)[fixture.feet.front()].y() - .025;
+    options.solver.variables = variables;
+    options.solver.max_iterations = 120;
+    options.max_iterations = 8;
+    options.linear_acceleration_weight = .005;
+    options.solver.translation_bounds = {
+        {0, pose.local[0].translation + Eigen::Vector3d(-.08, -.12, -.05),
+         pose.local[0].translation + Eigen::Vector3d(.08, .01, .08)}};
+    auto motion = workflows::recording(pose.skeleton, 12);
+    FrameConstraints constraints;
+    auto positions = joint_positions(pose);
+    auto globals = forward_kinematics(pose);
+    // Three four-second reaches: both hands, left-led, then right-led.
+    const int frames_per_reach = 48;
+    for (int f = 0; f &lt;= 3 * frames_per_reach; ++f) {
+      workflows::append(motion, pose);
+      IKPriority feet, hands;
+      for (int foot : fixture.feet) {
+        IKTarget goal;
+        goal.joint = foot;
+        goal.position = positions[foot];
+        goal.orientation = Quat&lt;double&gt;(globals[foot].topLeftCorner&lt;3, 3&gt;());
+        feet.targets.push_back(goal);
+      }
+      const int reach = std::min(f / frames_per_reach, 2);
+      const double u = double(f - reach * frames_per_reach) / frames_per_reach;
+      // A smooth pulse has zero first and second derivatives at each transition.
+      const double blend = 64 * std::pow(u * (1 - u), 3);
+      for (auto side : {std::string(&quot;Left&quot;), std::string(&quot;Right&quot;)}) {
+        int wrist = find(side + &quot;Wrist&quot;);
+        const bool leading = (reach == 1 &amp;&amp; side == &quot;Left&quot;) || (reach == 2 &amp;&amp; side == &quot;Right&quot;);
+        const Eigen::Vector3d offset = reach == 0 ? Eigen::Vector3d(0, .18, .38)
+                                       : leading  ? Eigen::Vector3d(0, .12, .38)
+                                                  : Eigen::Vector3d(0, .05, .15);
+        hands.targets.push_back({wrist, positions[wrist] + blend * offset});
+      }
+      constraints.push_back({feet, hands});
+    }
+    auto result = refine_whole_body(motion, constraints, options);
+    for (std::size_t f = 0; f &lt; result.constraints.size(); ++f)
+      for (std::size_t k = 0; k &lt; result.constraints[f].size(); ++k)
+        if (!result.constraints[f][k].satisfied)
+          std::cerr &lt;&lt; &quot;Unresolved frame &quot; &lt;&lt; f &lt;&lt; &quot;, priority &quot; &lt;&lt; k &lt;&lt; &quot;, objective &quot;
+                    &lt;&lt; result.constraints[f][k].objective &lt;&lt; &#x27;\n&#x27;;
+    workflows::require(result.constraints_satisfied, &quot;Whole-body contacts/reach unresolved&quot;);
+    double maximum_root_displacement = 0;
+    for (std::size_t f = 0; f &lt; result.motion.frames(); ++f)
+      maximum_root_displacement =
+          std::max(maximum_root_displacement,
+                   (result.motion.frame(f)[0].translation - pose.local[0].translation).norm());
+    std::filesystem::create_directories(args.output);
+    save_bvh(args.output / &quot;whole-body.bvh&quot;, result.motion);
+    write_json(args.output / &quot;result.json&quot;,
+               {{&quot;constraints_satisfied&quot;, result.constraints_satisfied},
+                {&quot;iterations&quot;, result.iterations},
+                {&quot;duration_seconds&quot;, result.motion.end() - result.motion.start},
+                {&quot;reach_actions&quot;, 3},
+                {&quot;maximum_root_displacement&quot;, maximum_root_displacement},
+                {&quot;objective_before&quot;, result.before.objective},
+                {&quot;objective_after&quot;, result.after.objective}});
+    std::cout &lt;&lt; &quot;Planted feet and reaching targets satisfied; root displacement &quot;
+              &lt;&lt; maximum_root_displacement &lt;&lt; &quot; m\n&quot;;
+#ifdef ANIMA_WORKFLOW_VIEWER
+    if (args.visual()) {
+      Viewer v;
+      v.add_motion(motion, &quot;Input&quot;);
+      v.add_motion(result.motion, &quot;Whole-body reach&quot;);
+      workflows::style(v);
+      v.set_color(0, {.48f, .55f, .62f});
+      v.set_color(1, {.30f, .46f, .64f});
+      v.set_root_trails_visible(false);
+      workflows::show(v, args, 2);
+    }
+#endif
+  } catch (const std::exception &amp;e) {
+    std::cerr &lt;&lt; e.what() &lt;&lt; &#x27;\n&#x27;;
+    return 1;
+  }
+}
+</code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Repair foot sliding using heel and toe anchors, geometry-derived landmarks, and bounded root movement."><title>Restore heel and toe plants · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="true" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials"><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a class="active" aria-current="location" href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="false" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources" hidden><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="tutorials.html">Tutorials</a><span aria-hidden="true">/</span><a href="tutorials.html#constraints">Constraints and interaction</a><span aria-hidden="true">/</span><span aria-current="page">Restore heel and toe plants</span></nav><div class="eyebrow"><a href="tutorials.html#constraints">Constraints and interaction</a> · Core library</div><h1>Restore heel and toe plants</h1><p class="lead">Repair foot sliding using heel and toe anchors, geometry-derived landmarks, and bounded root movement.</p><details class="page-contents"><summary>On this page</summary><nav aria-label="On this page"><a href="#build-and-run" class="toc-level-2">Build and run</a><a href="#set-up-the-feet-automatically" class="toc-level-2">Set up the feet automatically</a><a href="#use-geometry-or-override-one-point" class="toc-level-2">Use geometry or override one point</a><a href="#observe-world-planting-anchors" class="toc-level-2">Observe world planting anchors</a><a href="#bound-the-correction" class="toc-level-2">Bound the correction</a><a href="#inspect-the-example" class="toc-level-2">Inspect the example</a><a href="#method-reference-and-extension-points" class="toc-level-2">Method reference and extension points</a><a href="#rigid-shoe-support" class="toc-level-2">Rigid shoe support</a><a href="#preserve-scale-while-fixing-contacts" class="toc-level-2">Preserve scale while fixing contacts</a><a href="#example-program" class="toc-level-2">Example program</a><a href="#api-used-here" class="toc-level-2">API used here</a><a href="#continue-from-here" class="toc-level-2">Continue from here</a></nav></details><div class="lesson-context"><span>Useful background</span><div><a href="tutorial-contacts.html">Contacts and moving attachments</a></div></div><figure class="tutorial-image"><video id="motion-0" poster="assets/tutorial-footskate.png?v=efce2b69b8bf" controls playsinline preload="metadata" class="motion-video" aria-label="Input motion with added root drift (left, gray) and footskate cleanup (right, blue), using identical following cameras. Several plant intervals are visible across the 8.8-second walk at normal speed."><source src="assets/footskate-cleanup.mp4?v=416867837b60" type="video/mp4"></video><figcaption>Input motion with added root drift (left, gray) and footskate cleanup (right, blue), using identical following cameras. Several plant intervals are visible across the 8.8-second walk at normal speed. <a href="assets/tutorial-footskate.png">Open still image</a>.</figcaption></figure><h2 id="build-and-run">Build and run</h2>
+<p>Run these commands from the libanima source directory. Optional dependency details are in <a href="modules.html">Modules</a>.</p>
+<pre><code>cmake -S . -B build-core -DCMAKE_BUILD_TYPE=Release
+cmake --build build-core --target anima_footskate --parallel</code></pre><pre><code>./build-core/anima_footskate</code></pre><details class="viewer-build"><summary>Enable interactive viewing</summary><p>To inspect the motion in the viewer, build and run the example with these settings.</p><pre><code>cmake -S . -B build-viewer -DCMAKE_BUILD_TYPE=Release -DANIMA_BUILD_VIEWER=ON
+cmake --build build-viewer --target anima_footskate --parallel
+./build-viewer/anima_footskate --view</code></pre></details><h2 id="set-up-the-feet-automatically">Set up the feet automatically</h2>
+<p>Provide the ankle joint IDs. <code>setup_foot_landmarks</code> derives each consecutive hip, knee, and ankle chain and resolves ankle-local heel and toe points. Use a calibration pose with flat feet, normally the rest pose. The returned <code>setup.feet</code> retains each point, its source, and diagnostic messages.</p>
+<pre><code>auto setup = anima::setup_foot_landmarks(
+    anima::rest_pose(motion.skeleton), ankle_joints);
+auto feet = setup.limbs();
+auto plants = anima::footplants(motion, feet, observed_contacts);
+anima::FootskateOptions options;
+options.max_stretch = 1.0;
+auto result = anima::cleanup_footskate(motion, feet, plants, options);</code></pre>
+<p>The helper first recognizes exact <code>foot.heel</code> and <code>foot.toe</code> semantic labels, then conventional joint-name suffixes such as <code>Heel</code>, <code>Toe</code>, and <code>ToeBase</code>. A single descendant end site can supply a toe when names and labels do not match. Multiple candidates require an explicit hint. The caller identifies the ankles; the helper does not guess anatomy from arbitrary joint names.</p>
+<p>Without geometry, a missing heel can be estimated at 20% of the horizontal ankle-to-toe distance behind the ankle, at the toe&#x27;s height. That estimate is marked <code>FootLandmarkSource::Estimated</code>. Set <code>FootLandmarkOptions::allow_heel_estimate = false</code> to require other information.</p>
+<p>Joint centers and these estimates do not automatically describe the displayed foot surface. The rounded-stick example instead uses the example-only <code>examples::stick_sole_hints(calibration, source.feet)</code> helper. It reads the same radii as the viewer, places the heel below the ankle sphere and the toe below the toe sphere, and converts both surface points into ankle-local offsets. Pass those ordinary hints to <code>setup_foot_landmarks(calibration, hints)</code>; either offset remains editable. The example uses <code>options.ground_height = 0</code> because these points represent the soles on the Y=0 floor. <code>setup.complete()</code> reports whether usable points exist; <code>setup.limbs()</code> throws if a point remains unresolved or the pair coincides.</p>
+<h2 id="use-geometry-or-override-one-point">Use geometry or override one point</h2>
+<p>For an imported character, pass its meshes alongside a compatible calibration pose:</p>
+<pre><code>auto setup = anima::setup_foot_landmarks(
+    calibration, ankle_joints, {}, character.meshes);
+auto feet = setup.limbs();</code></pre>
+<p>Geometry estimates use vertices influenced by the ankle and its descendants, or a mesh rigidly attached to that subtree. The helper averages rear and front regions of a bottom band. Foot direction comes from a toe joint or a per-foot <code>forward</code> hint in calibration world coordinates. <code>up</code> defaults to world Y. Geometry estimates are marked <code>Geometry</code>; inspect them for unusual footwear, articulated toes, or non-flat calibration poses. These averaged points are rigid sole estimates, not guaranteed points on the original mesh surface.</p>
+<p>Supply a measured local offset or an explicit landmark joint when needed. Each override affects only its own point:</p>
+<pre><code>anima::FootLandmarkHints hint;
+hint.ankle = ankle;
+hint.heel = measured_heel_local;
+auto setup = anima::setup_foot_landmarks(
+    calibration, std::vector&lt;anima::FootLandmarkHints&gt;{hint});
+auto feet = setup.limbs(); // Toe remains automatic.</code></pre>
+<p>Manual offsets take priority over explicit joint hints, which take priority over geometry. Otherwise, geometry precedes automatically recognized joint positions, followed by the optional heel estimate. <code>Supplied</code>, <code>Joint</code>, <code>Geometry</code>, <code>Estimated</code>, and <code>Unresolved</code> identify the source of each point. The low-level <code>FootLimb</code> fields remain editable for direct algorithm access.</p>
+<h2 id="observe-world-planting-anchors">Observe world planting anchors</h2>
+<p>Each <code>FootPlant</code> specifies a closed time interval and stationary world anchors for the heel, toe, or both. The analytic solver requires double anchors to preserve rigid sole length. For scaled rigs, the affine solver evaluates the actual transformed points and reports any incompatible pair.</p>
+<p><code>footplants</code> observes mean sole positions over caller-supplied ankle intervals. It does not detect plants. Use existing contact detection when intervals are unknown, then inspect the resulting classification. Passing a ground height projects the observed anchors onto that horizontal plane while preserving sole length.</p>
+<h2 id="bound-the-correction">Bound the correction</h2>
+<p><code>max_root_shift</code> bounds root translation in metres. In the analytic solver, <code>max_stretch = 1</code> preserves bone lengths; larger values permit bounded scaling of the knee and ankle offsets. <code>blend_duration</code> blends corrections outside plant intervals. <code>root_filter_radius</code> smooths root adjustments inside contiguous constrained blocks. Optional joint limits restrict the supplied limbs, and <code>ground_height</code> adds sampled sole clearance.</p>
+<p>Check <code>result.satisfied</code> and the per-frame heel/toe errors, penetration, root displacement, and stretch. Incompatible anchors or limits can leave residuals. Upper-body local transforms, source events, and morph tracks remain available. Root movement also moves the upper body in world space.</p>
+<h2 id="inspect-the-example">Inspect the example</h2>
+<p>The example applies a small root edit to an 8.8-second procedural walk, then restores its known plants across several steps. Gray is the edited motion and blue is the corrected motion. Run <code>anima_footskate --view</code> with the viewer enabled, or <code>--export corrected.bvh</code>; BVH export explicitly omits source event tracks.</p>
+<h2 id="method-reference-and-extension-points">Method reference and extension points</h2>
+<p>The workflow follows <a href="https://research.cs.wisc.edu/graphics/Papers/Gleicher/Mocap/cleanup.pdf">Kovar, Schreiner, and Gleicher (2002)</a>: ankle goals, root adjustment, limb correction, and temporal blending. The <a href="https://research.cs.wisc.edu/graphics/Gallery/FootskateSolver/">authors&#x27; C++ solver</a> was inspected. The analytic implementation uses bounded alternating reachability projections and libanima&#x27;s analytic two-bone solver. It does not reproduce the original exact sphere-intersection or softened-knee formulas. Anchors are stationary; moving-object contacts use the separate contact-schedule and temporal APIs. These corrections do not establish physical balance or prevent full-body collisions.</p>
+<h2 id="rigid-shoe-support">Rigid shoe support</h2>
+<p><code>FootLandmarkOptions::project_to_support_plane</code> optionally projects geometry-derived heel/toe estimates to the lowest selected sole height. Use it for rigid flat soles; leave it off for articulated or curved soles unless the approximation is appropriate. Manual points and explicit landmark-joint hints keep priority. Conventional toe names include <code>Toe0</code>. The <a href="tutorial-retarget-workflow.html">retarget workflow</a> exposes the same setup and manual overrides in the viewer.</p>
+<h2 id="preserve-scale-while-fixing-contacts">Preserve scale while fixing contacts</h2>
+<p><code>FootskateOptions::method</code> defaults to <code>Automatic</code>: unit-scale motion uses the established analytic path, while nonunit, signed, or animated scales select <code>WholeBody</code>. Inspect <code>result.method</code> to see which solver ran. Set <code>Analytic</code> or <code>WholeBody</code> explicitly when comparing algorithms; an unsupported explicit choice is rejected rather than replaced.</p>
+<p>The whole-body path evaluates heel and toe points with the full affine hierarchy. It optimizes limb rotations and bounded root translation, retains scale channels and local bone offsets, and couples neighboring poses through <code>options.temporal</code>. Its <code>blend_duration</code> defines the surrounding adjustable interval, while samples outside that interval stay fixed unless ground or joint-limit correction is requested. Analytic root filtering and optional stretching are replaced by the temporal solver&#x27;s settings. Existing events and morph tracks are retained.</p>
+<pre><code>anima::FootskateOptions options;
+options.method = anima::FootskateMethod::WholeBody;
+options.max_root_shift = 0.15;
+options.temporal.acceleration_weight = 0.002;
+auto result = anima::cleanup_footskate(motion, feet, plants, options);</code></pre>
+<p><code>footplants()</code> observes the affine world-space sole points and uses their mean world length when scales are present. Animated scale can make a requested pair of stationary anchors incompatible. The numerical solve reports that residual instead of changing the scale channels. A singular scale can remove controllable directions; no successful status is inferred from a solver stopping. For interval clearance as well as sampled contacts, pass the resulting motion and sole constraints to <a href="tutorial-blending.html">transition refinement</a>.</p><h2 id="example-program">Example program</h2><p><a href="source/18_footskate.cpp" download>Download 18_footskate.cpp</a>. This is the source used by the build target above.</p><details class="declaration"><summary>Read the C++ source</summary><pre><code>// SPDX-License-Identifier: MPL-2.0
+#include &quot;classical_view.h&quot;
+#include &quot;procedural.h&quot;
+#include &lt;iostream&gt;
+int main(int argc, char **argv) {
+  try {
+    using namespace anima;
+    auto source = examples::locomotion(&quot;humanoid&quot;, .4, 8.8, 30);
+    const auto calibration = rest_pose(source.motion.skeleton);
+    // Use the actual displayed sphere bottoms, with editable per-foot hints.
+    auto hints = examples::stick_sole_hints(calibration, source.feet);
+    auto setup = setup_foot_landmarks(calibration, hints);
+    for (const auto &amp;foot : setup.feet)
+      for (const auto &amp;message : foot.messages)
+        std::cout &lt;&lt; source.motion.skeleton-&gt;joints()[foot.chain[2]].name &lt;&lt; &quot;: &quot; &lt;&lt; message
+                  &lt;&lt; &#x27;\n&#x27;;
+    auto limbs = setup.limbs(); // Refuses unresolved landmarks; retains editable FootLimb data.
+    ContactTrack contacts;
+    contacts.skeleton = source.motion.skeleton;
+    contacts.start = source.motion.start;
+    contacts.end = source.motion.end();
+    for (std::size_t l = 0; l &lt; limbs.size(); ++l)
+      for (const auto &amp;event : source.motion.events)
+        if (event.name == source.motion.skeleton-&gt;joints()[limbs[l].chain[2]].name + &quot; stance&quot;)
+          contacts.contacts.push_back({limbs[l].chain[2], event.begin, event.end, {}, {}});
+    auto plants = footplants(source.motion, limbs, contacts);
+    if (plants.size() &lt; 12)
+      throw std::runtime_error(&quot;The example must include several alternating planted intervals&quot;);
+    auto edited = source.motion;
+    for (std::size_t f = 0; f &lt; edited.frames(); ++f) {
+      double t = f * edited.interval;
+      edited.frame(f)[0].translation.x() += .035 * std::sin(5 * t);
+      edited.frame(f)[0].translation.z() += .025 * std::sin(7 * t);
+    }
+    FootskateOptions options;
+    options.max_stretch = 1;
+    options.ground_height = 0;
+    options.blend_duration = .14;
+    auto fixed = cleanup_footskate(edited, limbs, plants, options);
+    double before = 0, after = 0, step = 0, penetration = 0;
+    std::vector&lt;Eigen::Vector3d&gt; previous;
+    for (std::size_t f = 0; f &lt; edited.frames(); ++f) {
+      double t = f * edited.interval;
+      auto a = forward_kinematics(sample(edited, t)),
+           b = forward_kinematics(sample(fixed.motion, t));
+      for (const auto &amp;plant : plants)
+        if (t + 1e-10 &gt;= plant.begin &amp;&amp; t - 1e-10 &lt;= plant.end) {
+          int ankle = limbs[plant.limb].chain[2];
+          Eigen::Vector3d ah =
+              a[ankle].block&lt;3, 1&gt;(0, 3) + a[ankle].block&lt;3, 3&gt;(0, 0) * limbs[plant.limb].heel;
+          before = std::max(before, (ah - *plant.heel).norm());
+        }
+      for (std::size_t l = 0; l &lt; limbs.size(); ++l) {
+        after = std::max(
+            {after, double(fixed.reports[f].heel_error[l]), double(fixed.reports[f].toe_error[l])});
+        penetration = std::max(penetration, double(fixed.reports[f].penetration[l]));
+      }
+      auto positions = joint_positions(sample(fixed.motion, t));
+      for (std::size_t j = 0; j &lt; positions.size(); ++j)
+        if (!previous.empty())
+          step = std::max(step, (positions[j] - previous[j]).norm());
+      previous = positions;
+    }
+    std::cout &lt;&lt; fixed.motion.frames() &lt;&lt; &quot; frames; plant error &quot; &lt;&lt; before &lt;&lt; &quot; -&gt; &quot; &lt;&lt; after
+              &lt;&lt; &quot; m; max joint step &quot; &lt;&lt; step &lt;&lt; &quot; m; sole penetration &quot; &lt;&lt; penetration &lt;&lt; &quot; m\n&quot;;
+    if (!fixed.satisfied || after &gt; 1e-4 || step &gt; .12)
+      throw std::runtime_error(&quot;Footskate example quality bounds exceeded&quot;);
+    if (argc &gt; 1) {
+      std::string mode = argv[1];
+      if (mode == &quot;--export&quot; &amp;&amp; argc == 3) {
+        auto output = fixed.motion;
+        output.events.clear();
+        save_bvh(argv[2], output);
+        std::cout &lt;&lt; &quot;BVH omits source event tracks\n&quot;;
+      } else {
+#ifdef ANIMA_CLASSICAL_VIEWER
+        if (mode != &quot;--view&quot; &amp;&amp; (mode != &quot;--sequence&quot; || argc != 3))
+          throw std::invalid_argument(&quot;Use --view, --sequence directory, or --export file.bvh&quot;);
+        Viewer viewer;
+        viewer.add_motion(edited, &quot;Edited motion&quot;);
+        viewer.add_motion(fixed.motion, &quot;Foot plants restored&quot;);
+        viewer.set_color(0, {.48f, .55f, .62f});
+        viewer.set_color(1, {.30f, .46f, .64f});
+        viewer.set_environment(viewer_style(ViewerStyle::Studio));
+        viewer.add_plane(200, 200);
+        viewer.set_root_trails_visible(false);
+        viewer.set_camera({{0, .85f, 0}, .6f, .18f, 3.2f});
+        viewer.set_follow_target({0, -1, {0, .85f, 0}});
+        viewer.set_follow(true);
+        viewer.set_playing(true);
+        ViewerOptions view;
+        view.title = &quot;libanima | Footskate cleanup&quot;;
+        view.width = 1280;
+        view.height = 720;
+        if (mode == &quot;--sequence&quot;) {
+          view.visible = false;
+          view.frame_limit = int(edited.frames());
+          view.fixed_step = edited.interval;
+          view.sequence = argv[2];
+          view.show_controls = false;
+          view.throw_on_render_error = true;
+        }
+        viewer.launch(view);
+#else
+        throw std::invalid_argument(&quot;Build the viewer to display the example&quot;);
+#endif
+      }
+    }
+  } catch (const std::exception &amp;e) {
+    std::cerr &lt;&lt; e.what() &lt;&lt; &#x27;\n&#x27;;
+    return 1;
+  }
+}
+</code></pre></details><p>Shared example helpers: <a href="source/classical_view.h" download><code>classical_view.h</code></a> · <a href="source/procedural.h" download><code>procedural.h</code></a>. Build the example from the source checkout using the commands above.</p><h2 id="api-used-here">API used here</h2><div class="api-links"><a href="function-setup-foot-landmarks.html"><code>setup_foot_landmarks</code></a><a href="type-footsetupt.html"><code>FootSetupT</code></a><a href="type-footlandmarkhintst.html"><code>FootLandmarkHintsT</code></a><a href="type-footlandmarksource.html"><code>FootLandmarkSource</code></a><a href="type-footlandmarkoptions.html"><code>FootLandmarkOptions</code></a><a href="type-footlimbt.html"><code>FootLimbT</code></a><a href="type-footplantt.html"><code>FootPlantT</code></a><a href="type-footskateoptions.html"><code>FootskateOptions</code></a><a href="function-footplants.html"><code>footplants</code></a><a href="function-cleanup-footskate.html"><code>cleanup_footskate</code></a><a href="type-footskateresultt.html"><code>FootskateResultT</code></a><a href="type-footskatemethod.html"><code>FootskateMethod</code></a></div><section class="next-reading"><h2 id="continue-from-here">Continue from here</h2><p>These workflows use this operation.</p><ul><li><a href="tutorial-imported-character.html">Animate an imported character</a></li></ul><p>Related operations: <a href="tutorial-terrain.html">Place feet on triangle terrain</a>.</p></section><nav class="lesson-nav" aria-label="Related learning pages"><span>Previous in this topic<br><a href="tutorial-temporal-contacts.html">Refine contacts over time</a></span><a href="tutorials.html#constraints">All constraints and interaction tutorials</a><span>Next in this topic<br><a href="tutorial-terrain.html">Place feet on triangle terrain</a></span></nav><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

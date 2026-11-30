@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Connect input, retargeting, contact refinement, mesh clearance, comparison, and export in a reusable C++ workflow."><title>Adapt external motion to character geometry · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a class="active" aria-current="location" href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="false" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources" hidden><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="examples.html">Workflow examples</a><span aria-hidden="true">/</span><span aria-current="page">Adapt external motion to character geometry</span></nav><div class="eyebrow"><a href="examples.html">Workflow example</a> · Viewer and glTF</div><h1>Adapt external motion to character geometry</h1><p class="lead">Connect input, retargeting, contact refinement, mesh clearance, comparison, and export in a reusable C++ workflow.</p><details class="page-contents"><summary>On this page</summary><nav aria-label="On this page"><a href="#build-and-run" class="toc-level-2">Build and run</a><a href="#follow-a-saved-adaptation-recipe" class="toc-level-2">Follow a saved adaptation recipe</a><a href="#separate-transfer-contacts-and-clearance" class="toc-level-2">Separate transfer, contacts, and clearance</a><a href="#inspect-each-result-independently" class="toc-level-2">Inspect each result independently</a><a href="#reuse-the-files-and-change-one-stage" class="toc-level-2">Reuse the files and change one stage</a><a href="#example-program" class="toc-level-2">Example program</a><a href="#api-used-here" class="toc-level-2">API used here</a><a href="#continue-from-here" class="toc-level-2">Continue from here</a></nav></details><div class="lesson-context"><span>Useful background</span><div><a href="tutorial-joint-tracks.html">Import joint positions or rotations</a> · <a href="tutorial-retarget-workflow.html">Map, calibrate, and preview retargeting</a> · <a href="tutorial-temporal-contacts.html">Refine contacts over time</a> · <a href="tutorial-geometry-motion.html">Adapt motion around moving geometry</a> · <a href="tutorial-reusable-workflows.html">Save and update animation workflows</a></div></div><figure class="tutorial-image"><video id="motion-0" poster="assets/tutorial-external-adaptation.png?v=7387bce380e4" controls playsinline preload="metadata" class="motion-video" aria-label="From left: slender transfer and adaptation, then broader transfer and adaptation. Gray and blue compare the same timeline. The broader torso requires the arm correction."><source src="assets/external-adaptation.mp4?v=ffb8f5dd7e37" type="video/mp4"></video><figcaption>From left: slender transfer and adaptation, then broader transfer and adaptation. Gray and blue compare the same timeline. The broader torso requires the arm correction. <a href="assets/tutorial-external-adaptation.png">Open still image</a>.</figcaption></figure><h2 id="build-and-run">Build and run</h2>
+<p>Run these commands from the libanima source directory. Optional dependency details are in <a href="modules.html">Modules</a>.</p>
+<pre><code>cmake -S . -B build-viewer -DCMAKE_BUILD_TYPE=Release -DANIMA_BUILD_VIEWER=ON -DANIMA_BUILD_GLTF=ON
+cmake --build build-viewer --target anima_external_motion anima_cli --parallel</code></pre><pre><code>./build-viewer/anima_external_motion --output external-output</code></pre><h2 id="follow-a-saved-adaptation-recipe">Follow a saved adaptation recipe</h2>
+<p>This example connects existing operations through <code>Workflow</code>: external input, skeletal transfer, temporal contact refinement, selected mesh-pair correction, measurement, and export. Every numerical operation remains callable directly. The original input and transferred motion remain available for comparison. No trained model or physics engine is required.</p>
+<pre><code>#include &lt;anima/workflow.h&gt;
+auto recipe = anima::decode_workflow(anima::read_json(&quot;recipe.json&quot;));
+anima::Workflow workflow(recipe, anima::builtin_workflow_operations(), recipe_directory);
+auto run = anima::export_workflow(workflow, output_directory);
+anima::write_json(output_directory / &quot;run.json&quot;, anima::encode(run));</code></pre>
+<p>Run the example without asset arguments to generate original slender and broader characters. Both use the same six-second reaching input, with separate skeleton proportions and torso surfaces. The slimmer target already clears the selected regions. The broader target initially intersects them and receives a shoulder/elbow correction. The demonstration selects the left forearm/hand against the torso. Other body regions are outside that query.</p>
+<h2 id="separate-transfer-contacts-and-clearance">Separate transfer, contacts, and clearance</h2>
+<p>The recipe first maps source joints to each target and scales root displacement explicitly. The two ankle position attachments are captured on the transferred standing motion and saved as authored schedules. Their anchors remain fixed while geometry changes the arm. For walking data, supply reviewed stance intervals rather than the all-duration contacts used by this standing reach.</p>
+<p><code>refine_contacts</code> operates across time. <code>refine_geometry_contacts</code> then keeps those preservation priorities ahead of selected surface clearance. Mesh names come from the loaded character, since format import can change exporter mesh names. The example selects them by reviewed rigid skin joints and saves the resulting names in the recipe. For blended imported skins, choose the relevant meshes or construct reviewed surface regions, as in the <a href="tutorial-retarget-geometry.html">Rocketbox geometry example</a>.</p>
+<pre><code>{&quot;id&quot;:&quot;geometry&quot;, &quot;operation&quot;:&quot;refine_geometry_contacts&quot;,
+ &quot;inputs&quot;:[&quot;contact_motion&quot;,&quot;contacts&quot;],
+ &quot;parameters&quot;:{
+   &quot;pairs&quot;:[{&quot;first&quot;:[&quot;LeftElbow/0&quot;,&quot;LeftWrist/0&quot;],
+             &quot;second&quot;:[&quot;Root/0&quot;,&quot;Spine/0&quot;]}],
+   &quot;rotations&quot;:[&quot;LeftShoulder&quot;,&quot;LeftElbow&quot;], &quot;translations&quot;:[],
+   &quot;safety_margin&quot;:0.008, &quot;pin_endpoints&quot;:false}}</code></pre>
+<p>Replace the example GLB mesh names with those of your target character. Explicit empty translation variables keep the root and bone offsets fixed. The geometry operation uses the existing LBS interval checker and local kinematic correction. It reports collision witnesses and unresolved intervals separately; it does not treat a budget limit as evidence of separation. See <a href="tutorial-geometry-motion.html">motion geometry</a> for the displacement bounds and refinement behavior.</p>
+<h2 id="inspect-each-result-independently">Inspect each result independently</h2>
+<p><code>run.json</code> retains each executed stage&#x27;s diagnostics and time. Fitting, when selected, reports its observation RMS, skipped samples, objective history, and termination. Contact refinement reports its constraint residuals. Geometry reports the selected intervals before and after correction, whether they were certified clear, and whether preservation constraints were satisfied. <code>contact-metrics.json</code> and <code>change-metrics.json</code> retain contact errors and changes relative to skeletal transfer. There is no combined quality score.</p>
+<p>For the two example characters, the selected mesh intervals are certified clear after adaptation and the requested contact constraints are satisfied. The slimmer target requires no geometry iteration; the broader target uses one. The clearance guarantee covers the selected surface pairs at the specified clearance margin and interpolation. The viewer shows gray transferred motion beside blue adapted motion for each geometry.</p>
+<h2 id="reuse-the-files-and-change-one-stage">Reuse the files and change one stage</h2>
+<p>The output contains <code>rotations.json</code>, <code>positions.json</code>, <code>tracks.npz</code>, the standing prior <code>initial.anima</code>, and a subdirectory for each target. Each target directory retains its GLB, mapping, contact schedule, recipe, stage report, and exported native motions. Default recipes use relative paths, so the generated input directory can be moved. Download the <a href="downloads/libanima-external-motion.zip">example inputs and recipes</a> to inspect them without generating the fixtures.</p>
+<pre><code>./build-viewer/anima workflow external-output/broad/recipe.json replay-output
+./build-viewer/anima workflow external-output/broad/position-recipe.json fitted-replay-output</code></pre>
+<p>The second recipe uses the position observations and a standing prior, with the same shoulder/elbow variables as the input tutorial. It does not derive the prior from the supplied rotation animation.</p>
+<p>Changing a node&#x27;s parameters in C++ invalidates its dependents. Call <code>workflow.track_file_inputs()</code> to detect changes to source files, referenced motion arrays, and external glTF geometry and images on the next evaluation. Register files read by custom operations with <code>workflow.watch_files(node_id, paths)</code>. The existing <a href="workflow-recipes.html">recipe reference</a> explains exports and cache behavior.</p>
+<p>To use position input, choose <code>fit_position_tracks</code>, or <code>fit_position_tracks_from_motion</code> with an initial-motion input. The <a href="tutorial-joint-tracks.html">two-path tutorial</a> explains reconstruction and ambiguity. Supply your own target, mapping, schedule, and surface selections for another rig. The generated humanoid demonstration does not invent those choices for arbitrary characters. Use <code>refine_geometry</code> when no contact schedule is requested. Use the lower-level typed APIs or a registered callback for settings beyond the workflow wrappers.</p><h2 id="example-program">Example program</h2><p><a href="source/71_external_motion.cpp" download>Download 71_external_motion.cpp</a>. This is the source used by the build target above.</p><details class="declaration"><summary>Read the C++ source</summary><pre><code>// SPDX-License-Identifier: MPL-2.0
+#include &quot;external_motion_scene.h&quot;
+#include &quot;rigged_capsules.h&quot;
+#include &quot;workflow_common.h&quot;
+#include &lt;anima/gltf.h&gt;
+#include &lt;anima/motion_input_io.h&gt;
+#include &lt;anima/workflow.h&gt;
+using namespace anima;
+namespace {
+ContactSchedule planted(const SampledMotion &amp;motion) {
+  ContactSchedule s;
+  s.skeleton = motion.skeleton;
+  s.start = motion.start;
+  s.end = motion.end();
+  auto p = sample(motion, motion.start);
+  for (const char *name : {&quot;LeftAnkle&quot;, &quot;RightAnkle&quot;}) {
+    Attachment a;
+    a.begin = s.start;
+    a.end = s.end;
+    a.local_target = capture_target(p, p.skeleton-&gt;find_joint(name));
+    s.attachments.push_back(a);
+  }
+  return s;
+}
+} // namespace
+int main(int argc, char **argv) {
+  try {
+    workflows::Args args(argc, argv);
+    std::filesystem::create_directories(args.output);
+    const bool fixture = args.source.empty();
+    auto original = examples::external_motion::reach();
+    if (fixture) {
+      examples::external_motion::input_files(original, args.output);
+      args.source = std::filesystem::absolute(args.output / &quot;rotations.json&quot;);
+    }
+    auto kind = read_json(args.source).at(&quot;kind&quot;).get&lt;std::string&gt;();
+    WorkflowNode source{&quot;source&quot;,
+                        kind == &quot;rotations&quot; ? &quot;load_rotation_tracks&quot; : &quot;fit_position_tracks&quot;,
+                        {},
+                        {{&quot;path&quot;, std::filesystem::absolute(args.source).string()}}};
+    if (kind != &quot;rotations&quot; &amp;&amp; kind != &quot;positions&quot;)
+      throw std::invalid_argument(&quot;Select a rotation or position description&quot;);
+    Workflow source_workflow({{source}, {}});
+    auto source_run = source_workflow.evaluate({&quot;source&quot;});
+    auto input = std::get&lt;ImportedAsset&gt;(*source_run.outputs.at(&quot;source&quot;));
+    // This shipped fixture uses named humanoid joints. Other rigs supply their own
+    // target, mapping, schedule, and pair selections through a saved workflow.
+    for (auto name :
+         {&quot;LeftShoulder&quot;, &quot;LeftElbow&quot;, &quot;LeftWrist&quot;, &quot;Chest&quot;, &quot;Spine&quot;, &quot;LeftAnkle&quot;, &quot;RightAnkle&quot;})
+      workflows::require(
+          input.motion.motion.skeleton-&gt;find_joint(name) &gt;= 0,
+          &quot;Fixture needs named humanoid joints; use your own workflow selections for another rig&quot;);
+#ifdef ANIMA_WORKFLOW_VIEWER
+    Viewer viewer;
+#endif
+    Json outcomes = Json::array();
+    for (int variant = 0; variant &lt; 2; ++variant) {
+      const std::string name = variant == 0 ? &quot;slender&quot; : &quot;broad&quot;;
+      auto dir = args.output / name;
+      std::filesystem::create_directories(dir);
+      const double scale = variant == 0 ? .92 : 1.12;
+      auto joints = input.motion.motion.skeleton-&gt;joints();
+      for (auto &amp;j : joints)
+        j.rest.translation *= scale;
+      auto rig = std::make_shared&lt;const Skeleton&gt;(joints);
+      auto target = examples::rigged_capsules(rig, 1, 8);
+      // Change torso breadth independently of bone lengths and arm radius.
+      const auto rest = joint_positions(rest_pose(rig));
+      for (auto &amp;mesh : target.meshes) {
+        mesh.material.base_color = {.30, .46, .64, 1};
+        if (mesh.name == &quot;Chest surface&quot; || mesh.name == &quot;Spine surface&quot;) {
+          const auto center = rest[mesh.mesh_node];
+          for (int k = 0; k &lt; mesh.positions.rows(); ++k) {
+            mesh.positions(k, 0) =
+                center.x() + (mesh.positions(k, 0) - center.x()) * (variant == 0 ? 2. : 4.);
+            mesh.positions(k, 2) =
+                center.z() + (mesh.positions(k, 2) - center.z()) * (variant == 0 ? 2. : 4.);
+          }
+          mesh.normals = vertex_normals(mesh.positions, mesh.triangles);
+        }
+      }
+      save_gltf(dir / &quot;target.glb&quot;, target);
+      // Importers choose mesh identities; select the loaded surface names by their
+      // reviewed rigid skin joint, rather than assuming exporter names survive.
+      const auto loaded = load_asset(dir / &quot;target.glb&quot;);
+      std::vector&lt;std::string&gt; arm_meshes, torso_meshes;
+      for (const auto &amp;mesh : loaded.character.meshes) {
+        if (mesh.joint_nodes.size() != 1)
+          continue;
+        const auto &amp;joint_name = loaded.character.skeleton-&gt;joints()[mesh.joint_nodes[0]].name;
+        if (joint_name == &quot;LeftElbow&quot; || joint_name == &quot;LeftWrist&quot;)
+          arm_meshes.push_back(mesh.name);
+        if (joint_name == &quot;Root&quot; || joint_name == &quot;Spine&quot;)
+          torso_meshes.push_back(mesh.name);
+      }
+      const auto map = map_by_name(*input.motion.motion.skeleton, *rig);
+      write_json(dir / &quot;map.json&quot;, encode(map));
+      RetargetOptions ro;
+      ro.root_scale = scale;
+      const auto transferred = retarget(input.motion.motion, rig, map, ro).motion;
+      const auto schedule = planted(transferred);
+      write_json(dir / &quot;contacts.json&quot;, encode(schedule));
+      WorkflowRecipe recipe;
+      auto recipe_source = source;
+      if (fixture)
+        recipe_source.parameters[&quot;path&quot;] = &quot;../rotations.json&quot;;
+      recipe.nodes = {recipe_source,
+                      {&quot;target&quot;, &quot;load_motion&quot;, {}, {{&quot;path&quot;, &quot;target.glb&quot;}}},
+                      {&quot;transfer&quot;,
+                       &quot;retarget&quot;,
+                       {&quot;source&quot;, &quot;target&quot;},
+                       {{&quot;map&quot;, &quot;map.json&quot;}, {&quot;root_scale&quot;, scale}}},
+                      {&quot;contacts&quot;, &quot;load_schedule&quot;, {}, {{&quot;path&quot;, &quot;contacts.json&quot;}}},
+                      {&quot;contact_motion&quot;,
+                       &quot;refine_contacts&quot;,
+                       {&quot;transfer&quot;, &quot;contacts&quot;},
+                       {{&quot;settings&quot;, {{&quot;max_iterations&quot;, 5}}}}},
+                      {&quot;geometry&quot;,
+                       &quot;refine_geometry_contacts&quot;,
+                       {&quot;contact_motion&quot;, &quot;contacts&quot;},
+                       {{&quot;pairs&quot;, Json::array({{{&quot;first&quot;, arm_meshes}, {&quot;second&quot;, torso_meshes}}})},
+                        {&quot;rotations&quot;, {&quot;LeftShoulder&quot;, &quot;LeftElbow&quot;}},
+                        {&quot;translations&quot;, Json::array()},
+                        {&quot;max_queries&quot;, 30000},
+                        {&quot;safety_margin&quot;, .008},
+                        {&quot;temporal_iterations&quot;, 8},
+                        {&quot;max_refinements&quot;, 2},
+                        {&quot;pin_endpoints&quot;, false}}},
+                      {&quot;contact_metrics&quot;, &quot;evaluate_contacts&quot;, {&quot;geometry&quot;, &quot;contacts&quot;}},
+                      {&quot;change_metrics&quot;, &quot;compare&quot;, {&quot;transfer&quot;, &quot;geometry&quot;}}};
+      recipe.exports = {{&quot;transfer&quot;, &quot;baseline.anima&quot;},
+                        {&quot;geometry&quot;, &quot;adapted.anima&quot;},
+                        {&quot;contact_metrics&quot;, &quot;contact-metrics.json&quot;},
+                        {&quot;change_metrics&quot;, &quot;change-metrics.json&quot;}};
+      write_json(dir / &quot;recipe.json&quot;, encode(recipe));
+      if (fixture) {
+        auto position_recipe = recipe;
+        position_recipe.nodes[0] = {&quot;source&quot;,
+                                    &quot;fit_position_tracks_from_motion&quot;,
+                                    {&quot;initial&quot;},
+                                    {{&quot;path&quot;, &quot;../positions.json&quot;},
+                                     {&quot;rotations&quot;, {&quot;LeftShoulder&quot;, &quot;LeftElbow&quot;}},
+                                     {&quot;translations&quot;, Json::array()},
+                                     {&quot;pose_weight&quot;, .00001},
+                                     {&quot;acceleration_weight&quot;, .00001},
+                                     {&quot;max_iterations&quot;, 80}}};
+        position_recipe.nodes.push_back(
+            {&quot;initial&quot;, &quot;load_motion&quot;, {}, {{&quot;path&quot;, &quot;../initial.anima&quot;}}});
+        write_json(dir / &quot;position-recipe.json&quot;, encode(position_recipe));
+      }
+      Workflow workflow(decode_workflow(read_json(dir / &quot;recipe.json&quot;)),
+                        builtin_workflow_operations(), dir);
+      auto run = export_workflow(workflow, dir / &quot;results&quot;);
+      write_json(dir / &quot;run.json&quot;, encode(run));
+      const auto &amp;baseline = std::get&lt;ImportedAsset&gt;(*run.outputs.at(&quot;transfer&quot;));
+      const auto &amp;adapted = std::get&lt;ImportedAsset&gt;(*run.outputs.at(&quot;geometry&quot;));
+      for (const auto &amp;stage : run.stages)
+        if (stage.node == &quot;geometry&quot;) {
+          outcomes.push_back({{&quot;target&quot;, name}, {&quot;geometry&quot;, stage.diagnostics}});
+          std::cout &lt;&lt; name &lt;&lt; &quot;: selected-pair clearance &quot;
+                    &lt;&lt; stage.diagnostics.at(&quot;collision_free&quot;) &lt;&lt; &quot;, constraints &quot;
+                    &lt;&lt; stage.diagnostics.at(&quot;constraints_satisfied&quot;) &lt;&lt; &#x27;\n&#x27;;
+        }
+#ifdef ANIMA_WORKFLOW_VIEWER
+      if (args.visual()) {
+        auto before = baseline.character;
+        for (auto &amp;mesh : before.meshes)
+          mesh.material.base_color = {.48, .55, .62, 1};
+        viewer.add_character(before, baseline.motion.motion, name + &quot; / transfer&quot;);
+        viewer.add_character(adapted.character, adapted.motion.motion, name + &quot; / adapted&quot;);
+      }
+#endif
+    }
+    write_json(args.output / &quot;results.json&quot;, outcomes);
+#ifdef ANIMA_WORKFLOW_VIEWER
+    if (args.visual()) {
+      workflows::style(viewer);
+      viewer.set_mesh_visible(true);
+      viewer.set_skeleton_visible(false);
+      viewer.set_root_trails_visible(false);
+      viewer.set_camera({{0, .9f, 0}, .35f, .18f, 3.3f});
+      examples::external_motion::show(viewer, args, 3);
+    }
+#endif
+  } catch (const std::exception &amp;e) {
+    std::cerr &lt;&lt; e.what() &lt;&lt; &#x27;\n&#x27;;
+    return 1;
+  }
+}
+</code></pre></details><p>Shared example helpers: <a href="source/external_motion_scene.h" download><code>external_motion_scene.h</code></a> · <a href="source/rigged_capsules.h" download><code>rigged_capsules.h</code></a> · <a href="source/workflow_common.h" download><code>workflow_common.h</code></a>. Build the example from the source checkout using the commands above.</p><h2 id="api-used-here">API used here</h2><div class="api-links"><a href="type-workflow.html"><code>Workflow</code></a><a href="function-builtin-workflow-operations.html"><code>builtin_workflow_operations</code></a><a href="function-export-workflow.html"><code>export_workflow</code></a><a href="function-retarget.html"><code>retarget</code></a><a href="function-refine-temporal.html"><code>refine_temporal</code></a><a href="function-refine-geometry-motion.html"><code>refine_geometry_motion</code></a></div><section class="next-reading"><h2 id="continue-from-here">Continue from here</h2><p>Use the background tutorials above to change one operation, or explore another <a href="examples.html">workflow example</a>.</p></section><nav class="lesson-nav" aria-label="Related learning pages"><a href="examples.html">All workflow examples</a><a href="tutorials.html">Browse individual operations</a></nav><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

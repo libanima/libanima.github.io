@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Find corresponding surface samples around mapped bones on two characters. Include &lt;anima/surface_atlas.h&gt;."><title>surface_atlas.h · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a class="active" aria-current="location" href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="false" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources" hidden><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="api.html">API reference</a><span aria-hidden="true">/</span><span aria-current="page">surface_atlas.h</span></nav><h1>surface_atlas.h</h1><p>Find corresponding surface samples around mapped bones on two characters. Include <code>&lt;anima/surface_atlas.h&gt;</code>.</p><a href="source/surface_atlas.h" download>Download header</a><pre class="source"><code><span id="L1" class="source-line"><a class="line-no" href="#L1">1</a>// SPDX-License-Identifier: MPL-2.0</span>
+<span id="L2" class="source-line"><a class="line-no" href="#L2">2</a>#pragma once</span>
+<span id="L3" class="source-line"><a class="line-no" href="#L3">3</a>#include &quot;surface_retarget.h&quot;</span>
+<span id="L4" class="source-line"><a class="line-no" href="#L4">4</a></span>
+<span id="L5" class="source-line"><a class="line-no" href="#L5">5</a>namespace anima {</span>
+<span id="L6" class="source-line"><a class="line-no" href="#L6">6</a>enum class AtlasStatus {</span>
+<span id="L7" class="source-line"><a class="line-no" href="#L7">7</a>  Matched,</span>
+<span id="L8" class="source-line"><a class="line-no" href="#L8">8</a>  Supplied,</span>
+<span id="L9" class="source-line"><a class="line-no" href="#L9">9</a>  Skipped,</span>
+<span id="L10" class="source-line"><a class="line-no" href="#L10">10</a>  Unmapped,</span>
+<span id="L11" class="source-line"><a class="line-no" href="#L11">11</a>  TopologyMismatch,</span>
+<span id="L12" class="source-line"><a class="line-no" href="#L12">12</a>  ZeroLength,</span>
+<span id="L13" class="source-line"><a class="line-no" href="#L13">13</a>  AmbiguousFrame,</span>
+<span id="L14" class="source-line"><a class="line-no" href="#L14">14</a>  MissingSurface,</span>
+<span id="L15" class="source-line"><a class="line-no" href="#L15">15</a>  MultipleSurfaces,</span>
+<span id="L16" class="source-line"><a class="line-no" href="#L16">16</a>  OutsideSurface,</span>
+<span id="L17" class="source-line"><a class="line-no" href="#L17">17</a>  GrazingSurface</span>
+<span id="L18" class="source-line"><a class="line-no" href="#L18">18</a>};</span>
+<span id="L19" class="source-line"><a class="line-no" href="#L19">19</a>/// Short stable diagnostic label; unknown enum values return &quot;unknown&quot;.</span>
+<span id="L20" class="source-line"><a class="line-no" href="#L20">20</a>const char *atlas_status_name(AtlasStatus status);</span>
+<span id="L21" class="source-line"><a class="line-no" href="#L21">21</a>/// Stable identity within the caller&#x27;s sampling layout. bone is a TARGET child</span>
+<span id="L22" class="source-line"><a class="line-no" href="#L22">22</a>/// joint; its parent-to-child segment defines the cross-section axis.</span>
+<span id="L23" class="source-line"><a class="line-no" href="#L23">23</a>struct AtlasKey {</span>
+<span id="L24" class="source-line"><a class="line-no" href="#L24">24</a>  int bone = -1, station = 0, angle = 0;</span>
+<span id="L25" class="source-line"><a class="line-no" href="#L25">25</a>  bool operator&lt;(const AtlasKey &amp;b) const;</span>
+<span id="L26" class="source-line"><a class="line-no" href="#L26">26</a>};</span>
+<span id="L27" class="source-line"><a class="line-no" href="#L27">27</a>struct AtlasFrameHint {</span>
+<span id="L28" class="source-line"><a class="line-no" href="#L28">28</a>  int target_bone = -1;</span>
+<span id="L29" class="source-line"><a class="line-no" href="#L29">29</a>  std::optional&lt;Eigen::Vector3d&gt; source_radial, target_radial; // Calibration WORLD vectors.</span>
+<span id="L30" class="source-line"><a class="line-no" href="#L30">30</a>};</span>
+<span id="L31" class="source-line"><a class="line-no" href="#L31">31</a>template &lt;class S&gt; struct AtlasOverrideT {</span>
+<span id="L32" class="source-line"><a class="line-no" href="#L32">32</a>  AtlasKey key;</span>
+<span id="L33" class="source-line"><a class="line-no" href="#L33">33</a>  std::optional&lt;SurfaceCorrespondenceT&lt;S&gt;&gt; correspondence; // Empty explicitly skips this sample.</span>
+<span id="L34" class="source-line"><a class="line-no" href="#L34">34</a>};</span>
+<span id="L35" class="source-line"><a class="line-no" href="#L35">35</a>enum class AtlasLayer { RequireUnique, InnermostOutward, OutermostOutward };</span>
+<span id="L36" class="source-line"><a class="line-no" href="#L36">36</a>template &lt;class S&gt; struct SurfaceAtlasOptionsT {</span>
+<span id="L37" class="source-line"><a class="line-no" href="#L37">37</a>  std::vector&lt;int&gt; target_bones; // Empty selects all nonroot segments, including end sites.</span>
+<span id="L38" class="source-line"><a class="line-no" href="#L38">38</a>  std::vector&lt;double&gt; stations{.2, .5, .8}; // Strictly increasing fractions inside (0,1).</span>
+<span id="L39" class="source-line"><a class="line-no" href="#L39">39</a>  int radial_samples = 8;</span>
+<span id="L40" class="source-line"><a class="line-no" href="#L40">40</a>  double min_influence = .5;         // Barycentric weight on either segment endpoint.</span>
+<span id="L41" class="source-line"><a class="line-no" href="#L41">41</a>  double max_radius_ratio = 1.5;     // Ray length / segment length.</span>
+<span id="L42" class="source-line"><a class="line-no" href="#L42">42</a>  double merge_tolerance = 1e-5;     // Same-mesh seam hit tolerance / segment length.</span>
+<span id="L43" class="source-line"><a class="line-no" href="#L43">43</a>  double min_normal_alignment = .05; // Outward face normal dot outward ray.</span>
+<span id="L44" class="source-line"><a class="line-no" href="#L44">44</a>  std::size_t max_samples = 100000, max_candidates = 64;</span>
+<span id="L45" class="source-line"><a class="line-no" href="#L45">45</a>  Eigen::Quaterniond world_alignment = Eigen::Quaterniond::Identity();</span>
+<span id="L46" class="source-line"><a class="line-no" href="#L46">46</a>  std::vector&lt;std::size_t&gt; source_meshes, target_meshes; // Empty uses all meshes.</span>
+<span id="L47" class="source-line"><a class="line-no" href="#L47">47</a>  std::vector&lt;AtlasFrameHint&gt; frames;</span>
+<span id="L48" class="source-line"><a class="line-no" href="#L48">48</a>  std::vector&lt;AtlasOverrideT&lt;S&gt;&gt; overrides;</span>
+<span id="L49" class="source-line"><a class="line-no" href="#L49">49</a>  AtlasLayer source_layer = AtlasLayer::RequireUnique, target_layer = AtlasLayer::RequireUnique;</span>
+<span id="L50" class="source-line"><a class="line-no" href="#L50">50</a>};</span>
+<span id="L51" class="source-line"><a class="line-no" href="#L51">51</a>template &lt;class S&gt; struct AtlasHitT {</span>
+<span id="L52" class="source-line"><a class="line-no" href="#L52">52</a>  MeshLandmark landmark;</span>
+<span id="L53" class="source-line"><a class="line-no" href="#L53">53</a>  Vec3&lt;S&gt; position, normal;</span>
+<span id="L54" class="source-line"><a class="line-no" href="#L54">54</a>  S radius = 0, influence = 0;</span>
+<span id="L55" class="source-line"><a class="line-no" href="#L55">55</a>};</span>
+<span id="L56" class="source-line"><a class="line-no" href="#L56">56</a>template &lt;class S&gt; struct AtlasSampleT {</span>
+<span id="L57" class="source-line"><a class="line-no" href="#L57">57</a>  AtlasKey key;</span>
+<span id="L58" class="source-line"><a class="line-no" href="#L58">58</a>  int source_bone = -1;</span>
+<span id="L59" class="source-line"><a class="line-no" href="#L59">59</a>  AtlasStatus status = AtlasStatus::MissingSurface;</span>
+<span id="L60" class="source-line"><a class="line-no" href="#L60">60</a>  AtlasStatus source_status = AtlasStatus::MissingSurface;</span>
+<span id="L61" class="source-line"><a class="line-no" href="#L61">61</a>  AtlasStatus target_status = AtlasStatus::MissingSurface;</span>
+<span id="L62" class="source-line"><a class="line-no" href="#L62">62</a>  int correspondence = -1; // Index in result.correspondences, or -1 if unresolved/skipped.</span>
+<span id="L63" class="source-line"><a class="line-no" href="#L63">63</a>  std::vector&lt;AtlasHitT&lt;S&gt;&gt; source_hits, target_hits; // Inspection, not a confidence probability.</span>
+<span id="L64" class="source-line"><a class="line-no" href="#L64">64</a>  int selected_source = -1, selected_target = -1;</span>
+<span id="L65" class="source-line"><a class="line-no" href="#L65">65</a>};</span>
+<span id="L66" class="source-line"><a class="line-no" href="#L66">66</a>template &lt;class S&gt; struct SurfaceAtlasT {</span>
+<span id="L67" class="source-line"><a class="line-no" href="#L67">67</a>  std::vector&lt;SurfaceCorrespondenceT&lt;S&gt;&gt; correspondences;</span>
+<span id="L68" class="source-line"><a class="line-no" href="#L68">68</a>  std::vector&lt;AtlasSampleT&lt;S&gt;&gt; samples;</span>
+<span id="L69" class="source-line"><a class="line-no" href="#L69">69</a>  std::size_t matched = 0, supplied = 0, skipped = 0, unresolved = 0;</span>
+<span id="L70" class="source-line"><a class="line-no" href="#L70">70</a>};</span>
+<span id="L71" class="source-line"><a class="line-no" href="#L71">71</a>/// Samples shared longitudinal/radial coordinates on mapped parent-child bones.</span>
+<span id="L72" class="source-line"><a class="line-no" href="#L72">72</a>/// Calibration poses must describe corresponding anatomy; affine scales are retained.</span>
+<span id="L73" class="source-line"><a class="line-no" href="#L73">73</a>/// world_alignment rotates source calibration WORLD directions into the target</span>
+<span id="L74" class="source-line"><a class="line-no" href="#L74">74</a>/// frame. Minimal swing aligns each bone direction, without inferring anatomical</span>
+<span id="L75" class="source-line"><a class="line-no" href="#L75">75</a>/// twist. Supply radial frame hints when rest conventions or twist differ.</span>
+<span id="L76" class="source-line"><a class="line-no" href="#L76">76</a>/// Rays require a single outward-facing surface in the selected skin region.</span>
+<span id="L77" class="source-line"><a class="line-no" href="#L77">77</a>/// Layered surfaces, reversed winding, missing skin regions, zero bones, and</span>
+<span id="L78" class="source-line"><a class="line-no" href="#L78">78</a>/// antiparallel frame ambiguity are reported rather than silently matched.</span>
+<span id="L79" class="source-line"><a class="line-no" href="#L79">79</a>/// Returned barycentric points remain bound to material triangles during LBS</span>
+<span id="L80" class="source-line"><a class="line-no" href="#L80">80</a>/// and morph evaluation. No topology equality between MESHES is required; mapped</span>
+<span id="L81" class="source-line"><a class="line-no" href="#L81">81</a>/// skeleton edges must be direct parent-child pairs. This is a finite sampling</span>
+<span id="L82" class="source-line"><a class="line-no" href="#L82">82</a>/// scheme, not a whole-surface bijection or an anatomical/semantic guarantee.</span>
+<span id="L83" class="source-line"><a class="line-no" href="#L83">83</a>template &lt;class S&gt;</span>
+<span id="L84" class="source-line"><a class="line-no" href="#L84">84</a>SurfaceAtlasT&lt;S&gt; build_surface_atlas(const CharacterT&lt;S&gt; &amp;source, const PoseT&lt;S&gt; &amp;source_pose,</span>
+<span id="L85" class="source-line"><a class="line-no" href="#L85">85</a>                                     const CharacterT&lt;S&gt; &amp;target, const PoseT&lt;S&gt; &amp;target_pose,</span>
+<span id="L86" class="source-line"><a class="line-no" href="#L86">86</a>                                     const SkeletonMap &amp;map,</span>
+<span id="L87" class="source-line"><a class="line-no" href="#L87">87</a>                                     const SurfaceAtlasOptionsT&lt;S&gt; &amp;options = {});</span>
+<span id="L88" class="source-line"><a class="line-no" href="#L88">88</a>/// Convenience overload using each skeleton&#x27;s rest pose and mesh morph defaults.</span>
+<span id="L89" class="source-line"><a class="line-no" href="#L89">89</a>template &lt;class S&gt;</span>
+<span id="L90" class="source-line"><a class="line-no" href="#L90">90</a>SurfaceAtlasT&lt;S&gt; build_surface_atlas(const CharacterT&lt;S&gt; &amp;source, const CharacterT&lt;S&gt; &amp;target,</span>
+<span id="L91" class="source-line"><a class="line-no" href="#L91">91</a>                                     const SkeletonMap &amp;map,</span>
+<span id="L92" class="source-line"><a class="line-no" href="#L92">92</a>                                     const SurfaceAtlasOptionsT&lt;S&gt; &amp;options = {});</span>
+<span id="L93" class="source-line"><a class="line-no" href="#L93">93</a>using SurfaceAtlas = SurfaceAtlasT&lt;double&gt;;</span>
+<span id="L94" class="source-line"><a class="line-no" href="#L94">94</a>using SurfaceAtlasOptions = SurfaceAtlasOptionsT&lt;double&gt;;</span>
+<span id="L95" class="source-line"><a class="line-no" href="#L95">95</a>using AtlasOverride = AtlasOverrideT&lt;double&gt;;</span>
+<span id="L96" class="source-line"><a class="line-no" href="#L96">96</a>} // namespace anima</span></code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

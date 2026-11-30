@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Combine poses, apply a masked additive action, and smooth a transition between clips."><title>Blend poses and transitions · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"><script defer src="math-config.js?v=22bd75ea6894"></script><script defer src="vendor/mathjax/mml-chtml-nofont.js"></script></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="true" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials"><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a class="active" aria-current="location" href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="false" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources" hidden><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="tutorials.html">Tutorials</a><span aria-hidden="true">/</span><a href="tutorials.html#motion-editing">Motion editing</a><span aria-hidden="true">/</span><span aria-current="page">Blend poses and transitions</span></nav><div class="eyebrow"><a href="tutorials.html#motion-editing">Motion editing</a> · Core library</div><h1>Blend poses and transitions</h1><p class="lead">Combine poses, apply a masked additive action, and smooth a transition between clips.</p><details class="page-contents"><summary>On this page</summary><nav aria-label="On this page"><a href="#build-and-run" class="toc-level-2">Build and run</a><a href="#specify-the-reference" class="toc-level-2">Specify the reference</a><a href="#enter-the-new-motion" class="toc-level-2">Enter the new motion</a><a href="#read-the-full-workflow" class="toc-level-2">Read the full workflow</a><a href="#try-a-change" class="toc-level-2">Try a change</a><a href="#mathematics-behind-the-operation" class="toc-level-2">Mathematics behind the operation</a><a href="#apply-an-additive-rotation" class="toc-level-2">Apply an additive rotation</a><a href="#blend-synchronized-locomotion" class="toc-level-2">Blend synchronized locomotion</a><a href="#combine-a-body-mask-with-an-additive-gesture" class="toc-level-2">Combine a body mask with an additive gesture</a><a href="#limit-a-transition-explicitly" class="toc-level-2">Limit a transition explicitly</a><a href="#check-clearance-between-poses" class="toc-level-2">Check clearance between poses</a><a href="#example-program" class="toc-level-2">Example program</a><a href="#api-used-here" class="toc-level-2">API used here</a><a href="#continue-from-here" class="toc-level-2">Continue from here</a></nav></details><div class="lesson-context"><span>Useful background</span><div><a href="tutorial-skeletons.html">Skeletons, poses, and hierarchies</a></div></div><figure class="tutorial-image"><a href="assets/tutorial-blending.png"><img src="assets/tutorial-blending.png?v=d376cc9f68f3" alt="Original reach (gray) and the result of additive blending, inertial transition, and wrist IK (blue)."></a><figcaption>Original reach (gray) and the result of additive blending, inertial transition, and wrist IK (blue). <a href="assets/tutorial-blending.png">Open full-size image</a>.</figcaption></figure><h2 id="build-and-run">Build and run</h2>
+<p>Run these commands from the libanima source directory. Optional dependency details are in <a href="modules.html">Modules</a>.</p>
+<pre><code>cmake -S . -B build-core -DCMAKE_BUILD_TYPE=Release
+cmake --build build-core --target anima_blend_ik anima_transition_clearance --parallel</code></pre><pre><code>./build-core/anima_blend_ik assets/reach.bvh</code></pre><details class="viewer-build"><summary>Enable interactive viewing</summary><p>To inspect the motion in the viewer, build and run the example with these settings.</p><pre><code>cmake -S . -B build-viewer -DCMAKE_BUILD_TYPE=Release -DANIMA_BUILD_VIEWER=ON
+cmake --build build-viewer --target anima_blend_ik --parallel
+./build-viewer/anima_blend_ik assets/reach.bvh --view</code></pre></details><h2 id="specify-the-reference">Specify the reference</h2>
+<p>An additive edit is defined relative to an explicit reference pose. This program rotates the left shoulder and elbow relative to the rest pose, then applies that difference to the sampled source. Other local transforms are preserved. <code>blend_space_1d()</code> combines the source and variant using a scalar coordinate. When blending sampled motions, the event policy selects the source track or merges both tracks. On aligned grids with slightly rounded frame periods, a marker keeps its fractional frame position on the first motion’s timeline.</p>
+<h2 id="enter-the-new-motion">Enter the new motion</h2>
+<p><code>begin_inertialization()</code> records pose and velocity offsets at the transition boundary. <code>inertialize()</code> evaluates their decay against the changing destination. Elapsed time is explicit, so seeking does not require an internal clock. The original overload uses a fixed-duration quintic decay. Pass <code>InertializationOptions{true}</code> as the last argument to limit each local offset monotonically toward zero. Toward-target channels shorten their duration when needed; incompatible outward velocities are clamped and counted in <code>clamped_velocity_channels</code>. This option preserves the source pose, but clamping a velocity trades its continuity for the offset bound. These low-level offset decays do not impose contact constraints. For joint smoothness with contacts and clearance, use <code>refine_transition()</code> or the constrained motion-matching path described in <a href="tutorial-retrieval.html">retrieval</a>.</p>
+<h2 id="read-the-full-workflow">Read the full workflow</h2>
+<p>After the transition, the example applies a two-bone wrist correction. Its checks distinguish target residual, bone-length change, unchanged joints, and the largest interframe joint step. A small wrist residual alone would not check all of those properties.</p>
+<h2 id="try-a-change">Try a change</h2>
+<p>Change the blend coordinate <code>.8</code> or the transition duration <code>.35 * original.duration()</code>, rebuild, and inspect the result with <code>--view</code> in a viewer build. Keep the same input when comparing settings. Weighted clip blending requires compatible skeletons and sample grids, and event ownership must be selected explicitly.</p>
+<h2 id="mathematics-behind-the-operation">Mathematics behind the operation</h2>
+<p>For joint j, a pose weight wᵢ is multiplied by that pose’s joint mask mᵢⱼ and normalized across contributing poses:</p>
+<div class="equation"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block" aria-label="Normalized masked blend weight"><mrow><msub><mi>α</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mfrac><mrow><msub><mi>w</mi><mi>i</mi></msub><msub><mi>m</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><mrow><munder><mo>∑</mo><mi>k</mi></munder><msub><mi>w</mi><mi>k</mi></msub><msub><mi>m</mi><mrow><mi>k</mi><mi>j</mi></mrow></msub></mrow></mfrac></mrow></math></div>
+<p>The indices i and k range over input poses. <code>weighted_blend()</code> uses these weights for local translations, scales, and morph values. It passes the same nonnegative weights to quaternion averaging for rotations. When a joint has zero total masked weight, the first input pose supplies that joint. This is separate from additive blending, which applies a rotation difference relative to a reference pose.</p>
+<h2 id="apply-an-additive-rotation">Apply an additive rotation</h2>
+<p>For one joint, the subscripts b, s, and r identify the unit local quaternions of the base, source, and reference poses. <code>additive_blend()</code> updates the joint rotation as:</p>
+<div class="equation"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block" aria-label="Additive output quaternion equals base quaternion times the exponential of the masked and scaled reference-relative rotation vector"><mrow><msub><mi>q</mi><mi mathvariant="normal">out</mi></msub><mo>=</mo><msub><mi>q</mi><mi mathvariant="normal">b</mi></msub><mi mathvariant="normal">Exp</mi><mo>(</mo><mi>s</mi><mi>m</mi><mi mathvariant="normal">Log</mi><mo>(</mo><msubsup><mi>q</mi><mi mathvariant="normal">r</mi><mrow><mo>−</mo><mn>1</mn></mrow></msubsup><msub><mi>q</mi><mi mathvariant="normal">s</mi></msub><mo>)</mo><mo>)</mo></mrow></math></div>
+<p>Here s is the additive strength and m is the joint&#x27;s mask value in [0, 1]. Log is <code>rotation_log()</code>, which returns an axis-angle vector whose length is the rotation angle in radians; Exp is <code>rotation_exp()</code>, which converts that vector back to a unit quaternion. The reference-relative rotation is postmultiplied onto the base, so reversing the quaternion order changes the operation. A zero mask or a source rotation equal to the reference leaves the base rotation unchanged. Strength may be negative or exceed one, enabling reversal or amplification of the gesture.</p>
+<h2 id="blend-synchronized-locomotion">Blend synchronized locomotion</h2>
+<p>For walk/jog/run recordings, first select corresponding cycles and give their matching footfall events unique names. <code>synchronize_phase()</code> maps those markers to a reference timeline and returns the time maps as well as resampled motions. Blend poses and root deltas with the same weights. The <a href="tutorial-runtime.html">runtime tutorial</a> shows three-speed locomotion, marker synchronization, and steering. Its procedural clips demonstrate slow, medium, and fast walking; they are not measured walk/jog/run recordings.</p>
+<h2 id="combine-a-body-mask-with-an-additive-gesture">Combine a body mask with an additive gesture</h2>
+<p><code>subtree_mask()</code> creates a mask from a named spine or shoulder joint. Apply it to <code>layered_blend()</code> or <code>additive_blend()</code> to restrict an action to that subtree. The example applies a reference-relative shoulder/elbow gesture. For lower-body locomotion with an upper-body action and preserved contacts, use the <a href="tutorial-motion-splicing.html">splicing tutorial</a>, which also exposes the uncorrected masked blend. A mask chooses ownership; it does not by itself enforce posture or contact constraints.</p>
+<h2 id="limit-a-transition-explicitly">Limit a transition explicitly</h2>
+<pre><code>anima::InertializationOptions options;
+options.limit_overshoot = true;
+auto transition = anima::begin_inertialization(
+    source_pose, source_velocity, target_pose, target_velocity, .2, options);
+auto pose = anima::inertialize(transition, moving_target, elapsed);</code></pre>
+<p><code>shortened_channels</code> and <code>clamped_velocity_channels</code> expose the intervention. Bounds apply to translation, scale, morph, and rotation-log components relative to the moving target. They are not a global bound on world joint speed. For locomotion root placement, use the <a href="tutorial-retrieval.html">matching option</a> so that reducing an offset does not create a catch-up speed surge.</p>
+<h2 id="check-clearance-between-poses">Check clearance between poses</h2>
+<p>Stored poses can clear a floor while the interpolated motion crosses it. <code>motion_clearance(motion, constraints.clearances)</code> checks the actual shortest-path rotation, translation, and scale interpolation against fixed planes, spheres, and capsules. It uses the supplied joint-local or blended material points, so choose landmarks that cover the surface your application needs to protect. Use <code>motion_collisions()</code> when the whole triangle surface is required.</p>
+<pre><code>anima::TransitionConstraints constraints;
+constraints.clearances = anima::foot_clearances(feet);
+auto edited = anima::refine_transition(motion, constraints);
+if (edited.trajectory.constraints_satisfied &amp;&amp;
+    edited.intervals_checked &amp;&amp; edited.clearance.clear()) {
+    motion = edited.trajectory.motion;
+}</code></pre>
+<p>Here <code>feet</code> comes from the automatic foot-landmark setup, with optional manual edits. Contacts and additional priorities are enforced at stored samples. Clearance also checks the intervals and can insert midpoint samples before another trajectory solve. The returned uniform grid can therefore be finer. Events and morphs retain their timeline; original boundary samples and explicit fixed-frame times are retained. Inserted samples inside those spans may move to clear an obstacle; the original finite-difference velocities remain fixed, but instantaneous endpoint derivatives are not locked. Use <code>constraints.at_time</code> for additional priorities that must be evaluated at inserted sample times. The original <code>frames</code> priorities remain at their specified times.</p>
+<p>A <code>Violation</code> reports an evaluated witness. <code>Unresolved</code> means a numerical bound or a depth, query, or refinement budget prevented a clear result; it must not be treated as success. The default transition interval tolerance is 0.0001 m. Tighten it when the scale and scalar precision support that requirement. A fixed violating boundary pose or incompatible contact cannot be repaired while preserving that restriction.</p>
+<p>For a point path p(u), with interval coordinate u in [0, 1], let A bound the magnitude of its second derivative over that interval. The largest distance d from the straight endpoint chord is bounded by:</p>
+<div class="equation"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block" aria-label="Maximum chord deviation bounded by one eighth of the second derivative bound"><mrow><msub><mi>d</mi><mi>max</mi></msub><mo>≤</mo><mfrac><mi>A</mi><mn>8</mn></mfrac></mrow></math></div>
+<p>The checker subtracts that deviation from the chord-to-obstacle distance, then subdivides when the lower bound cannot establish clearance. The bound includes ancestor rotations, translations, signed scale, and weighted point influences. Numerical tolerances apply.</p>
+<p>Run <code>./build-core/anima_transition_clearance --output transition-output</code> for the standalone <a href="example-71_transition_clearance.html">interframe example</a>. A moving link has clear stored poses but crosses the floor between them. The program permits base translation, retains endpoint poses, and writes the input and refined BVH files plus a CSV of tip height. It checks the sampled constraints and interval result separately.</p><h2 id="example-program">Example program</h2><p><a href="source/07_blending_ik.cpp" download>Download 07_blending_ik.cpp</a>. This is the source used by the build target above.</p><details class="declaration"><summary>Read the C++ source</summary><pre><code>// SPDX-License-Identifier: MPL-2.0
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+#include &lt;anima/anima.h&gt;
+#ifdef ANIMA_BLENDING_VIEWER
+#include &lt;anima/viewer.h&gt;
+#endif
+#include &lt;cmath&gt;
+#include &lt;iostream&gt;
+
+int main(int argc, char **argv) {
+  try {
+    if (argc &lt; 2)
+      throw std::invalid_argument(
+          &quot;Usage: anima_blend_ik reach.bvh [--view | --capture output.ppm time]&quot;);
+    const auto original = anima::load_bvh(argv[1]);
+    auto output = original;
+    const int shoulder = original.skeleton-&gt;find_joint(&quot;LeftShoulder&quot;),
+              elbow = original.skeleton-&gt;find_joint(&quot;LeftElbow&quot;),
+              wrist = original.skeleton-&gt;find_joint(&quot;LeftWrist&quot;);
+    if (shoulder &lt; 0 || elbow &lt; 0 || wrist &lt; 0 || original.frames() &lt; 2)
+      throw std::invalid_argument(
+          &quot;Example requires the supplied reach fixture&#x27;s left arm and multiple frames&quot;);
+    const auto reference = anima::rest_pose(original.skeleton);
+    auto delta = reference;
+    delta.local[shoulder].rotation = anima::rotation_exp&lt;double&gt;(Eigen::Vector3d(0, -.35, 0));
+    delta.local[elbow].rotation = anima::rotation_exp&lt;double&gt;(Eigen::Vector3d(0, 0, .12));
+    const double begin = original.start + .2 * original.duration(),
+                 duration = .35 * original.duration();
+    auto destination = [&amp;](double time) {
+      auto source = anima::sample(original, time);
+      auto variant = anima::additive_blend(source, delta, reference, 1.0);
+      return anima::blend_space_1d&lt;double&gt;({source, variant}, {0, 1}, .8);
+    };
+    const auto source = anima::sample(original, begin), target = destination(begin);
+    const auto source_velocity = anima::pose_velocity(
+        anima::sample(original, begin - original.interval), source, original.interval);
+    const auto target_velocity =
+        anima::pose_velocity(destination(begin - original.interval), target, original.interval);
+    const auto transition =
+        anima::begin_inertialization(source, source_velocity, target, target_velocity, duration);
+    double max_error = 0, max_bone_error = 0, max_unchanged_error = 0, max_joint_step = 0;
+    std::size_t solved = 0;
+    std::vector&lt;anima::Mat4&lt;double&gt;&gt; previous;
+    for (std::size_t f = 0; f &lt; original.frames(); ++f) {
+      const double time = original.start + f * original.interval;
+      auto pose = anima::sample(original, time);
+      if (time &gt;= begin) {
+        pose = anima::inertialize(transition, destination(time), time - begin);
+        const auto globals = anima::forward_kinematics(pose);
+        const Eigen::Vector3d root = globals[shoulder].block&lt;3, 1&gt;(0, 3),
+                              hand = globals[wrist].block&lt;3, 1&gt;(0, 3);
+        const double weight = anima::transition_weight(time - begin, duration);
+        anima::IKTarget goal;
+        goal.joint = wrist;
+        goal.position = hand + weight * (-.04 * (hand - root) + Eigen::Vector3d(0, .02, 0));
+        goal.orientation = anima::from_rotation_matrix&lt;double&gt;(globals[wrist].block&lt;3, 3&gt;(0, 0));
+        const auto ik = anima::two_bone_options(anima::setup_limb(pose, wrist));
+        const auto result = anima::solve_ik(pose, std::vector&lt;anima::IKTarget&gt;{goal}, ik);
+        if (result.status != anima::SolverStatus::Converged)
+          throw std::runtime_error(&quot;Example wrist target did not converge&quot;);
+        max_error = std::max(max_error, result.position_residuals[0]);
+        pose = result.pose;
+        ++solved;
+      }
+      const auto globals = anima::forward_kinematics(pose);
+      const auto original_globals = anima::forward_kinematics(anima::sample(original, time));
+      for (std::size_t j = 0; j &lt; pose.local.size(); ++j) {
+        output.local[f * pose.local.size() + j] = pose.local[j];
+        max_bone_error =
+            std::max(max_bone_error, std::abs(pose.local[j].translation.norm() -
+                                              original.frame(f)[j].translation.norm()));
+        // Only this arm&#x27;s local rotations change; source support and other limbs remain intact.
+        if (int(j) != shoulder &amp;&amp; int(j) != elbow &amp;&amp; int(j) != wrist)
+          max_unchanged_error = std::max(
+              max_unchanged_error, (pose.local[j].matrix() - original.frame(f)[j].matrix()).norm());
+        if (!previous.empty())
+          max_joint_step =
+              std::max(max_joint_step,
+                       (globals[j].block&lt;3, 1&gt;(0, 3) - previous[j].block&lt;3, 1&gt;(0, 3)).norm());
+        if (original.skeleton-&gt;joints()[j].name.find(&quot;Ankle&quot;) != std::string::npos &amp;&amp;
+            (globals[j] - original_globals[j]).norm() &gt; 1e-10)
+          throw std::runtime_error(&quot;Arm edit changed foot support&quot;);
+      }
+      previous = globals;
+    }
+    anima::validate(output);
+    if (max_bone_error &gt; 1e-10 || max_unchanged_error &gt; 1e-10)
+      throw std::runtime_error(&quot;Arm edit changed protected transforms&quot;);
+    std::cout &lt;&lt; output.frames() &lt;&lt; &quot; frames; &quot; &lt;&lt; solved &lt;&lt; &quot; wrist solves; maximum residual &quot;
+              &lt;&lt; max_error &lt;&lt; &quot; m; bone-length change &quot; &lt;&lt; max_bone_error
+              &lt;&lt; &quot; m; unchanged-joint error &quot; &lt;&lt; max_unchanged_error
+              &lt;&lt; &quot;; maximum joint displacement per frame &quot; &lt;&lt; max_joint_step &lt;&lt; &quot; m\n&quot;;
+    if (argc &gt; 2) {
+#ifdef ANIMA_BLENDING_VIEWER
+      anima::ViewerOptions options;
+      options.title = &quot;libanima | Blending and IK&quot;;
+      double time = begin + duration;
+      const std::string option = argv[2];
+      if (option == &quot;--capture&quot; &amp;&amp; argc == 5) {
+        options.visible = false;
+        options.frame_limit = 2;
+        options.capture = argv[3];
+        std::size_t used = 0;
+        time = std::stod(argv[4], &amp;used);
+        if (used != std::string(argv[4]).size() || !std::isfinite(time) || time &lt; original.start ||
+            time &gt; original.end())
+          throw std::invalid_argument(&quot;Invalid capture time&quot;);
+      } else if (option != &quot;--view&quot; || argc != 3)
+        throw std::invalid_argument(&quot;Unknown blending viewer option&quot;);
+      anima::Viewer viewer;
+      viewer.add_motion(original, &quot;Original&quot;);
+      viewer.add_motion(output, &quot;Additive blend + inertial transition + IK&quot;);
+      viewer.set_color(0, Eigen::Vector3f(.48f, .51f, .55f));
+      viewer.set_color(1, Eigen::Vector3f(.30f, .46f, .64f));
+      viewer.set_time(time);
+      viewer.set_playing(options.visible);
+      viewer.launch(options);
+#else
+      throw std::invalid_argument(&quot;Build the viewer to use --view or --capture&quot;);
+#endif
+    }
+    return 0;
+  } catch (const std::exception &amp;e) {
+    std::cerr &lt;&lt; e.what() &lt;&lt; &#x27;\n&#x27;;
+    return 1;
+  }
+}
+</code></pre></details><h2 id="api-used-here">API used here</h2><div class="api-links"><a href="function-additive-blend.html"><code>additive_blend</code></a><a href="function-blend-space-1d.html"><code>blend_space_1d</code></a><a href="function-begin-inertialization.html"><code>begin_inertialization</code></a><a href="function-inertialize.html"><code>inertialize</code></a><a href="function-weighted-blend.html"><code>weighted_blend</code></a><a href="function-motion-clearance.html"><code>motion_clearance</code></a><a href="type-motionclearanceoptions.html"><code>MotionClearanceOptions</code></a><a href="type-clearancestate.html"><code>ClearanceState</code></a></div><section class="next-reading"><h2 id="continue-from-here">Continue from here</h2><p>These workflows use this operation.</p><ul><li><a href="tutorial-locomotion-controller.html">Build an interactive locomotion controller</a></li><li><a href="tutorial-composition.html">Compose and replace animation methods</a></li></ul><p>Related operations: <a href="tutorial-motion-splicing.html">Splice motions with priority constraints</a> · <a href="tutorial-motion-graphs.html">Build and traverse a motion graph</a> · <a href="tutorial-runtime.html">Runtime controllers and root motion</a> · <a href="tutorial-rbf-motion.html">Interpolate a multidimensional motion space</a> · <a href="tutorial-prepared-runtime.html">Prepared controllers and reusable buffers</a>.</p></section><nav class="lesson-nav" aria-label="Related learning pages"><span>Previous in this topic<br><a href="tutorial-motion-deformation.html">Deform motion with edited poses</a></span><a href="tutorials.html#motion-editing">All motion editing tutorials</a><span>Next in this topic<br><a href="tutorial-rbf-motion.html">Interpolate a multidimensional motion space</a></span></nav><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

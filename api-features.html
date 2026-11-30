@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Extract motion features, normalize a database, and search for matching frames. Include &lt;anima/features.h&gt;."><title>features.h · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a class="active" aria-current="location" href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="false" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources" hidden><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="api.html">API reference</a><span aria-hidden="true">/</span><span aria-current="page">features.h</span></nav><h1>features.h</h1><p>Extract motion features, normalize a database, and search for matching frames. Include <code>&lt;anima/features.h&gt;</code>.</p><a href="source/features.h" download>Download header</a><pre class="source"><code><span id="L1" class="source-line"><a class="line-no" href="#L1">1</a>// SPDX-License-Identifier: MPL-2.0</span>
+<span id="L2" class="source-line"><a class="line-no" href="#L2">2</a>// This Source Code Form is subject to the terms of the Mozilla Public</span>
+<span id="L3" class="source-line"><a class="line-no" href="#L3">3</a>// License, v. 2.0. If a copy of the MPL was not distributed with this</span>
+<span id="L4" class="source-line"><a class="line-no" href="#L4">4</a>// file, You can obtain one at https://mozilla.org/MPL/2.0/.</span>
+<span id="L5" class="source-line"><a class="line-no" href="#L5">5</a></span>
+<span id="L6" class="source-line"><a class="line-no" href="#L6">6</a>#pragma once</span>
+<span id="L7" class="source-line"><a class="line-no" href="#L7">7</a>#include &quot;contacts.h&quot;</span>
+<span id="L8" class="source-line"><a class="line-no" href="#L8">8</a>#include &lt;functional&gt;</span>
+<span id="L9" class="source-line"><a class="line-no" href="#L9">9</a>#include &lt;set&gt;</span>
+<span id="L10" class="source-line"><a class="line-no" href="#L10">10</a>namespace anima {</span>
+<span id="L11" class="source-line"><a class="line-no" href="#L11">11</a>template &lt;class S&gt; using FeatureVectorT = Eigen::Matrix&lt;S, Eigen::Dynamic, 1&gt;;</span>
+<span id="L12" class="source-line"><a class="line-no" href="#L12">12</a>struct FeatureOptions {</span>
+<span id="L13" class="source-line"><a class="line-no" href="#L13">13</a>  int root = 0;</span>
+<span id="L14" class="source-line"><a class="line-no" href="#L14">14</a>  std::vector&lt;int&gt; joints;</span>
+<span id="L15" class="source-line"><a class="line-no" href="#L15">15</a>  std::vector&lt;double&gt; windows{0}; // Seconds relative to the query; endpoints clamp.</span>
+<span id="L16" class="source-line"><a class="line-no" href="#L16">16</a>  std::vector&lt;double&gt; trajectory_times;</span>
+<span id="L17" class="source-line"><a class="line-no" href="#L17">17</a>  bool positions = true, velocities = true, orientations = false, root_features = true,</span>
+<span id="L18" class="source-line"><a class="line-no" href="#L18">18</a>       contacts = false;</span>
+<span id="L19" class="source-line"><a class="line-no" href="#L19">19</a>  bool root_relative = true;</span>
+<span id="L20" class="source-line"><a class="line-no" href="#L20">20</a>  Eigen::Vector3d forward = Eigen::Vector3d::UnitZ(); // Y up; projected heading.</span>
+<span id="L21" class="source-line"><a class="line-no" href="#L21">21</a>};</span>
+<span id="L22" class="source-line"><a class="line-no" href="#L22">22</a>template &lt;class S&gt; struct MotionAssetT {</span>
+<span id="L23" class="source-line"><a class="line-no" href="#L23">23</a>  std::string id;</span>
+<span id="L24" class="source-line"><a class="line-no" href="#L24">24</a>  SampledMotionT&lt;S&gt; motion;</span>
+<span id="L25" class="source-line"><a class="line-no" href="#L25">25</a>  std::optional&lt;ContactTrackT&lt;S&gt;&gt; contacts;</span>
+<span id="L26" class="source-line"><a class="line-no" href="#L26">26</a>  std::map&lt;std::string, std::string&gt; metadata;</span>
+<span id="L27" class="source-line"><a class="line-no" href="#L27">27</a>};</span>
+<span id="L28" class="source-line"><a class="line-no" href="#L28">28</a>/// Layout: for each window and joint, position xyz, velocity xyz, rotation&#x27;s first</span>
+<span id="L29" class="source-line"><a class="line-no" href="#L29">29</a>/// two columns (if enabled); then contact state (1 active, 0 inactive, -1 outside observed</span>
+<span id="L30" class="source-line"><a class="line-no" href="#L30">30</a>/// coverage). Root block: local velocity xyz, heading angular velocity, world height. Trajectories:</span>
+<span id="L31" class="source-line"><a class="line-no" href="#L31">31</a>/// relative root xyz and relative forward xyz per time. Velocities use clamped one-frame</span>
+<span id="L32" class="source-line"><a class="line-no" href="#L32">32</a>/// differences. Heading uses Y up. Heading/orientations use rotation channels; positions use affine</span>
+<span id="L33" class="source-line"><a class="line-no" href="#L33">33</a>/// FK.</span>
+<span id="L34" class="source-line"><a class="line-no" href="#L34">34</a>template &lt;class S&gt;</span>
+<span id="L35" class="source-line"><a class="line-no" href="#L35">35</a>FeatureVectorT&lt;S&gt; motion_features(const MotionAssetT&lt;S&gt; &amp;asset, double time,</span>
+<span id="L36" class="source-line"><a class="line-no" href="#L36">36</a>                                  const FeatureOptions &amp;options = {});</span>
+<span id="L37" class="source-line"><a class="line-no" href="#L37">37</a>template &lt;class S&gt;</span>
+<span id="L38" class="source-line"><a class="line-no" href="#L38">38</a>using FeatureExtractorT = std::function&lt;FeatureVectorT&lt;S&gt;(const MotionAssetT&lt;S&gt; &amp;, double)&gt;;</span>
+<span id="L39" class="source-line"><a class="line-no" href="#L39">39</a>template &lt;class S&gt; struct FeatureNormalizationT {</span>
+<span id="L40" class="source-line"><a class="line-no" href="#L40">40</a>  FeatureVectorT&lt;S&gt; mean, scale, weights;</span>
+<span id="L41" class="source-line"><a class="line-no" href="#L41">41</a>};</span>
+<span id="L42" class="source-line"><a class="line-no" href="#L42">42</a>/// Population standard deviation per dimension on explicitly designated rows.</span>
+<span id="L43" class="source-line"><a class="line-no" href="#L43">43</a>/// Empty fit_rows means all rows. Numerically constant dimensions use scale one</span>
+<span id="L44" class="source-line"><a class="line-no" href="#L44">44</a>/// (standard deviation below max(1e-8, 64*epsilon*max(1, absolute fit maximum))). Weights are</span>
+<span id="L45" class="source-line"><a class="line-no" href="#L45">45</a>/// nonnegative squared-distance weights; normalized values multiply sqrt(weight).</span>
+<span id="L46" class="source-line"><a class="line-no" href="#L46">46</a>template &lt;class S&gt;</span>
+<span id="L47" class="source-line"><a class="line-no" href="#L47">47</a>FeatureNormalizationT&lt;S&gt; fit_normalization(const Matrix&lt;S&gt; &amp;data,</span>
+<span id="L48" class="source-line"><a class="line-no" href="#L48">48</a>                                           const std::vector&lt;std::size_t&gt; &amp;fit_rows = {},</span>
+<span id="L49" class="source-line"><a class="line-no" href="#L49">49</a>                                           const FeatureVectorT&lt;S&gt; &amp;weights = {});</span>
+<span id="L50" class="source-line"><a class="line-no" href="#L50">50</a>template &lt;class S&gt;</span>
+<span id="L51" class="source-line"><a class="line-no" href="#L51">51</a>FeatureVectorT&lt;S&gt; normalize_features(const FeatureVectorT&lt;S&gt; &amp;value,</span>
+<span id="L52" class="source-line"><a class="line-no" href="#L52">52</a>                                     const FeatureNormalizationT&lt;S&gt; &amp;normalization);</span>
+<span id="L53" class="source-line"><a class="line-no" href="#L53">53</a>template &lt;class S&gt;</span>
+<span id="L54" class="source-line"><a class="line-no" href="#L54">54</a>FeatureVectorT&lt;S&gt; denormalize_features(const FeatureVectorT&lt;S&gt; &amp;value,</span>
+<span id="L55" class="source-line"><a class="line-no" href="#L55">55</a>                                       const FeatureNormalizationT&lt;S&gt; &amp;normalization);</span>
+<span id="L56" class="source-line"><a class="line-no" href="#L56">56</a>struct FrameReference {</span>
+<span id="L57" class="source-line"><a class="line-no" href="#L57">57</a>  std::string source_id;</span>
+<span id="L58" class="source-line"><a class="line-no" href="#L58">58</a>  std::size_t clip = 0, frame = 0;</span>
+<span id="L59" class="source-line"><a class="line-no" href="#L59">59</a>  double time = 0, remaining = 0;</span>
+<span id="L60" class="source-line"><a class="line-no" href="#L60">60</a>  std::vector&lt;std::string&gt; events;</span>
+<span id="L61" class="source-line"><a class="line-no" href="#L61">61</a>  std::vector&lt;int&gt; contacts;</span>
+<span id="L62" class="source-line"><a class="line-no" href="#L62">62</a>  std::map&lt;std::string, std::string&gt; metadata;</span>
+<span id="L63" class="source-line"><a class="line-no" href="#L63">63</a>  bool contacts_observed = false; // False for absent, stale, or out-of-domain observations.</span>
+<span id="L64" class="source-line"><a class="line-no" href="#L64">64</a>};</span>
+<span id="L65" class="source-line"><a class="line-no" href="#L65">65</a>namespace detail {</span>
+<span id="L66" class="source-line"><a class="line-no" href="#L66">66</a>template &lt;class S&gt;</span>
+<span id="L67" class="source-line"><a class="line-no" href="#L67">67</a>void observe_frame_contacts(FrameReference &amp;frame, const std::optional&lt;ContactTrackT&lt;S&gt;&gt; &amp;track) {</span>
+<span id="L68" class="source-line"><a class="line-no" href="#L68">68</a>  frame.contacts_observed = track &amp;&amp; track-&gt;detection_valid &amp;&amp;</span>
+<span id="L69" class="source-line"><a class="line-no" href="#L69">69</a>                            contact_time_observed(*track, frame.time) &amp;&amp;</span>
+<span id="L70" class="source-line"><a class="line-no" href="#L70">70</a>                            (!track-&gt;observed_joints || !track-&gt;observed_joints-&gt;empty());</span>
+<span id="L71" class="source-line"><a class="line-no" href="#L71">71</a>  if (frame.contacts_observed)</span>
+<span id="L72" class="source-line"><a class="line-no" href="#L72">72</a>    for (const auto &amp;c : track-&gt;contacts)</span>
+<span id="L73" class="source-line"><a class="line-no" href="#L73">73</a>      if (c.begin &lt;= frame.time &amp;&amp; frame.time &lt;= c.end)</span>
+<span id="L74" class="source-line"><a class="line-no" href="#L74">74</a>        frame.contacts.push_back(c.joint);</span>
+<span id="L75" class="source-line"><a class="line-no" href="#L75">75</a>}</span>
+<span id="L76" class="source-line"><a class="line-no" href="#L76">76</a>} // namespace detail</span>
+<span id="L77" class="source-line"><a class="line-no" href="#L77">77</a>template &lt;class S&gt; struct FeatureDatabaseT {</span>
+<span id="L78" class="source-line"><a class="line-no" href="#L78">78</a>  std::vector&lt;MotionAssetT&lt;S&gt;&gt; sources;</span>
+<span id="L79" class="source-line"><a class="line-no" href="#L79">79</a>  Matrix&lt;S&gt; raw, features;</span>
+<span id="L80" class="source-line"><a class="line-no" href="#L80">80</a>  FeatureNormalizationT&lt;S&gt; normalization;</span>
+<span id="L81" class="source-line"><a class="line-no" href="#L81">81</a>  std::vector&lt;FrameReference&gt; frames;</span>
+<span id="L82" class="source-line"><a class="line-no" href="#L82">82</a>  FeatureOptions options;</span>
+<span id="L83" class="source-line"><a class="line-no" href="#L83">83</a>  // Retained callable for extraction at arbitrary times, including custom features.</span>
+<span id="L84" class="source-line"><a class="line-no" href="#L84">84</a>  FeatureExtractorT&lt;S&gt; extractor;</span>
+<span id="L85" class="source-line"><a class="line-no" href="#L85">85</a>};</span>
+<span id="L86" class="source-line"><a class="line-no" href="#L86">86</a>template &lt;class S&gt;</span>
+<span id="L87" class="source-line"><a class="line-no" href="#L87">87</a>FeatureDatabaseT&lt;S&gt;</span>
+<span id="L88" class="source-line"><a class="line-no" href="#L88">88</a>build_database(const std::vector&lt;MotionAssetT&lt;S&gt;&gt; &amp;sources, const FeatureOptions &amp;options = {},</span>
+<span id="L89" class="source-line"><a class="line-no" href="#L89">89</a>               std::size_t stride = 1, const std::vector&lt;std::size_t&gt; &amp;fit_rows = {},</span>
+<span id="L90" class="source-line"><a class="line-no" href="#L90">90</a>               const FeatureVectorT&lt;S&gt; &amp;weights = {}, FeatureExtractorT&lt;S&gt; extractor = {});</span>
+<span id="L91" class="source-line"><a class="line-no" href="#L91">91</a>struct SearchFilter {</span>
+<span id="L92" class="source-line"><a class="line-no" href="#L92">92</a>  std::set&lt;std::string&gt; sources, excluded_sources, required_events;</span>
+<span id="L93" class="source-line"><a class="line-no" href="#L93">93</a>  std::set&lt;int&gt; required_contacts;</span>
+<span id="L94" class="source-line"><a class="line-no" href="#L94">94</a>  std::map&lt;std::string, std::string&gt; metadata;</span>
+<span id="L95" class="source-line"><a class="line-no" href="#L95">95</a>  double min_remaining = 0;</span>
+<span id="L96" class="source-line"><a class="line-no" href="#L96">96</a>  std::function&lt;bool(const FrameReference &amp;)&gt; predicate;</span>
+<span id="L97" class="source-line"><a class="line-no" href="#L97">97</a>  bool accepts(const FrameReference &amp;frame) const;</span>
+<span id="L98" class="source-line"><a class="line-no" href="#L98">98</a>};</span>
+<span id="L99" class="source-line"><a class="line-no" href="#L99">99</a>template &lt;class S&gt;</span>
+<span id="L100" class="source-line"><a class="line-no" href="#L100">100</a>using FeatureDistanceT = std::function&lt;S(const FeatureVectorT&lt;S&gt; &amp;, const FeatureVectorT&lt;S&gt; &amp;)&gt;;</span>
+<span id="L101" class="source-line"><a class="line-no" href="#L101">101</a>template &lt;class S&gt; struct NeighborT {</span>
+<span id="L102" class="source-line"><a class="line-no" href="#L102">102</a>  std::size_t row = 0;</span>
+<span id="L103" class="source-line"><a class="line-no" href="#L103">103</a>  FrameReference source;</span>
+<span id="L104" class="source-line"><a class="line-no" href="#L104">104</a>  S distance = 0;</span>
+<span id="L105" class="source-line"><a class="line-no" href="#L105">105</a>};</span>
+<span id="L106" class="source-line"><a class="line-no" href="#L106">106</a>template &lt;class S&gt; struct SearchResultT {</span>
+<span id="L107" class="source-line"><a class="line-no" href="#L107">107</a>  std::vector&lt;NeighborT&lt;S&gt;&gt; neighbors;</span>
+<span id="L108" class="source-line"><a class="line-no" href="#L108">108</a>  std::size_t visited = 0;</span>
+<span id="L109" class="source-line"><a class="line-no" href="#L109">109</a>  bool exact = true;</span>
+<span id="L110" class="source-line"><a class="line-no" href="#L110">110</a>};</span>
+<span id="L111" class="source-line"><a class="line-no" href="#L111">111</a>/// Exact squared Euclidean search by default. Custom distances must return a</span>
+<span id="L112" class="source-line"><a class="line-no" href="#L112">112</a>/// finite nonnegative value. Ties prefer the smaller source row.</span>
+<span id="L113" class="source-line"><a class="line-no" href="#L113">113</a>template &lt;class S&gt;</span>
+<span id="L114" class="source-line"><a class="line-no" href="#L114">114</a>SearchResultT&lt;S&gt; search(const FeatureDatabaseT&lt;S&gt; &amp;database, const FeatureVectorT&lt;S&gt; &amp;raw_query,</span>
+<span id="L115" class="source-line"><a class="line-no" href="#L115">115</a>                        std::size_t count = 1, const SearchFilter &amp;filter = {},</span>
+<span id="L116" class="source-line"><a class="line-no" href="#L116">116</a>                        FeatureDistanceT&lt;S&gt; distance = {});</span>
+<span id="L117" class="source-line"><a class="line-no" href="#L117">117</a>/// Immutable search snapshot. Rebuild after changing database features or metadata.</span>
+<span id="L118" class="source-line"><a class="line-no" href="#L118">118</a>/// An exact k-d tree for squared Euclidean distance; max_visits optionally bounds</span>
+<span id="L119" class="source-line"><a class="line-no" href="#L119">119</a>/// work and marks an interrupted search as approximate. Filters do not alter bounds.</span>
+<span id="L120" class="source-line"><a class="line-no" href="#L120">120</a>template &lt;class S&gt; class FeatureIndexT {</span>
+<span id="L121" class="source-line"><a class="line-no" href="#L121">121</a>public:</span>
+<span id="L122" class="source-line"><a class="line-no" href="#L122">122</a>  explicit FeatureIndexT(const FeatureDatabaseT&lt;S&gt; &amp;database);</span>
+<span id="L123" class="source-line"><a class="line-no" href="#L123">123</a>  SearchResultT&lt;S&gt; search(const FeatureVectorT&lt;S&gt; &amp;raw_query, std::size_t count = 1,</span>
+<span id="L124" class="source-line"><a class="line-no" href="#L124">124</a>                          const SearchFilter &amp;filter = {}, std::size_t max_visits = 0) const;</span>
+<span id="L125" class="source-line"><a class="line-no" href="#L125">125</a>  std::size_t memory_bytes() const;</span>
+<span id="L126" class="source-line"><a class="line-no" href="#L126">126</a></span>
+<span id="L127" class="source-line"><a class="line-no" href="#L127">127</a>private:</span>
+<span id="L128" class="source-line"><a class="line-no" href="#L128">128</a>  struct Node {</span>
+<span id="L129" class="source-line"><a class="line-no" href="#L129">129</a>    std::size_t row = 0;</span>
+<span id="L130" class="source-line"><a class="line-no" href="#L130">130</a>    int axis = 0, left = -1, right = -1;</span>
+<span id="L131" class="source-line"><a class="line-no" href="#L131">131</a>  };</span>
+<span id="L132" class="source-line"><a class="line-no" href="#L132">132</a>  Matrix&lt;S&gt; data_;</span>
+<span id="L133" class="source-line"><a class="line-no" href="#L133">133</a>  FeatureNormalizationT&lt;S&gt; normalization_;</span>
+<span id="L134" class="source-line"><a class="line-no" href="#L134">134</a>  std::vector&lt;FrameReference&gt; frames_;</span>
+<span id="L135" class="source-line"><a class="line-no" href="#L135">135</a>  std::vector&lt;Node&gt; nodes_;</span>
+<span id="L136" class="source-line"><a class="line-no" href="#L136">136</a>  int build(std::vector&lt;std::size_t&gt; &amp;order, std::size_t first, std::size_t last);</span>
+<span id="L137" class="source-line"><a class="line-no" href="#L137">137</a>};</span>
+<span id="L138" class="source-line"><a class="line-no" href="#L138">138</a>using MotionAsset = MotionAssetT&lt;double&gt;;</span>
+<span id="L139" class="source-line"><a class="line-no" href="#L139">139</a>using FeatureVector = FeatureVectorT&lt;double&gt;;</span>
+<span id="L140" class="source-line"><a class="line-no" href="#L140">140</a>using FeatureNormalization = FeatureNormalizationT&lt;double&gt;;</span>
+<span id="L141" class="source-line"><a class="line-no" href="#L141">141</a>using FeatureDatabase = FeatureDatabaseT&lt;double&gt;;</span>
+<span id="L142" class="source-line"><a class="line-no" href="#L142">142</a>using FeatureIndex = FeatureIndexT&lt;double&gt;;</span>
+<span id="L143" class="source-line"><a class="line-no" href="#L143">143</a>using SearchResult = SearchResultT&lt;double&gt;;</span>
+<span id="L144" class="source-line"><a class="line-no" href="#L144">144</a>} // namespace anima</span></code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

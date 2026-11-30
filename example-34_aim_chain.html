@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Aim a weighted joint chain at a target while accounting for an offset eye or muzzle."><title>34_aim_chain.cpp · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="true" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources"><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a class="active" aria-current="location" href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="resources.html">Resources</a><span aria-hidden="true">/</span><a href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><span aria-hidden="true">/</span><a href="source-examples.html">Example source catalog</a><span aria-hidden="true">/</span><span aria-current="page">34_aim_chain.cpp</span></nav><h1>34_aim_chain.cpp</h1><p>Aim a weighted joint chain at a target while accounting for an offset eye or muzzle.</p><p>For build instructions and usage, see <a href="tutorial-aim-chain.html">Aim with weighted joints and an offset origin</a>.</p><a href="source/34_aim_chain.cpp" download>Download source</a><pre><code>// SPDX-License-Identifier: MPL-2.0
+#include &quot;procedural.h&quot;
+#ifdef ANIMA_CLASSICAL_VIEWER
+#include &lt;anima/viewer.h&gt;
+#endif
+#include &lt;iostream&gt;
+using namespace anima;
+int main(int argc, char **argv) {
+  try {
+    auto procedural = examples::locomotion(&quot;humanoid&quot;, 0, 1);
+    auto motion = procedural.motion;
+    auto base = sample(motion, .4);
+    auto rig = motion.skeleton;
+    const auto reference = rest_pose(rig);
+    for (const auto &amp;leg : procedural.legs)
+      for (int j : leg)
+        base.local[j] = reference.local[j];
+    auto positions = joint_positions(base);
+    double lowest = positions[procedural.feet.front()].y();
+    for (int foot : procedural.feet)
+      lowest = std::min(lowest, positions[foot].y());
+    base.local[0].translation.y() += .02 - lowest;
+    AimChainOptions options;
+    options.joints = {rig-&gt;find_joint(&quot;Chest&quot;), rig-&gt;find_joint(&quot;Neck&quot;), rig-&gt;find_joint(&quot;Head&quot;)};
+    options.weights = {1, 2, 3};
+    // Eye point on this procedural stick head, relative to its joint.
+    // User rigs can use a captured local point instead.
+    options.local_origin = {.025, .10, .035};
+    options.world_up = Eigen::Vector3d::UnitY();
+    const Eigen::Vector3d target(.7, 1.65, 1.2);
+    auto result = aim_chain(base, target, options);
+    if (!result.reached)
+      throw std::runtime_error(&quot;Aiming did not reach the target&quot;);
+    std::cout &lt;&lt; &quot;Final angular error: &quot; &lt;&lt; result.angular_error &lt;&lt; &quot; rad\n&quot;;
+#ifdef ANIMA_CLASSICAL_VIEWER
+    if (argc &gt; 1) {
+      Viewer viewer;
+      for (const auto &amp;entry : std::vector&lt;std::pair&lt;const char *, Pose&gt;&gt;{
+               {&quot;Input pose&quot;, base}, {&quot;Weighted offset aim&quot;, result.pose}}) {
+        SampledMotion pose_motion;
+        pose_motion.skeleton = rig;
+        pose_motion.local = entry.second.local;
+        auto globals = forward_kinematics(entry.second);
+        auto frame = globals[options.joints.back()];
+        Eigen::Vector3d origin =
+            frame.block&lt;3, 3&gt;(0, 0) * options.local_origin + frame.block&lt;3, 1&gt;(0, 3);
+        Eigen::Vector3d direction = frame.block&lt;3, 3&gt;(0, 0) * options.local_forward;
+        auto ray = examples::box({.008, (target - origin).norm(), .008}, {.3, .46, .64, 1});
+        auto rotation = Eigen::Quaterniond::FromTwoVectors(Eigen::Vector3d::UnitY(), direction);
+        Character character;
+        character.name = entry.first;
+        character.skeleton = rig;
+        auto mesh = ray.meshes.front();
+        for (Eigen::Index v = 0; v &lt; mesh.positions.rows(); ++v) {
+          mesh.positions.row(v) =
+              (origin + rotation * Eigen::Vector3d(mesh.positions.row(v))).transpose();
+          mesh.normals.row(v) = (rotation * Eigen::Vector3d(mesh.normals.row(v))).transpose();
+        }
+        mesh.joint_nodes = rig-&gt;traversal();
+        for (int j : mesh.joint_nodes)
+          mesh.inverse_bind.push_back(globals[j].inverse());
+        mesh.weights = Eigen::MatrixXd::Zero(mesh.positions.rows(), rig-&gt;size());
+        mesh.weights.col(0).setOnes();
+        character.meshes.push_back(mesh);
+        auto layer = viewer.add_character(character, pose_motion, entry.first);
+        viewer.set_color(layer, layer == 0 ? Eigen::Vector3f(.48f, .55f, .62f)
+                                           : Eigen::Vector3f(.3f, .46f, .64f));
+      }
+      auto target_box = examples::box({.055, .055, .055}, {.82, .53, .24, 1});
+      Transform target_transform;
+      target_transform.translation = target - Eigen::Vector3d(0, .0275, 0);
+      viewer.add_object(target_box, &quot;Aim target&quot;, target_transform);
+      viewer.set_mesh_visible(true);
+      viewer.set_skeleton_visible(true);
+      viewer.set_playing(false);
+      viewer.set_camera({{.25f, .95f, .35f}, -.55f, .2f, 2.9f});
+      auto env = viewer_style(ViewerStyle::Studio);
+      env.grid = false;
+      viewer.set_environment(env);
+      ViewerOptions display;
+      display.title = &quot;libanima | Weighted aiming&quot;;
+      display.width = 1450;
+      display.height = 750;
+      if (argc == 3 &amp;&amp; std::string(argv[1]) == &quot;--capture&quot;) {
+        display.visible = false;
+        display.frame_limit = 3;
+        display.show_controls = false;
+        display.capture = argv[2];
+        display.throw_on_render_error = true;
+      } else if (argc != 2 || std::string(argv[1]) != &quot;--view&quot;)
+        throw std::invalid_argument(&quot;Use --view or --capture file.png&quot;);
+      viewer.launch(display);
+    }
+#else
+    if (argc &gt; 1)
+      throw std::invalid_argument(&quot;Enable the viewer for display&quot;);
+#endif
+  } catch (const std::exception &amp;e) {
+    std::cerr &lt;&lt; e.what() &lt;&lt; &#x27;\n&#x27;;
+    return 1;
+  }
+}
+</code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

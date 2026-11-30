@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Update clip players, state machines, blend trees, and springs. Include &lt;anima/runtime.h&gt;."><title>runtime.h · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a class="active" aria-current="location" href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="false" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources" hidden><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="api.html">API reference</a><span aria-hidden="true">/</span><span aria-current="page">runtime.h</span></nav><h1>runtime.h</h1><p>Update clip players, state machines, blend trees, and springs. Include <code>&lt;anima/runtime.h&gt;</code>.</p><a href="source/runtime.h" download>Download header</a><pre class="source"><code><span id="L1" class="source-line"><a class="line-no" href="#L1">1</a>// SPDX-License-Identifier: MPL-2.0</span>
+<span id="L2" class="source-line"><a class="line-no" href="#L2">2</a>// This Source Code Form is subject to the terms of the Mozilla Public</span>
+<span id="L3" class="source-line"><a class="line-no" href="#L3">3</a>// License, v. 2.0. If a copy of the MPL was not distributed with this</span>
+<span id="L4" class="source-line"><a class="line-no" href="#L4">4</a>// file, You can obtain one at https://mozilla.org/MPL/2.0/.</span>
+<span id="L5" class="source-line"><a class="line-no" href="#L5">5</a></span>
+<span id="L6" class="source-line"><a class="line-no" href="#L6">6</a>#pragma once</span>
+<span id="L7" class="source-line"><a class="line-no" href="#L7">7</a>#include &quot;blending.h&quot;</span>
+<span id="L8" class="source-line"><a class="line-no" href="#L8">8</a>#include &quot;compression.h&quot;</span>
+<span id="L9" class="source-line"><a class="line-no" href="#L9">9</a>#include &quot;contact_schedule.h&quot;</span>
+<span id="L10" class="source-line"><a class="line-no" href="#L10">10</a>#include &quot;inertialization.h&quot;</span>
+<span id="L11" class="source-line"><a class="line-no" href="#L11">11</a>#include &quot;root_motion.h&quot;</span>
+<span id="L12" class="source-line"><a class="line-no" href="#L12">12</a>#include &lt;functional&gt;</span>
+<span id="L13" class="source-line"><a class="line-no" href="#L13">13</a>namespace anima {</span>
+<span id="L14" class="source-line"><a class="line-no" href="#L14">14</a>enum class RootOwnership { Pose, Separate };</span>
+<span id="L15" class="source-line"><a class="line-no" href="#L15">15</a>enum class EventBoundary { Begin, End };</span>
+<span id="L16" class="source-line"><a class="line-no" href="#L16">16</a>struct DispatchedEvent {</span>
+<span id="L17" class="source-line"><a class="line-no" href="#L17">17</a>  std::size_t index = 0;</span>
+<span id="L18" class="source-line"><a class="line-no" href="#L18">18</a>  std::string name;</span>
+<span id="L19" class="source-line"><a class="line-no" href="#L19">19</a>  EventBoundary boundary = EventBoundary::Begin;</span>
+<span id="L20" class="source-line"><a class="line-no" href="#L20">20</a>  double playback_time = 0;</span>
+<span id="L21" class="source-line"><a class="line-no" href="#L21">21</a>  std::int64_t cycle = 0;</span>
+<span id="L22" class="source-line"><a class="line-no" href="#L22">22</a>  bool reverse = false;</span>
+<span id="L23" class="source-line"><a class="line-no" href="#L23">23</a>  double step_time = 0;                      // Seconds from the beginning of this update.</span>
+<span id="L24" class="source-line"><a class="line-no" href="#L24">24</a>  std::optional&lt;std::size_t&gt; source_state{}; // Set by state machines.</span>
+<span id="L25" class="source-line"><a class="line-no" href="#L25">25</a>};</span>
+<span id="L26" class="source-line"><a class="line-no" href="#L26">26</a>struct PlaybackOptions {</span>
+<span id="L27" class="source-line"><a class="line-no" href="#L27">27</a>  double speed = 1;</span>
+<span id="L28" class="source-line"><a class="line-no" href="#L28">28</a>  bool loop = true, extract_root = false;</span>
+<span id="L29" class="source-line"><a class="line-no" href="#L29">29</a>  int root = 0;</span>
+<span id="L30" class="source-line"><a class="line-no" href="#L30">30</a>  std::size_t max_event_crossings = 10000;</span>
+<span id="L31" class="source-line"><a class="line-no" href="#L31">31</a>  RootExtractionOptions root_extraction;</span>
+<span id="L32" class="source-line"><a class="line-no" href="#L32">32</a>};</span>
+<span id="L33" class="source-line"><a class="line-no" href="#L33">33</a>template &lt;class S&gt; struct PlaybackStateT {</span>
+<span id="L34" class="source-line"><a class="line-no" href="#L34">34</a>  double clock = 0;</span>
+<span id="L35" class="source-line"><a class="line-no" href="#L35">35</a>  bool initialized = false;</span>
+<span id="L36" class="source-line"><a class="line-no" href="#L36">36</a>  TransformT&lt;S&gt; accumulated_root;</span>
+<span id="L37" class="source-line"><a class="line-no" href="#L37">37</a>  void reset() { *this = {}; }</span>
+<span id="L38" class="source-line"><a class="line-no" href="#L38">38</a>};</span>
+<span id="L39" class="source-line"><a class="line-no" href="#L39">39</a>template &lt;class S&gt; struct ControllerFrameT {</span>
+<span id="L40" class="source-line"><a class="line-no" href="#L40">40</a>  PoseT&lt;S&gt; pose;</span>
+<span id="L41" class="source-line"><a class="line-no" href="#L41">41</a>  TransformT&lt;S&gt; root_delta;</span>
+<span id="L42" class="source-line"><a class="line-no" href="#L42">42</a>  RootOwnership root_owner = RootOwnership::Pose;</span>
+<span id="L43" class="source-line"><a class="line-no" href="#L43">43</a>  std::vector&lt;DispatchedEvent&gt; events;</span>
+<span id="L44" class="source-line"><a class="line-no" href="#L44">44</a>};</span>
+<span id="L45" class="source-line"><a class="line-no" href="#L45">45</a>/// dt &gt;= 0; negative speed reverses playback. Events cross (old,new] forward or</span>
+<span id="L46" class="source-line"><a class="line-no" href="#L46">46</a>/// [new,old) backward, with a four-epsilon scaled boundary tolerance; reset itself dispatches none.</span>
+<span id="L47" class="source-line"><a class="line-no" href="#L47">47</a>/// With extract_root, the selected placement is removed from every top-level joint</span>
+<span id="L48" class="source-line"><a class="line-no" href="#L48">48</a>/// and returned as a rigid local delta. Apply accumulated placement once. Loop</span>
+<span id="L49" class="source-line"><a class="line-no" href="#L49">49</a>/// deltas retain cycle motion. Defaults use XZ/yaw; root_extraction controls axes,</span>
+<span id="L50" class="source-line"><a class="line-no" href="#L50">50</a>/// rotation, and reference. Extraction requires a top-level root. Scale stays in the pose;</span>
+<span id="L51" class="source-line"><a class="line-no" href="#L51">51</a>/// extracted motion is rigid.</span>
+<span id="L52" class="source-line"><a class="line-no" href="#L52">52</a>template &lt;class S&gt;</span>
+<span id="L53" class="source-line"><a class="line-no" href="#L53">53</a>ControllerFrameT&lt;S&gt; update_player(const SampledMotionT&lt;S&gt; &amp;motion, PlaybackStateT&lt;S&gt; &amp;state,</span>
+<span id="L54" class="source-line"><a class="line-no" href="#L54">54</a>                                  double dt, const PlaybackOptions &amp;options = {});</span>
+<span id="L55" class="source-line"><a class="line-no" href="#L55">55</a>/// Packed clips use the same playback, event, and root-ownership semantics,</span>
+<span id="L56" class="source-line"><a class="line-no" href="#L56">56</a>/// sampling directly from compressed tracks without expanding the clip.</span>
+<span id="L57" class="source-line"><a class="line-no" href="#L57">57</a>template &lt;class S&gt;</span>
+<span id="L58" class="source-line"><a class="line-no" href="#L58">58</a>ControllerFrameT&lt;S&gt; update_player(const CompressedMotionT&lt;S&gt; &amp;motion, PlaybackStateT&lt;S&gt; &amp;state,</span>
+<span id="L59" class="source-line"><a class="line-no" href="#L59">59</a>                                  double dt, const PlaybackOptions &amp;options = {});</span>
+<span id="L60" class="source-line"><a class="line-no" href="#L60">60</a>/// Apply a rigid placement to every top-level local transform.</span>
+<span id="L61" class="source-line"><a class="line-no" href="#L61">61</a>template &lt;class S&gt; PoseT&lt;S&gt; place_pose(const PoseT&lt;S&gt; &amp;pose, const TransformT&lt;S&gt; &amp;placement);</span>
+<span id="L62" class="source-line"><a class="line-no" href="#L62">62</a>struct RuntimeInput {</span>
+<span id="L63" class="source-line"><a class="line-no" href="#L63">63</a>  std::map&lt;std::string, double&gt; parameters;</span>
+<span id="L64" class="source-line"><a class="line-no" href="#L64">64</a>};</span>
+<span id="L65" class="source-line"><a class="line-no" href="#L65">65</a>enum class TransitionRoot { Destination, Source, Blend };</span>
+<span id="L66" class="source-line"><a class="line-no" href="#L66">66</a>struct StateTransition {</span>
+<span id="L67" class="source-line"><a class="line-no" href="#L67">67</a>  std::size_t from = 0, to = 0;</span>
+<span id="L68" class="source-line"><a class="line-no" href="#L68">68</a>  double minimum_time = 0, blend_duration = .2;</span>
+<span id="L69" class="source-line"><a class="line-no" href="#L69">69</a>  std::function&lt;bool(const RuntimeInput &amp;)&gt; condition;</span>
+<span id="L70" class="source-line"><a class="line-no" href="#L70">70</a>  bool advance_source = false;</span>
+<span id="L71" class="source-line"><a class="line-no" href="#L71">71</a>  EventPolicy events = EventPolicy::Second;</span>
+<span id="L72" class="source-line"><a class="line-no" href="#L72">72</a>  TransitionRoot root = TransitionRoot::Destination;</span>
+<span id="L73" class="source-line"><a class="line-no" href="#L73">73</a>};</span>
+<span id="L74" class="source-line"><a class="line-no" href="#L74">74</a>template &lt;class S&gt; struct AnimationStateT {</span>
+<span id="L75" class="source-line"><a class="line-no" href="#L75">75</a>  std::string name;</span>
+<span id="L76" class="source-line"><a class="line-no" href="#L76">76</a>  SampledMotionT&lt;S&gt; motion;</span>
+<span id="L77" class="source-line"><a class="line-no" href="#L77">77</a>  PlaybackOptions playback;</span>
+<span id="L78" class="source-line"><a class="line-no" href="#L78">78</a>  /// When set, sample this immutable clip instead of motion. Keep motion empty.</span>
+<span id="L79" class="source-line"><a class="line-no" href="#L79">79</a>  std::optional&lt;CompressedMotionT&lt;S&gt;&gt; compressed_motion;</span>
+<span id="L80" class="source-line"><a class="line-no" href="#L80">80</a>};</span>
+<span id="L81" class="source-line"><a class="line-no" href="#L81">81</a>template &lt;class S&gt; struct StateMachineT {</span>
+<span id="L82" class="source-line"><a class="line-no" href="#L82">82</a>  std::vector&lt;AnimationStateT&lt;S&gt;&gt; states;</span>
+<span id="L83" class="source-line"><a class="line-no" href="#L83">83</a>  std::vector&lt;StateTransition&gt; transitions; // First satisfied transition wins.</span>
+<span id="L84" class="source-line"><a class="line-no" href="#L84">84</a>  std::size_t initial = 0;</span>
+<span id="L85" class="source-line"><a class="line-no" href="#L85">85</a>  std::size_t max_events_per_update =</span>
+<span id="L86" class="source-line"><a class="line-no" href="#L86">86</a>      std::numeric_limits&lt;std::size_t&gt;::max(); // Total after source/destination event selection.</span>
+<span id="L87" class="source-line"><a class="line-no" href="#L87">87</a>};</span>
+<span id="L88" class="source-line"><a class="line-no" href="#L88">88</a>template &lt;class S&gt; struct StateMachineStateT {</span>
+<span id="L89" class="source-line"><a class="line-no" href="#L89">89</a>  bool initialized = false;</span>
+<span id="L90" class="source-line"><a class="line-no" href="#L90">90</a>  std::size_t active = 0;</span>
+<span id="L91" class="source-line"><a class="line-no" href="#L91">91</a>  double age = 0, blend_elapsed = 0, blend_duration = 0;</span>
+<span id="L92" class="source-line"><a class="line-no" href="#L92">92</a>  PlaybackStateT&lt;S&gt; player;</span>
+<span id="L93" class="source-line"><a class="line-no" href="#L93">93</a>  std::optional&lt;PoseT&lt;S&gt;&gt; output, blend_source;</span>
+<span id="L94" class="source-line"><a class="line-no" href="#L94">94</a>  std::optional&lt;std::size_t&gt; source_state;</span>
+<span id="L95" class="source-line"><a class="line-no" href="#L95">95</a>  PlaybackStateT&lt;S&gt; source_player;</span>
+<span id="L96" class="source-line"><a class="line-no" href="#L96">96</a>  bool live_source_pose = false;</span>
+<span id="L97" class="source-line"><a class="line-no" href="#L97">97</a>  EventPolicy transition_events = EventPolicy::Second;</span>
+<span id="L98" class="source-line"><a class="line-no" href="#L98">98</a>  TransitionRoot transition_root = TransitionRoot::Destination;</span>
+<span id="L99" class="source-line"><a class="line-no" href="#L99">99</a>  void reset() { *this = {}; }</span>
+<span id="L100" class="source-line"><a class="line-no" href="#L100">100</a>};</span>
+<span id="L101" class="source-line"><a class="line-no" href="#L101">101</a>/// Destination playback resets on transition. Smoothstep blends from the previous</span>
+<span id="L102" class="source-line"><a class="line-no" href="#L102">102</a>/// output pose by default. A transition can keep the outgoing player live and select</span>
+<span id="L103" class="source-line"><a class="line-no" href="#L103">103</a>/// events and root displacement throughout the blend window. All states must use</span>
+<span id="L104" class="source-line"><a class="line-no" href="#L104">104</a>/// compatible skeletons, morph layouts, and the same root ownership.</span>
+<span id="L105" class="source-line"><a class="line-no" href="#L105">105</a>template &lt;class S&gt;</span>
+<span id="L106" class="source-line"><a class="line-no" href="#L106">106</a>ControllerFrameT&lt;S&gt; update_state_machine(const StateMachineT&lt;S&gt; &amp;machine,</span>
+<span id="L107" class="source-line"><a class="line-no" href="#L107">107</a>                                         StateMachineStateT&lt;S&gt; &amp;state, const RuntimeInput &amp;input,</span>
+<span id="L108" class="source-line"><a class="line-no" href="#L108">108</a>                                         double dt);</span>
+<span id="L109" class="source-line"><a class="line-no" href="#L109">109</a>enum class BlendNodeKind { Clip, Weighted, Additive, Layers, CompressedClip };</span>
+<span id="L110" class="source-line"><a class="line-no" href="#L110">110</a>template &lt;class S&gt; struct BlendNodeT {</span>
+<span id="L111" class="source-line"><a class="line-no" href="#L111">111</a>  BlendNodeKind kind = BlendNodeKind::Clip;</span>
+<span id="L112" class="source-line"><a class="line-no" href="#L112">112</a>  std::size_t clip = 0;</span>
+<span id="L113" class="source-line"><a class="line-no" href="#L113">113</a>  PlaybackOptions playback;</span>
+<span id="L114" class="source-line"><a class="line-no" href="#L114">114</a>  std::vector&lt;std::size_t&gt; children;</span>
+<span id="L115" class="source-line"><a class="line-no" href="#L115">115</a>  std::vector&lt;S&gt; weights;</span>
+<span id="L116" class="source-line"><a class="line-no" href="#L116">116</a>  std::vector&lt;std::string&gt; weight_parameters; // Nonempty names override constants.</span>
+<span id="L117" class="source-line"><a class="line-no" href="#L117">117</a>  std::vector&lt;std::vector&lt;S&gt;&gt; masks;</span>
+<span id="L118" class="source-line"><a class="line-no" href="#L118">118</a>  std::optional&lt;PoseT&lt;S&gt;&gt; reference; // Required for additive node&#x27;s second child.</span>
+<span id="L119" class="source-line"><a class="line-no" href="#L119">119</a>  TrackPolicy events{TrackSelection::Source, 0};</span>
+<span id="L120" class="source-line"><a class="line-no" href="#L120">120</a>};</span>
+<span id="L121" class="source-line"><a class="line-no" href="#L121">121</a>template &lt;class S&gt; struct BlendTreeT {</span>
+<span id="L122" class="source-line"><a class="line-no" href="#L122">122</a>  std::vector&lt;SampledMotionT&lt;S&gt;&gt; clips;</span>
+<span id="L123" class="source-line"><a class="line-no" href="#L123">123</a>  std::vector&lt;BlendNodeT&lt;S&gt;&gt; nodes;</span>
+<span id="L124" class="source-line"><a class="line-no" href="#L124">124</a>  std::size_t root = 0;</span>
+<span id="L125" class="source-line"><a class="line-no" href="#L125">125</a>  /// CompressedClip nodes index this collection; Clip nodes index clips.</span>
+<span id="L126" class="source-line"><a class="line-no" href="#L126">126</a>  std::vector&lt;CompressedMotionT&lt;S&gt;&gt; compressed_clips;</span>
+<span id="L127" class="source-line"><a class="line-no" href="#L127">127</a>};</span>
+<span id="L128" class="source-line"><a class="line-no" href="#L128">128</a>template &lt;class S&gt; struct BlendTreeStateT {</span>
+<span id="L129" class="source-line"><a class="line-no" href="#L129">129</a>  std::vector&lt;PlaybackStateT&lt;S&gt;&gt; players;</span>
+<span id="L130" class="source-line"><a class="line-no" href="#L130">130</a>  void reset() { players.clear(); }</span>
+<span id="L131" class="source-line"><a class="line-no" href="#L131">131</a>};</span>
+<span id="L132" class="source-line"><a class="line-no" href="#L132">132</a>/// A validated DAG; each referenced leaf updates once per call, even at zero</span>
+<span id="L133" class="source-line"><a class="line-no" href="#L133">133</a>/// weight. Weighted nodes blend root deltas; additive/layer nodes keep the base</span>
+<span id="L134" class="source-line"><a class="line-no" href="#L134">134</a>/// child&#x27;s root delta. All children must declare the same root ownership.</span>
+<span id="L135" class="source-line"><a class="line-no" href="#L135">135</a>template &lt;class S&gt;</span>
+<span id="L136" class="source-line"><a class="line-no" href="#L136">136</a>ControllerFrameT&lt;S&gt; update_blend_tree(const BlendTreeT&lt;S&gt; &amp;tree, BlendTreeStateT&lt;S&gt; &amp;state,</span>
+<span id="L137" class="source-line"><a class="line-no" href="#L137">137</a>                                      const RuntimeInput &amp;input, double dt);</span>
+<span id="L138" class="source-line"><a class="line-no" href="#L138">138</a>/// Custom controllers use this same frame type; state/reset/checkpoint ownership</span>
+<span id="L139" class="source-line"><a class="line-no" href="#L139">139</a>/// remains with the caller, so no scene or application framework is required.</span>
+<span id="L140" class="source-line"><a class="line-no" href="#L140">140</a>template &lt;class S&gt;</span>
+<span id="L141" class="source-line"><a class="line-no" href="#L141">141</a>using ControllerFunctionT = std::function&lt;ControllerFrameT&lt;S&gt;(const RuntimeInput &amp;, double)&gt;;</span>
+<span id="L142" class="source-line"><a class="line-no" href="#L142">142</a>struct RecordedInput {</span>
+<span id="L143" class="source-line"><a class="line-no" href="#L143">143</a>  double dt = 0;</span>
+<span id="L144" class="source-line"><a class="line-no" href="#L144">144</a>  RuntimeInput input;</span>
+<span id="L145" class="source-line"><a class="line-no" href="#L145">145</a>};</span>
+<span id="L146" class="source-line"><a class="line-no" href="#L146">146</a>template &lt;class S&gt;</span>
+<span id="L147" class="source-line"><a class="line-no" href="#L147">147</a>std::vector&lt;ControllerFrameT&lt;S&gt;&gt; replay(const StateMachineT&lt;S&gt; &amp;machine,</span>
+<span id="L148" class="source-line"><a class="line-no" href="#L148">148</a>                                        const std::vector&lt;RecordedInput&gt; &amp;inputs,</span>
+<span id="L149" class="source-line"><a class="line-no" href="#L149">149</a>                                        StateMachineStateT&lt;S&gt; &amp;state);</span>
+<span id="L150" class="source-line"><a class="line-no" href="#L150">150</a>template &lt;class S&gt; struct SpringT {</span>
+<span id="L151" class="source-line"><a class="line-no" href="#L151">151</a>  Vec3&lt;S&gt; position = Vec3&lt;S&gt;::Zero(), velocity = Vec3&lt;S&gt;::Zero();</span>
+<span id="L152" class="source-line"><a class="line-no" href="#L152">152</a>};</span>
+<span id="L153" class="source-line"><a class="line-no" href="#L153">153</a>/// Exact critically damped translation for a target held constant during dt.</span>
+<span id="L154" class="source-line"><a class="line-no" href="#L154">154</a>/// angular_frequency is positive, in inverse seconds.</span>
+<span id="L155" class="source-line"><a class="line-no" href="#L155">155</a>template &lt;class S&gt;</span>
+<span id="L156" class="source-line"><a class="line-no" href="#L156">156</a>void update_spring(SpringT&lt;S&gt; &amp;state, const Vec3&lt;S&gt; &amp;target, S angular_frequency, double dt);</span>
+<span id="L157" class="source-line"><a class="line-no" href="#L157">157</a>template &lt;class S&gt; struct RotationSpringT {</span>
+<span id="L158" class="source-line"><a class="line-no" href="#L158">158</a>  Quat&lt;S&gt; rotation = Quat&lt;S&gt;::Identity();</span>
+<span id="L159" class="source-line"><a class="line-no" href="#L159">159</a>  Vec3&lt;S&gt; velocity = Vec3&lt;S&gt;::Zero();</span>
+<span id="L160" class="source-line"><a class="line-no" href="#L160">160</a>};</span>
+<span id="L161" class="source-line"><a class="line-no" href="#L161">161</a>/// Tangent-space critically damped rotation; shortest branch, fixed target during dt.</span>
+<span id="L162" class="source-line"><a class="line-no" href="#L162">162</a>template &lt;class S&gt;</span>
+<span id="L163" class="source-line"><a class="line-no" href="#L163">163</a>void update_spring(RotationSpringT&lt;S&gt; &amp;state, const Quat&lt;S&gt; &amp;target, S angular_frequency,</span>
+<span id="L164" class="source-line"><a class="line-no" href="#L164">164</a>                   double dt);</span>
+<span id="L165" class="source-line"><a class="line-no" href="#L165">165</a>/// Aim a joint-local axis at a world point with a bounded angular correction.</span>
+<span id="L166" class="source-line"><a class="line-no" href="#L166">166</a>/// Correction bounds use the parent coordinate frame. Affine scales stay fixed;</span>
+<span id="L167" class="source-line"><a class="line-no" href="#L167">167</a>/// directions outside a singular parent&#x27;s range or collapsed axes throw.</span>
+<span id="L168" class="source-line"><a class="line-no" href="#L168">168</a>/// Look-at uses +Z; pass a different axis for authored rigs.</span>
+<span id="L169" class="source-line"><a class="line-no" href="#L169">169</a>template &lt;class S&gt;</span>
+<span id="L170" class="source-line"><a class="line-no" href="#L170">170</a>PoseT&lt;S&gt; aim(const PoseT&lt;S&gt; &amp;pose, int joint, const Vec3&lt;S&gt; &amp;target,</span>
+<span id="L171" class="source-line"><a class="line-no" href="#L171">171</a>             const Vec3&lt;S&gt; &amp;local_axis = Vec3&lt;S&gt;::UnitZ(), S weight = S(1),</span>
+<span id="L172" class="source-line"><a class="line-no" href="#L172">172</a>             S max_angle = S(3.141592653589793));</span>
+<span id="L173" class="source-line"><a class="line-no" href="#L173">173</a>template &lt;class S&gt;</span>
+<span id="L174" class="source-line"><a class="line-no" href="#L174">174</a>PoseT&lt;S&gt; look_at(const PoseT&lt;S&gt; &amp;pose, int joint, const Vec3&lt;S&gt; &amp;target, S weight = S(1));</span>
+<span id="L175" class="source-line"><a class="line-no" href="#L175">175</a>template &lt;class S&gt;</span>
+<span id="L176" class="source-line"><a class="line-no" href="#L176">176</a>IKResultT&lt;S&gt; reach(const PoseT&lt;S&gt; &amp;pose, const std::vector&lt;IKTargetT&lt;S&gt;&gt; &amp;targets,</span>
+<span id="L177" class="source-line"><a class="line-no" href="#L177">177</a>                   IKStateT&lt;S&gt; &amp;state, const IKOptions &amp;options = {});</span>
+<span id="L178" class="source-line"><a class="line-no" href="#L178">178</a>struct PathFollowerState {</span>
+<span id="L179" class="source-line"><a class="line-no" href="#L179">179</a>  double distance = 0;</span>
+<span id="L180" class="source-line"><a class="line-no" href="#L180">180</a>  void reset() { distance = 0; }</span>
+<span id="L181" class="source-line"><a class="line-no" href="#L181">181</a>};</span>
+<span id="L182" class="source-line"><a class="line-no" href="#L182">182</a>template &lt;class S&gt; struct PathSampleT {</span>
+<span id="L183" class="source-line"><a class="line-no" href="#L183">183</a>  Vec3&lt;S&gt; position, direction;</span>
+<span id="L184" class="source-line"><a class="line-no" href="#L184">184</a>  double distance = 0, length = 0;</span>
+<span id="L185" class="source-line"><a class="line-no" href="#L185">185</a>};</span>
+<span id="L186" class="source-line"><a class="line-no" href="#L186">186</a>/// Polyline arc-length parameterization. Duplicate points are skipped; an entirely</span>
+<span id="L187" class="source-line"><a class="line-no" href="#L187">187</a>/// collapsed path is an error. Loop closes the last-to-first segment explicitly.</span>
+<span id="L188" class="source-line"><a class="line-no" href="#L188">188</a>template &lt;class S&gt;</span>
+<span id="L189" class="source-line"><a class="line-no" href="#L189">189</a>PathSampleT&lt;S&gt; follow_path(const std::vector&lt;Vec3&lt;S&gt;&gt; &amp;path, PathFollowerState &amp;state, double speed,</span>
+<span id="L190" class="source-line"><a class="line-no" href="#L190">190</a>                           double dt, bool loop = false);</span>
+<span id="L191" class="source-line"><a class="line-no" href="#L191">191</a>using PlaybackState = PlaybackStateT&lt;double&gt;;</span>
+<span id="L192" class="source-line"><a class="line-no" href="#L192">192</a>using ControllerFrame = ControllerFrameT&lt;double&gt;;</span>
+<span id="L193" class="source-line"><a class="line-no" href="#L193">193</a>using AnimationState = AnimationStateT&lt;double&gt;;</span>
+<span id="L194" class="source-line"><a class="line-no" href="#L194">194</a>using StateMachine = StateMachineT&lt;double&gt;;</span>
+<span id="L195" class="source-line"><a class="line-no" href="#L195">195</a>using StateMachineState = StateMachineStateT&lt;double&gt;;</span>
+<span id="L196" class="source-line"><a class="line-no" href="#L196">196</a>using BlendNode = BlendNodeT&lt;double&gt;;</span>
+<span id="L197" class="source-line"><a class="line-no" href="#L197">197</a>using BlendTree = BlendTreeT&lt;double&gt;;</span>
+<span id="L198" class="source-line"><a class="line-no" href="#L198">198</a>using BlendTreeState = BlendTreeStateT&lt;double&gt;;</span>
+<span id="L199" class="source-line"><a class="line-no" href="#L199">199</a>using Spring = SpringT&lt;double&gt;;</span>
+<span id="L200" class="source-line"><a class="line-no" href="#L200">200</a>using RotationSpring = RotationSpringT&lt;double&gt;;</span>
+<span id="L201" class="source-line"><a class="line-no" href="#L201">201</a>} // namespace anima</span></code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

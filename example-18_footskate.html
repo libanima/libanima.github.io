@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Repair foot sliding using heel and toe anchors, geometry-derived landmarks, and bounded root movement."><title>18_footskate.cpp · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="true" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources"><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a class="active" aria-current="location" href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="resources.html">Resources</a><span aria-hidden="true">/</span><a href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><span aria-hidden="true">/</span><a href="source-examples.html">Example source catalog</a><span aria-hidden="true">/</span><span aria-current="page">18_footskate.cpp</span></nav><h1>18_footskate.cpp</h1><p>Repair foot sliding using heel and toe anchors, geometry-derived landmarks, and bounded root movement.</p><p>For build instructions and usage, see <a href="tutorial-footskate-cleanup.html">Restore heel and toe plants</a>.</p><a href="source/18_footskate.cpp" download>Download source</a><pre><code>// SPDX-License-Identifier: MPL-2.0
+#include &quot;classical_view.h&quot;
+#include &quot;procedural.h&quot;
+#include &lt;iostream&gt;
+int main(int argc, char **argv) {
+  try {
+    using namespace anima;
+    auto source = examples::locomotion(&quot;humanoid&quot;, .4, 8.8, 30);
+    const auto calibration = rest_pose(source.motion.skeleton);
+    // Use the actual displayed sphere bottoms, with editable per-foot hints.
+    auto hints = examples::stick_sole_hints(calibration, source.feet);
+    auto setup = setup_foot_landmarks(calibration, hints);
+    for (const auto &amp;foot : setup.feet)
+      for (const auto &amp;message : foot.messages)
+        std::cout &lt;&lt; source.motion.skeleton-&gt;joints()[foot.chain[2]].name &lt;&lt; &quot;: &quot; &lt;&lt; message
+                  &lt;&lt; &#x27;\n&#x27;;
+    auto limbs = setup.limbs(); // Refuses unresolved landmarks; retains editable FootLimb data.
+    ContactTrack contacts;
+    contacts.skeleton = source.motion.skeleton;
+    contacts.start = source.motion.start;
+    contacts.end = source.motion.end();
+    for (std::size_t l = 0; l &lt; limbs.size(); ++l)
+      for (const auto &amp;event : source.motion.events)
+        if (event.name == source.motion.skeleton-&gt;joints()[limbs[l].chain[2]].name + &quot; stance&quot;)
+          contacts.contacts.push_back({limbs[l].chain[2], event.begin, event.end, {}, {}});
+    auto plants = footplants(source.motion, limbs, contacts);
+    if (plants.size() &lt; 12)
+      throw std::runtime_error(&quot;The example must include several alternating planted intervals&quot;);
+    auto edited = source.motion;
+    for (std::size_t f = 0; f &lt; edited.frames(); ++f) {
+      double t = f * edited.interval;
+      edited.frame(f)[0].translation.x() += .035 * std::sin(5 * t);
+      edited.frame(f)[0].translation.z() += .025 * std::sin(7 * t);
+    }
+    FootskateOptions options;
+    options.max_stretch = 1;
+    options.ground_height = 0;
+    options.blend_duration = .14;
+    auto fixed = cleanup_footskate(edited, limbs, plants, options);
+    double before = 0, after = 0, step = 0, penetration = 0;
+    std::vector&lt;Eigen::Vector3d&gt; previous;
+    for (std::size_t f = 0; f &lt; edited.frames(); ++f) {
+      double t = f * edited.interval;
+      auto a = forward_kinematics(sample(edited, t)),
+           b = forward_kinematics(sample(fixed.motion, t));
+      for (const auto &amp;plant : plants)
+        if (t + 1e-10 &gt;= plant.begin &amp;&amp; t - 1e-10 &lt;= plant.end) {
+          int ankle = limbs[plant.limb].chain[2];
+          Eigen::Vector3d ah =
+              a[ankle].block&lt;3, 1&gt;(0, 3) + a[ankle].block&lt;3, 3&gt;(0, 0) * limbs[plant.limb].heel;
+          before = std::max(before, (ah - *plant.heel).norm());
+        }
+      for (std::size_t l = 0; l &lt; limbs.size(); ++l) {
+        after = std::max(
+            {after, double(fixed.reports[f].heel_error[l]), double(fixed.reports[f].toe_error[l])});
+        penetration = std::max(penetration, double(fixed.reports[f].penetration[l]));
+      }
+      auto positions = joint_positions(sample(fixed.motion, t));
+      for (std::size_t j = 0; j &lt; positions.size(); ++j)
+        if (!previous.empty())
+          step = std::max(step, (positions[j] - previous[j]).norm());
+      previous = positions;
+    }
+    std::cout &lt;&lt; fixed.motion.frames() &lt;&lt; &quot; frames; plant error &quot; &lt;&lt; before &lt;&lt; &quot; -&gt; &quot; &lt;&lt; after
+              &lt;&lt; &quot; m; max joint step &quot; &lt;&lt; step &lt;&lt; &quot; m; sole penetration &quot; &lt;&lt; penetration &lt;&lt; &quot; m\n&quot;;
+    if (!fixed.satisfied || after &gt; 1e-4 || step &gt; .12)
+      throw std::runtime_error(&quot;Footskate example quality bounds exceeded&quot;);
+    if (argc &gt; 1) {
+      std::string mode = argv[1];
+      if (mode == &quot;--export&quot; &amp;&amp; argc == 3) {
+        auto output = fixed.motion;
+        output.events.clear();
+        save_bvh(argv[2], output);
+        std::cout &lt;&lt; &quot;BVH omits source event tracks\n&quot;;
+      } else {
+#ifdef ANIMA_CLASSICAL_VIEWER
+        if (mode != &quot;--view&quot; &amp;&amp; (mode != &quot;--sequence&quot; || argc != 3))
+          throw std::invalid_argument(&quot;Use --view, --sequence directory, or --export file.bvh&quot;);
+        Viewer viewer;
+        viewer.add_motion(edited, &quot;Edited motion&quot;);
+        viewer.add_motion(fixed.motion, &quot;Foot plants restored&quot;);
+        viewer.set_color(0, {.48f, .55f, .62f});
+        viewer.set_color(1, {.30f, .46f, .64f});
+        viewer.set_environment(viewer_style(ViewerStyle::Studio));
+        viewer.add_plane(200, 200);
+        viewer.set_root_trails_visible(false);
+        viewer.set_camera({{0, .85f, 0}, .6f, .18f, 3.2f});
+        viewer.set_follow_target({0, -1, {0, .85f, 0}});
+        viewer.set_follow(true);
+        viewer.set_playing(true);
+        ViewerOptions view;
+        view.title = &quot;libanima | Footskate cleanup&quot;;
+        view.width = 1280;
+        view.height = 720;
+        if (mode == &quot;--sequence&quot;) {
+          view.visible = false;
+          view.frame_limit = int(edited.frames());
+          view.fixed_step = edited.interval;
+          view.sequence = argv[2];
+          view.show_controls = false;
+          view.throw_on_render_error = true;
+        }
+        viewer.launch(view);
+#else
+        throw std::invalid_argument(&quot;Build the viewer to display the example&quot;);
+#endif
+      }
+    }
+  } catch (const std::exception &amp;e) {
+    std::cerr &lt;&lt; e.what() &lt;&lt; &#x27;\n&#x27;;
+    return 1;
+  }
+}
+</code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

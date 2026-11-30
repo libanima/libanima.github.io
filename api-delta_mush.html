@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Prepare a Direct Delta Mush model and deform its mesh at a pose. Include &lt;anima/delta_mush.h&gt;."><title>delta_mush.h · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a class="active" aria-current="location" href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="false" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources" hidden><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="api.html">API reference</a><span aria-hidden="true">/</span><span aria-current="page">delta_mush.h</span></nav><h1>delta_mush.h</h1><p>Prepare a Direct Delta Mush model and deform its mesh at a pose. Include <code>&lt;anima/delta_mush.h&gt;</code>.</p><a href="source/delta_mush.h" download>Download header</a><pre class="source"><code><span id="L1" class="source-line"><a class="line-no" href="#L1">1</a>// SPDX-License-Identifier: MPL-2.0</span>
+<span id="L2" class="source-line"><a class="line-no" href="#L2">2</a>#pragma once</span>
+<span id="L3" class="source-line"><a class="line-no" href="#L3">3</a>#include &quot;character.h&quot;</span>
+<span id="L4" class="source-line"><a class="line-no" href="#L4">4</a>#include &lt;array&gt;</span>
+<span id="L5" class="source-line"><a class="line-no" href="#L5">5</a>namespace anima {</span>
+<span id="L6" class="source-line"><a class="line-no" href="#L6">6</a>/// Full SVD variant (v0) of Le and Lewis, Direct Delta Mush (2019), with</span>
+<span id="L7" class="source-line"><a class="line-no" href="#L7">7</a>/// independent rotation/translation smoothing and translation blending.</span>
+<span id="L8" class="source-line"><a class="line-no" href="#L8">8</a>/// Uses implicit smoothing on the uniform, undirected mesh-edge Laplacian.</span>
+<span id="L9" class="source-line"><a class="line-no" href="#L9">9</a>/// Parameters are dimensionless because the Laplacian is degree normalized.</span>
+<span id="L10" class="source-line"><a class="line-no" href="#L10">10</a>struct DeltaMushOptions {</span>
+<span id="L11" class="source-line"><a class="line-no" href="#L11">11</a>  int iterations = 20;</span>
+<span id="L12" class="source-line"><a class="line-no" href="#L12">12</a>  double rotation_smoothing = 10;</span>
+<span id="L13" class="source-line"><a class="line-no" href="#L13">13</a>  double translation_smoothing = 1;</span>
+<span id="L14" class="source-line"><a class="line-no" href="#L14">14</a>  double translation_blend = .9; // [0,1), zero gives the original DDM model.</span>
+<span id="L15" class="source-line"><a class="line-no" href="#L15">15</a>  /// Empty means one at every vertex. Each entry must be in [0,1]. Zero</span>
+<span id="L16" class="source-line"><a class="line-no" href="#L16">16</a>  /// smoothing locks that row of the smoother; zero blend retains DDM there.</span>
+<span id="L17" class="source-line"><a class="line-no" href="#L17">17</a>  Eigen::VectorXd rotation_weights, translation_weights, blend_weights;</span>
+<span id="L18" class="source-line"><a class="line-no" href="#L18">18</a>  /// Optional additional undirected vertex connections, e.g. coincident seams.</span>
+<span id="L19" class="source-line"><a class="line-no" href="#L19">19</a>  /// No proximity welding is applied automatically across disconnected parts.</span>
+<span id="L20" class="source-line"><a class="line-no" href="#L20">20</a>  Eigen::Matrix&lt;int, Eigen::Dynamic, 2&gt; additional_edges;</span>
+<span id="L21" class="source-line"><a class="line-no" href="#L21">21</a>};</span>
+<span id="L22" class="source-line"><a class="line-no" href="#L22">22</a>template &lt;class S&gt; struct DeltaMushInfluenceT {</span>
+<span id="L23" class="source-line"><a class="line-no" href="#L23">23</a>  int joint = 0;</span>
+<span id="L24" class="source-line"><a class="line-no" href="#L24">24</a>  /// Upper triangle of the symmetric 4x4 Psi matrix in row-major order:</span>
+<span id="L25" class="source-line"><a class="line-no" href="#L25">25</a>  /// 00,01,02,03,11,12,13,22,23,33. Coordinates are relative to data.origin.</span>
+<span id="L26" class="source-line"><a class="line-no" href="#L26">26</a>  std::array&lt;S, 10&gt; moment{};</span>
+<span id="L27" class="source-line"><a class="line-no" href="#L27">27</a>  S translation_weight = 0; // Independently diffused skin weight.</span>
+<span id="L28" class="source-line"><a class="line-no" href="#L28">28</a>};</span>
+<span id="L29" class="source-line"><a class="line-no" href="#L29">29</a>template &lt;class S&gt; struct DeltaMushDataT {</span>
+<span id="L30" class="source-line"><a class="line-no" href="#L30">30</a>  Matrix&lt;S&gt; positions;</span>
+<span id="L31" class="source-line"><a class="line-no" href="#L31">31</a>  Vec3&lt;S&gt; origin = Vec3&lt;S&gt;::Zero();</span>
+<span id="L32" class="source-line"><a class="line-no" href="#L32">32</a>  std::size_t joint_count = 0;</span>
+<span id="L33" class="source-line"><a class="line-no" href="#L33">33</a>  std::vector&lt;std::vector&lt;DeltaMushInfluenceT&lt;S&gt;&gt;&gt; influences;</span>
+<span id="L34" class="source-line"><a class="line-no" href="#L34">34</a>  std::vector&lt;S&gt; translation_blend;</span>
+<span id="L35" class="source-line"><a class="line-no" href="#L35">35</a>};</span>
+<span id="L36" class="source-line"><a class="line-no" href="#L36">36</a>/// Prepare pose-independent moments by sparse implicit solves, one joint and</span>
+<span id="L37" class="source-line"><a class="line-no" href="#L37">37</a>/// ten channels at a time. Does not form a dense vertex-by-vertex smoother.</span>
+<span id="L38" class="source-line"><a class="line-no" href="#L38">38</a>/// Rotation moments are kept separately from translation weights to avoid</span>
+<span id="L39" class="source-line"><a class="line-no" href="#L39">39</a>/// cancellation as the translation blend approaches one. Storage can still grow to eleven scalars</span>
+<span id="L40" class="source-line"><a class="line-no" href="#L40">40</a>/// per vertex/joint pair on connected meshes. Weights must be nonnegative and normalized. Isolated</span>
+<span id="L41" class="source-line"><a class="line-no" href="#L41">41</a>/// vertices retain their original weights. Degenerate triangles are rejected, open meshes allowed.</span>
+<span id="L42" class="source-line"><a class="line-no" href="#L42">42</a>template &lt;class S&gt;</span>
+<span id="L43" class="source-line"><a class="line-no" href="#L43">43</a>DeltaMushDataT&lt;S&gt;</span>
+<span id="L44" class="source-line"><a class="line-no" href="#L44">44</a>prepare_delta_mush(const Matrix&lt;S&gt; &amp;positions,</span>
+<span id="L45" class="source-line"><a class="line-no" href="#L45">45</a>                   const Eigen::Matrix&lt;int, Eigen::Dynamic, 3, Eigen::RowMajor&gt; &amp;triangles,</span>
+<span id="L46" class="source-line"><a class="line-no" href="#L46">46</a>                   const Eigen::Matrix&lt;S, Eigen::Dynamic, Eigen::Dynamic&gt; &amp;weights,</span>
+<span id="L47" class="source-line"><a class="line-no" href="#L47">47</a>                   const DeltaMushOptions &amp;options = {});</span>
+<span id="L48" class="source-line"><a class="line-no" href="#L48">48</a>/// Evaluate the full local Procrustes solution from cached moments. Matrices</span>
+<span id="L49" class="source-line"><a class="line-no" href="#L49">49</a>/// map original mesh coordinates to output coordinates and must be proper rigid</span>
+<span id="L50" class="source-line"><a class="line-no" href="#L50">50</a>/// transforms. Scale/shear/reflection require a different deformation method.</span>
+<span id="L51" class="source-line"><a class="line-no" href="#L51">51</a>/// At rank below two, the best-fit rotation is completed using the strongest</span>
+<span id="L52" class="source-line"><a class="line-no" href="#L52">52</a>/// influence&#x27;s rotation; ties choose its smaller palette index. Optional output</span>
+<span id="L53" class="source-line"><a class="line-no" href="#L53">53</a>/// identifies those vertices. This is a numerical degeneracy policy, not v2/v4.</span>
+<span id="L54" class="source-line"><a class="line-no" href="#L54">54</a>template &lt;class S&gt;</span>
+<span id="L55" class="source-line"><a class="line-no" href="#L55">55</a>Matrix&lt;S&gt; delta_mush_skinning(const DeltaMushDataT&lt;S&gt; &amp;data,</span>
+<span id="L56" class="source-line"><a class="line-no" href="#L56">56</a>                              const std::vector&lt;Mat4&lt;S&gt;&gt; &amp;skin_matrices,</span>
+<span id="L57" class="source-line"><a class="line-no" href="#L57">57</a>                              std::vector&lt;int&gt; *rank_deficient_vertices = nullptr);</span>
+<span id="L58" class="source-line"><a class="line-no" href="#L58">58</a>template &lt;class S&gt; struct DeltaMushModelT {</span>
+<span id="L59" class="source-line"><a class="line-no" href="#L59">59</a>  DeltaMushDataT&lt;S&gt; data;</span>
+<span id="L60" class="source-line"><a class="line-no" href="#L60">60</a>  SkinnedMeshT&lt;S&gt; mesh;</span>
+<span id="L61" class="source-line"><a class="line-no" href="#L61">61</a>  std::shared_ptr&lt;const SkeletonT&lt;S&gt;&gt; skeleton;</span>
+<span id="L62" class="source-line"><a class="line-no" href="#L62">62</a>  std::vector&lt;S&gt; morph_weights;</span>
+<span id="L63" class="source-line"><a class="line-no" href="#L63">63</a>};</span>
+<span id="L64" class="source-line"><a class="line-no" href="#L64">64</a>/// Bake the supplied bind pose&#x27;s mesh-space morph shape into preprocessing.</span>
+<span id="L65" class="source-line"><a class="line-no" href="#L65">65</a>/// Uses the mesh&#x27;s existing inverse binds, not a new binding. Skeleton and</span>
+<span id="L66" class="source-line"><a class="line-no" href="#L66">66</a>/// morph values must remain compatible during evaluation; reprepare after</span>
+<span id="L67" class="source-line"><a class="line-no" href="#L67">67</a>/// changing topology, weights, inverse binds, or the morphed rest shape.</span>
+<span id="L68" class="source-line"><a class="line-no" href="#L68">68</a>template &lt;class S&gt;</span>
+<span id="L69" class="source-line"><a class="line-no" href="#L69">69</a>DeltaMushModelT&lt;S&gt; prepare_delta_mush(const SkinnedMeshT&lt;S&gt; &amp;mesh, const PoseT&lt;S&gt; &amp;bind_pose,</span>
+<span id="L70" class="source-line"><a class="line-no" href="#L70">70</a>                                      const DeltaMushOptions &amp;options = {});</span>
+<span id="L71" class="source-line"><a class="line-no" href="#L71">71</a>/// Recomputes triangle normals. Tangents are omitted and must be rebuilt if</span>
+<span id="L72" class="source-line"><a class="line-no" href="#L72">72</a>/// needed. A runtime change to the prepared morph values is an explicit error.</span>
+<span id="L73" class="source-line"><a class="line-no" href="#L73">73</a>template &lt;class S&gt;</span>
+<span id="L74" class="source-line"><a class="line-no" href="#L74">74</a>DeformedMeshT&lt;S&gt; deform_delta_mush(const DeltaMushModelT&lt;S&gt; &amp;model, const PoseT&lt;S&gt; &amp;pose,</span>
+<span id="L75" class="source-line"><a class="line-no" href="#L75">75</a>                                   std::vector&lt;int&gt; *rank_deficient_vertices = nullptr);</span>
+<span id="L76" class="source-line"><a class="line-no" href="#L76">76</a>using DeltaMushData = DeltaMushDataT&lt;double&gt;;</span>
+<span id="L77" class="source-line"><a class="line-no" href="#L77">77</a>using DeltaMushDataf = DeltaMushDataT&lt;float&gt;;</span>
+<span id="L78" class="source-line"><a class="line-no" href="#L78">78</a>using DeltaMushModel = DeltaMushModelT&lt;double&gt;;</span>
+<span id="L79" class="source-line"><a class="line-no" href="#L79">79</a>using DeltaMushModelf = DeltaMushModelT&lt;float&gt;;</span>
+<span id="L80" class="source-line"><a class="line-no" href="#L80">80</a>} // namespace anima</span></code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Generate reference motion and joint observations with optional gaps and outliers for testing motion fitting."><title>fitting_scene.h · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="true" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources"><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a class="active" aria-current="location" href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="resources.html">Resources</a><span aria-hidden="true">/</span><a href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><span aria-hidden="true">/</span><a href="source-examples.html">Example source catalog</a><span aria-hidden="true">/</span><span aria-current="page">fitting_scene.h</span></nav><h1>fitting_scene.h</h1><p>Generate reference motion and joint observations with optional gaps and outliers for testing motion fitting.</p><p>See the <a href="build.html">build guide</a> for build options and dependencies.</p><a href="source/fitting_scene.h" download>Download source</a><pre><code>// SPDX-License-Identifier: MPL-2.0
+#pragma once
+#include &quot;workflow_common.h&quot;
+#include &lt;anima/motion_fitting.h&gt;
+
+namespace examples {
+// Original synthetic motion, retained only as observation source and reference
+// for error measurement. The fitter starts from a repeated standing pose.
+struct FittingScene {
+  anima::SampledMotion truth, initial;
+  anima::MotionObservations observations;
+  anima::MotionFitOptions options;
+};
+inline FittingScene fitting_scene(bool corrupt = true) {
+  using namespace anima;
+  auto fixture = locomotion(&quot;humanoid&quot;, 0, 1, 15);
+  auto neutral = workflows::standing(fixture);
+  auto find = [&amp;](const std::string &amp;name) { return neutral.skeleton-&gt;find_joint(name); };
+  FittingScene scene;
+  scene.truth = workflows::recording(neutral.skeleton, 15);
+  scene.initial = scene.truth;
+  PoseVariables variables;
+  variables.translations = {0};
+  for (auto side : {std::string(&quot;Left&quot;), std::string(&quot;Right&quot;)}) {
+    const double sign = side == &quot;Left&quot; ? 1 : -1;
+    neutral.local[find(side + &quot;Hip&quot;)].rotation = rotation_exp&lt;double&gt;({-.12, 0, 0});
+    neutral.local[find(side + &quot;Knee&quot;)].rotation = rotation_exp&lt;double&gt;({.24, 0, 0});
+    neutral.local[find(side + &quot;Ankle&quot;)].rotation = rotation_exp&lt;double&gt;({-.12, 0, 0});
+    neutral.local[find(side + &quot;Elbow&quot;)].rotation = rotation_exp&lt;double&gt;({0, -sign * .18, 0});
+    for (auto part : {&quot;Hip&quot;, &quot;Knee&quot;, &quot;Ankle&quot;, &quot;Shoulder&quot;, &quot;Elbow&quot;})
+      variables.rotations.push_back(find(side + part));
+    scene.options.solver.limits.push_back(
+        {find(side + &quot;Knee&quot;), Eigen::Vector3d::UnitX(), 0, 0, 2.4});
+    scene.options.solver.limits.push_back({find(side + &quot;Elbow&quot;), Eigen::Vector3d::UnitY(), 0,
+                                           sign &gt; 0 ? -2.4 : 0, sign &gt; 0 ? 0 : 2.4});
+  }
+  neutral = ground_stick_pose(std::move(neutral), fixture.feet);
+  variables.rotations.push_back(find(&quot;Chest&quot;));
+  scene.options.solver.variables = variables;
+  scene.options.position_scale = .025;
+  scene.options.pose_weight = .0002;
+  scene.options.acceleration_weight = .00002;
+  scene.options.linear_acceleration_weight = .001;
+  scene.options.max_iterations = 60;
+  scene.options.solver.max_rotation_step = .15;
+  const std::vector&lt;std::string&gt; measured = {
+      &quot;Root&quot;,      &quot;Chest&quot;,      &quot;HeadTip&quot;,    &quot;LeftShoulder&quot;, &quot;RightShoulder&quot;,
+      &quot;LeftElbow&quot;, &quot;RightElbow&quot;, &quot;LeftWrist&quot;,  &quot;RightWrist&quot;,   &quot;LeftKnee&quot;,
+      &quot;RightKnee&quot;, &quot;LeftAnkle&quot;,  &quot;RightAnkle&quot;, &quot;LeftToe&quot;,      &quot;RightToe&quot;};
+  for (std::size_t f = 0; f &lt;= 180; ++f) {
+    const double time = f / 15.;
+    int action = std::min(2, int(time / 4));
+    const double u = (time - action * 4) / 4;
+    const double pulse = 64 * std::pow(u * (1 - u), 3);
+    auto pose = neutral;
+    pose.local[find(&quot;Chest&quot;)].rotation = rotation_exp&lt;double&gt;({0, (action - 1) * .12 * pulse, 0});
+    for (auto side : {std::string(&quot;Left&quot;), std::string(&quot;Right&quot;)}) {
+      double sign = side == &quot;Left&quot; ? 1 : -1;
+      double amount = action == 0 || (action == 1 &amp;&amp; sign &gt; 0) || (action == 2 &amp;&amp; sign &lt; 0)
+                          ? pulse
+                          : .25 * pulse;
+      pose.local[find(side + &quot;Shoulder&quot;)].rotation =
+          neutral.local[find(side + &quot;Shoulder&quot;)].rotation *
+          rotation_exp&lt;double&gt;({0, -sign * .85 * amount, 0});
+      pose.local[find(side + &quot;Elbow&quot;)].rotation =
+          rotation_exp&lt;double&gt;({0, -sign * (.18 + .45 * amount), 0});
+    }
+    workflows::append(scene.truth, pose);
+    workflows::append(scene.initial, neutral);
+    auto positions = joint_positions(pose);
+    for (const auto &amp;name : measured) {
+      int joint = find(name);
+      // One absent left-arm interval, then a corrupted right-wrist interval.
+      if (corrupt &amp;&amp; (name == &quot;LeftWrist&quot; || name == &quot;LeftElbow&quot;) &amp;&amp; time &gt;= 5.6 &amp;&amp; time &lt;= 6.1)
+        continue;
+      Eigen::Vector3d noise;
+      for (int axis = 0; axis &lt; 3; ++axis)
+        noise[axis] = .004 * std::sin(1.73 * f + .91 * joint + 2.13 * axis);
+      Eigen::Vector3d target = positions[joint] + noise;
+      if (corrupt &amp;&amp; name == &quot;RightWrist&quot; &amp;&amp; time &gt;= 9.4 &amp;&amp; time &lt;= 9.8)
+        target += Eigen::Vector3d(.28, .16, .12);
+      double confidence = name == &quot;HeadTip&quot; ? .6 : 1.;
+      scene.observations.positions.push_back(
+          {f, joint_point&lt;double&gt;(joint), target, confidence, name});
+    }
+  }
+  return scene;
+}
+inline double fitting_joint_error(const anima::SampledMotion &amp;a, const anima::SampledMotion &amp;b) {
+  double sum = 0;
+  for (std::size_t f = 0; f &lt; a.frames(); ++f) {
+    auto ap = anima::joint_positions(anima::sample(a, a.start + f * a.interval));
+    auto bp = anima::joint_positions(anima::sample(b, b.start + f * b.interval));
+    for (std::size_t j = 0; j &lt; ap.size(); ++j)
+      sum += (ap[j] - bp[j]).squaredNorm();
+  }
+  return std::sqrt(sum / (a.frames() * a.skeleton-&gt;size()));
+}
+} // namespace examples
+</code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>

@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Build a feature database, inspect candidate matches, and use the result in a motion-matching controller."><title>13_research_workflows.cpp · libanima</title><link rel="stylesheet" href="style.css?v=a265d998d01c"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="index.html"><span class="mark" aria-hidden="true">a</span>libanima</a><span class="header-note">Character animation in C++</span><button type="button" class="menu" aria-expanded="false" aria-controls="navigation">Menu</button></header>
+<aside id="navigation"><label for="search">Find a topic or API</label><input id="search" type="search" placeholder="Search docs" autocomplete="off"><div id="search-results" aria-live="polite"></div><nav aria-label="Primary"><a href="index.html">Overview</a><a href="get-started.html">Get started</a><div class="nav-branch" data-nav-group="tutorials"><button type="button" class="nav-toggle" aria-label="Tutorials submenu" aria-controls="nav-tutorials" aria-expanded="false" hidden></button><a href="tutorials.html">Tutorials</a><div class="nav-children" id="nav-tutorials" hidden><a href="tutorials.html#fundamentals">Fundamentals</a><a href="tutorials.html#file-formats">Files and interchange</a><a href="tutorials.html#motion-editing">Motion editing</a><a href="tutorials.html#character-adaptation">Character adaptation</a><a href="tutorials.html#constraints">Constraints and interaction</a><a href="tutorials.html#reconstruction">Motion reconstruction</a><a href="tutorials.html#runtime">Retrieval and runtime</a><a href="tutorials.html#locomotion">Locomotion and dynamics</a><a href="tutorials.html#viewer-output">Viewer and output</a><a href="tutorials.html#evaluation">Evaluation and extension</a><a href="tutorials.html#optional-models">Optional model integration</a></div></div><a href="examples.html">Workflow examples</a><a href="api.html">API reference</a><a href="viewer-guide.html">Viewer</a><div class="nav-branch" data-nav-group="resources"><button type="button" class="nav-toggle" aria-label="Resources submenu" aria-controls="nav-resources" aria-expanded="true" hidden></button><a href="resources.html">Resources</a><div class="nav-children" id="nav-resources"><div class="nav-resource-group" role="group" aria-labelledby="nav-installation-and-troubleshooting"><a class="nav-group-title" id="nav-installation-and-troubleshooting" href="resources.html#installation-and-troubleshooting">Installation and troubleshooting</a><ul class="nav-group-children"><li><a href="starter.html">Starter project</a></li><li><a href="modules.html">Build options and dependencies</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="faq.html">Troubleshooting</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-motion-data-and-file-formats"><a class="nav-group-title" id="nav-motion-data-and-file-formats" href="resources.html#motion-data-and-file-formats">Motion data and file formats</a><ul class="nav-group-children"><li><a href="formats.html">Formats and data preservation</a></li><li><a href="motion-input-format.html">External motion arrays</a></li><li><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a></li></ul></div><div class="nav-resource-group" role="group" aria-labelledby="nav-algorithms-and-extensions"><a class="nav-group-title" id="nav-algorithms-and-extensions" href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><ul class="nav-group-children"><li><a href="methods.html">Method contracts</a></li><li><a href="method-parameters.html">Method parameters</a></li><li><a href="extension-guide.html">Extension guide</a></li><li><a href="workflow-recipes.html">Workflow recipes</a></li><li><a href="implemented-functions.html">Capabilities by module</a></li><li><a class="active" aria-current="location" href="source-examples.html">Example source catalog</a></li></ul></div></div></div><div class="nav-branch" data-nav-group="about"><button type="button" class="nav-toggle" aria-label="About submenu" aria-controls="nav-about" aria-expanded="false" hidden></button><a href="about.html">About</a><div class="nav-children" id="nav-about" hidden><a href="research.html">Paper, reproduction, and citation</a><a href="releases.html">Release notes</a><a href="contributing.html">Contributing</a><a href="contribution-checks.html">Contribution checks</a><a href="license.html">License and notices</a></div></div></nav><div class="aside-footer">C++17 · Eigen · MPL 2.0<br>Numerical core + optional viewer</div></aside>
+<main id="content" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Documentation</a><span aria-hidden="true">/</span><a href="resources.html">Resources</a><span aria-hidden="true">/</span><a href="resources.html#algorithms-and-extensions">Algorithms and extensions</a><span aria-hidden="true">/</span><a href="source-examples.html">Example source catalog</a><span aria-hidden="true">/</span><span aria-current="page">13_research_workflows.cpp</span></nav><h1>13_research_workflows.cpp</h1><p>Build a feature database, inspect candidate matches, and use the result in a motion-matching controller.</p><p>For build instructions and usage, see <a href="tutorial-retrieval.html">Motion retrieval and matching</a> · <a href="tutorial-evaluation.html">Datasets and motion measurements</a> · <a href="tutorial-extensions.html">Extend a research workflow</a>.</p><a href="source/13_research_workflows.cpp" download>Download source</a><pre><code>// SPDX-License-Identifier: MPL-2.0
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+#include &quot;procedural.h&quot;
+#include &lt;anima/io.h&gt;
+#ifdef ANIMA_RESEARCH_VIEWER
+#include &lt;anima/viewer.h&gt;
+#endif
+#include &lt;iomanip&gt;
+#include &lt;iostream&gt;
+using namespace anima;
+namespace {
+void require(bool condition, const char *message) {
+  if (!condition)
+    throw std::runtime_error(message);
+}
+void save(const std::filesystem::path &amp;directory, const std::string &amp;id,
+          const SampledMotion &amp;motion) {
+  MotionAsset asset;
+  asset.id = id;
+  asset.motion = motion;
+  save_motion(directory / (id + &quot;.anima&quot;), asset);
+}
+Json measures(const SampledMotion &amp;motion, const ContactSchedule *schedule, const std::string &amp;id) {
+  EvaluationContext context;
+  context.motion = &amp;motion;
+  context.contacts = schedule;
+  context.input_id = id;
+  return encode(evaluate_motion(context));
+}
+Json contact_summary(const SampledMotion &amp;motion, const ContactSchedule &amp;schedule) {
+  auto diagnostics = contact_diagnostics(motion, schedule);
+  MetricSeries position, sliding;
+  position.name = &quot;fully_active_position&quot;;
+  position.unit = &quot;m&quot;;
+  sliding.name = &quot;fully_active_sliding&quot;;
+  sliding.unit = &quot;m/s&quot;;
+  std::map&lt;std::size_t, ContactDiagnosticT&lt;double&gt;&gt; previous;
+  for (const auto &amp;d : diagnostics) {
+    if (d.strength &gt;= 1 - 1e-12) {
+      position.samples.push_back(
+          {d.frame, motion.start + d.frame * motion.interval, int(d.attachment), d.position_error});
+      auto prev = previous.find(d.attachment);
+      if (d.velocity_valid &amp;&amp; prev != previous.end() &amp;&amp; prev-&gt;second.strength &gt;= 1 - 1e-12 &amp;&amp;
+          prev-&gt;second.frame + 1 == d.frame)
+        sliding.samples.push_back({d.frame, motion.start + d.frame * motion.interval,
+                                   int(d.attachment), d.sliding_speed});
+    }
+    previous[d.attachment] = d;
+  }
+  auto summary = [](const MetricSeries &amp;s) {
+    auto r = summarize(s);
+    return Json{{&quot;count&quot;, r.count},
+                {&quot;mean&quot;, r.mean ? Json(*r.mean) : Json()},
+                {&quot;rms&quot;, r.rms ? Json(*r.rms) : Json()},
+                {&quot;max&quot;, r.maximum ? Json(*r.maximum) : Json()}};
+  };
+  return {{&quot;position_m&quot;, summary(position)}, {&quot;sliding_m_per_s&quot;, summary(sliding)}};
+}
+struct Editing {
+  SampledMotion source, retargeted, timed, blended, corrected, conflicted;
+  ContactSchedule schedule, conflicts;
+  Json report;
+};
+Editing editing(const std::filesystem::path &amp;out) {
+  Editing e;
+  auto fixture = examples::locomotion(&quot;humanoid&quot;);
+  e.source = fixture.motion;
+  auto joints = e.source.skeleton-&gt;joints();
+  for (auto &amp;j : joints)
+    j.rest.translation *= 1.1;
+  for (const auto &amp;leg : fixture.legs) {
+    joints[leg[1]].rest.translation *= 1.05;
+    joints[leg[2]].rest.translation *= .95;
+  }
+  auto target = std::make_shared&lt;const Skeleton&gt;(joints);
+  auto map = map_by_name(*e.source.skeleton, *target);
+  RetargetOptions transfer;
+  transfer.root_scale = 1.1;
+  transfer.source_root = transfer.target_root = 0;
+  e.retargeted = retarget(e.source, target, map, transfer).motion;
+  ContactDetectionOptions detection;
+  detection.max_height = .05;
+  auto observed = detect_contacts(e.source, fixture.feet, detection);
+  auto mapped = retarget_contacts(observed, target, map, transfer);
+  require(mapped.unmapped.empty(), &quot;Unmapped contact in workflow&quot;);
+  e.schedule = retime(contact_schedule(mapped.contacts), 1.25);
+  for (auto &amp;a : e.schedule.attachments) {
+    a.fade_in = a.fade_out = std::min(.05, (a.end - a.begin) / 3);
+    a.transition = ContactTransition::PreserveContact;
+  }
+  e.timed = resample(retime(e.retargeted, 1.25), 60);
+  Matrix&lt;double&gt; values(4, 3);
+  values &lt;&lt; 0, -.015, 0, .06, -.015, 0, -.04, -.015, 0, 0, -.015, 0;
+  auto trajectory = catmull_rom&lt;double&gt;({0, .8, 1.6, 2.4}, values);
+  auto variant = offset_root_trajectory(e.timed, 0, trajectory);
+  e.blended = weighted_blend&lt;double&gt;({e.timed, variant}, {.5, .5}, {TrackSelection::Source, 0});
+  IKOptions solver;
+  solver.max_iterations = 160;
+  solver.damping = .01;
+  for (const auto &amp;leg : fixture.legs)
+    solver.active_joints.insert(solver.active_joints.end(), leg.begin(), leg.end());
+  auto corrected = correct_contacts(e.blended, e.schedule, solver);
+  e.corrected = corrected.motion;
+  std::map&lt;std::string, std::size_t&gt; statuses;
+  double bone_change = 0;
+  for (const auto &amp;r : corrected.reports)
+    ++statuses[r.status == SolverStatus::Converged ? &quot;converged&quot;
+               : r.status == SolverStatus::Stalled ? &quot;stalled&quot;
+                                                   : &quot;iteration_limit&quot;];
+  for (std::size_t f = 0; f &lt; e.blended.frames(); ++f)
+    for (std::size_t j = 1; j &lt; target-&gt;size(); ++j)
+      bone_change = std::max(
+          bone_change,
+          (e.corrected.frame(f)[j].translation - e.blended.frame(f)[j].translation).norm());
+  require(bone_change &lt; 1e-12, &quot;Contact correction changed bone translations&quot;);
+  e.conflicts = e.schedule;
+  auto conflict = e.conflicts.attachments.front();
+  *conflict.local_target.position += Eigen::Vector3d(.08, 0, 0);
+  e.conflicts.attachments.push_back(conflict);
+  auto unresolved = correct_contacts(e.blended, e.conflicts, solver);
+  e.conflicted = unresolved.motion;
+  std::size_t conflicts = 0;
+  for (const auto &amp;r : unresolved.reports)
+    conflicts += r.targets.conflicts.size();
+  require(conflicts &gt; 0, &quot;Conflicting requests not reported&quot;);
+  e.report = {{&quot;frames&quot;, e.corrected.frames()},
+              {&quot;interval&quot;, e.corrected.interval},
+              {&quot;duration&quot;, e.corrected.duration()},
+              {&quot;contact_observations&quot;, observed.contacts.size()},
+              {&quot;before&quot;, contact_summary(e.blended, e.schedule)},
+              {&quot;after&quot;, contact_summary(e.corrected, e.schedule)},
+              {&quot;conflicting&quot;, contact_summary(e.conflicted, e.conflicts)},
+              {&quot;conflict_reports&quot;, conflicts},
+              {&quot;solver_statuses&quot;, statuses},
+              {&quot;max_bone_translation_change_m&quot;, bone_change},
+              {&quot;profiles&quot;, Json::array()}};
+  e.report[&quot;profiles&quot;].push_back(
+      encode(profile_stage(&quot;retarget&quot;, [&amp;] { retarget(e.source, target, map, transfer); }, 10, 2)));
+  e.report[&quot;profiles&quot;].push_back(encode(profile_stage(
+      &quot;retime_and_resample&quot;, [&amp;] { resample(retime(e.retargeted, 1.25), 60); }, 10, 2)));
+  e.report[&quot;profiles&quot;].push_back(encode(profile_stage(
+      &quot;blend&quot;,
+      [&amp;] { weighted_blend&lt;double&gt;({e.timed, variant}, {.5, .5}, {TrackSelection::Source, 0}); },
+      10, 2)));
+  e.report[&quot;profiles&quot;].push_back(encode(profile_stage(
+      &quot;contact_correction&quot;, [&amp;] { correct_contacts(e.blended, e.schedule, solver); }, 10, 2)));
+  for (const auto &amp;pair :
+       std::vector&lt;std::pair&lt;std::string, const SampledMotion *&gt;&gt;{{&quot;source&quot;, &amp;e.source},
+                                                                  {&quot;retargeted&quot;, &amp;e.retargeted},
+                                                                  {&quot;retimed&quot;, &amp;e.timed},
+                                                                  {&quot;blended&quot;, &amp;e.blended},
+                                                                  {&quot;corrected&quot;, &amp;e.corrected},
+                                                                  {&quot;conflicted&quot;, &amp;e.conflicted}})
+    save(out, pair.first, *pair.second);
+  write_json(out / &quot;contact-schedule.json&quot;, encode(e.schedule));
+  write_json(out / &quot;conflicting-schedule.json&quot;, encode(e.conflicts));
+  write_json(out / &quot;before-metrics.json&quot;, measures(e.blended, &amp;e.schedule, &quot;blended&quot;));
+  write_json(out / &quot;after-metrics.json&quot;, measures(e.corrected, &amp;e.schedule, &quot;corrected&quot;));
+  write_json(out / &quot;conflicting-metrics.json&quot;, measures(e.conflicted, &amp;e.conflicts, &quot;conflicted&quot;));
+  write_json(out / &quot;report.json&quot;, e.report);
+  return e;
+}
+struct MatchingRun {
+  SampledMotion motion;
+  std::vector&lt;MotionMatchingResult&gt; frames;
+  std::vector&lt;FeatureVector&gt; queries;
+  std::vector&lt;double&gt; seconds;
+};
+MatchingRun run_matching(const FeatureDatabase &amp;db, bool indexed) {
+  MatchingRun run;
+  run.motion.skeleton = db.sources[0].motion.skeleton;
+  run.motion.interval = 1. / 60;
+  run.motion.name = &quot;Matching replay&quot;;
+  MotionMatchingState state;
+  FeatureIndex index(db);
+  MotionMatchingOptions options;
+  options.limit_transition_overshoot = true;
+  MotionMatchingConstraints constraints;
+  const auto geometry = stick_geometry(*run.motion.skeleton);
+  for (std::size_t j = 0; j &lt; geometry.joint_radii.size(); ++j)
+    constraints.clearances.push_back(
+        {joint_point&lt;double&gt;(int(j)), Plane{}, geometry.joint_radii[j], 1});
+  for (int frame = 0; frame &lt; 240; ++frame) {
+    const std::size_t source = frame &lt; 120 ? 0 : 2;
+    const double time = std::fmod(frame / 60., 2.7);
+    auto query = db.extractor(db.sources[source], time);
+    auto start = std::chrono::steady_clock::now();
+    auto result = update_motion_matching&lt;double&gt;(db, query, state, frame == 0 ? 0 : run.motion.interval,
+                                                  options, {}, indexed ? &amp;index : nullptr,
+                                                  {}, nullptr, {}, &amp;constraints);
+    run.seconds.push_back(
+        std::chrono::duration&lt;double&gt;(std::chrono::steady_clock::now() - start).count());
+    require(result.frame.has_value(), &quot;Matching did not return a frame&quot;);
+    if (result.transition_refinement)
+      require(result.transition_refinement-&gt;trajectory.constraints_satisfied,
+              &quot;Matching transition constraints were not satisfied&quot;);
+    if (result.constraint_result)
+      for (const auto &amp;level : result.constraint_result-&gt;levels)
+        require(level.satisfied, &quot;Matching output clearance was not satisfied&quot;);
+    run.motion.local.insert(run.motion.local.end(), result.frame-&gt;pose.local.begin(),
+                            result.frame-&gt;pose.local.end());
+    run.frames.push_back(result);
+    run.queries.push_back(query);
+  }
+  validate(run.motion);
+  return run;
+}
+Json run_summary(const MatchingRun &amp;run, const std::string &amp;name,
+                 const std::filesystem::path &amp;out) {
+  double max_step = 0;
+  std::size_t switches = 0;
+  Json selected = Json::array();
+  for (std::size_t f = 0; f &lt; run.frames.size(); ++f) {
+    const auto &amp;r = run.frames[f];
+    if (f &amp;&amp; r.status == MatchingStatus::Matched)
+      ++switches;
+    selected.push_back({{&quot;output_frame&quot;, f},
+                        {&quot;source&quot;, r.selected.source.source_id},
+                        {&quot;source_frame&quot;, r.selected.source.frame},
+                        {&quot;source_time&quot;, r.selected.source.time},
+                        {&quot;distance&quot;, r.selected.distance},
+                        {&quot;switch&quot;, r.status == MatchingStatus::Matched}});
+    if (f) {
+      auto a = joint_positions(sample(run.motion, (f - 1) * run.motion.interval)),
+           b = joint_positions(sample(run.motion, f * run.motion.interval));
+      for (std::size_t j = 0; j &lt; a.size(); ++j)
+        max_step = std::max(max_step, (b[j] - a[j]).norm());
+    }
+  }
+  Matrix&lt;double&gt; speed(run.motion.frames(), 1);
+  auto v = joint_velocities(run.motion, 0);
+  for (std::size_t f = 0; f &lt; v.size(); ++f)
+    speed(f, 0) = v[f].norm();
+  write_csv(out / (name + &quot;-root-speed.csv&quot;), {{&quot;root_speed_m_per_s&quot;}, speed});
+  save(out, name, run.motion);
+  write_json(out / (name + &quot;-selections.json&quot;), selected);
+  write_json(out / (name + &quot;-metrics.json&quot;), measures(run.motion, nullptr, name));
+  StageProfile profile;
+  profile.name = name + &quot;_update&quot;;
+  profile.seconds = run.seconds;
+  return {{&quot;switches&quot;, switches}, {&quot;max_joint_step_m&quot;, max_step}, {&quot;profile&quot;, encode(profile)}};
+}
+struct Retrieval {
+  FeatureDatabase database;
+  MatchingRun exact, indexed, custom;
+  Json report;
+};
+Retrieval retrieval(const std::filesystem::path &amp;out) {
+  Retrieval r;
+  DatasetManifest manifest;
+  manifest.name = &quot;Procedural speed library&quot;;
+  const std::vector&lt;double&gt; speeds = {.3, .45, .6};
+  for (std::size_t i = 0; i &lt; speeds.size(); ++i) {
+    auto example = examples::locomotion(&quot;humanoid&quot;, speeds[i]);
+    MotionAsset a;
+    a.id = &quot;walk-&quot; + std::to_string(i);
+    a.motion = example.motion;
+    a.metadata = {{&quot;kind&quot;, &quot;humanoid&quot;}, {&quot;speed&quot;, std::to_string(speeds[i])}};
+    save_motion(out / (a.id + &quot;.anima&quot;), a);
+    manifest.entries.push_back({a.id, &quot;database&quot;, a.id + &quot;.anima&quot;, {}, {}, {}, a.metadata});
+  }
+  ProcessingStage contacts;
+  contacts.name = &quot;detect_feet&quot;;
+  contacts.contacts = DerivedContactPolicy::Preserve;
+  contacts.operation = [](MotionAsset &amp;a) {
+    ContactDetectionOptions o;
+    o.max_height = .05;
+    a.contacts = detect_contacts(
+        a.motion,
+        {a.motion.skeleton-&gt;find_joint(&quot;RightAnkle&quot;), a.motion.skeleton-&gt;find_joint(&quot;LeftAnkle&quot;)},
+        o);
+  };
+  auto prepared = process_dataset&lt;double&gt;(
+      resolve_paths(manifest, out), [](const DatasetEntry &amp;e) { return load_motion(e.motion); },
+      {contacts});
+  require(prepared.failures.empty(), &quot;Dataset preparation failed&quot;);
+  FeatureOptions options;
+  options.joints = {prepared.outputs[0].motion.skeleton-&gt;find_joint(&quot;RightAnkle&quot;),
+                    prepared.outputs[0].motion.skeleton-&gt;find_joint(&quot;LeftAnkle&quot;)};
+  options.trajectory_times = {.2, .4};
+  r.database = build_database&lt;double&gt;(prepared.outputs, options);
+  FeatureIndex index(r.database);
+  std::size_t agreement = 0;
+  for (std::size_t row = 0; row &lt; r.database.frames.size(); row += 3) {
+    FeatureVector query = r.database.raw.row(row).transpose();
+    auto a = search(r.database, query, 5), b = index.search(query, 5);
+    require(a.neighbors.size() == b.neighbors.size(), &quot;Search result count mismatch&quot;);
+    for (std::size_t k = 0; k &lt; a.neighbors.size(); ++k)
+      require(a.neighbors[k].row == b.neighbors[k].row, &quot;Exact/indexed search disagreement&quot;);
+    ++agreement;
+  }
+  r.exact = run_matching(r.database, false);
+  r.indexed = run_matching(r.database, true);
+  auto replay = run_matching(r.database, true);
+  double mismatch = 0;
+  for (std::size_t i = 0; i &lt; replay.motion.local.size(); ++i) {
+    mismatch =
+        std::max(mismatch, (replay.motion.local[i].matrix() - r.indexed.motion.local[i].matrix())
+                               .cwiseAbs()
+                               .maxCoeff());
+    require(r.exact.motion.local[i].matrix().isApprox(r.indexed.motion.local[i].matrix(), 1e-10),
+            &quot;Indexed runtime changes exact result&quot;);
+  }
+  require(mismatch == 0, &quot;Reset replay mismatch&quot;);
+  FeatureExtractorT&lt;double&gt; velocity = [](const MotionAsset &amp;a, double t) {
+    FeatureOptions o;
+    o.positions = false;
+    o.velocities = false;
+    o.root_features = true;
+    auto f = motion_features(a, t, o);
+    return FeatureVector(f.head(3));
+  };
+  auto custom = build_database&lt;double&gt;(prepared.outputs, options, 1, {}, {}, velocity);
+  r.custom = run_matching(custom, true);
+  r.report = {{&quot;database_clips&quot;, r.database.sources.size()},
+              {&quot;rows&quot;, r.database.raw.rows()},
+              {&quot;dimensions&quot;, r.database.raw.cols()},
+              {&quot;numeric_storage_bytes&quot;, index.memory_bytes()},
+              {&quot;top5_query_agreement_count&quot;, agreement},
+              {&quot;max_replay_matrix_difference&quot;, mismatch},
+              {&quot;exact&quot;, run_summary(r.exact, &quot;exact&quot;, out)},
+              {&quot;indexed&quot;, run_summary(r.indexed, &quot;indexed&quot;, out)},
+              {&quot;custom_velocity_features&quot;, run_summary(r.custom, &quot;velocity&quot;, out)},
+              {&quot;custom_dimensions&quot;, custom.raw.cols()},
+              {&quot;profiles&quot;, Json::array()}};
+  r.report[&quot;profiles&quot;].push_back(encode(profile_stage(
+      &quot;feature_database&quot;, [&amp;] { build_database&lt;double&gt;(prepared.outputs, options); }, 10, 2)));
+  r.report[&quot;profiles&quot;].push_back(
+      encode(profile_stage(&quot;index_build&quot;, [&amp;] { FeatureIndex rebuilt(r.database); }, 10, 2)));
+  write_json(out / &quot;normalization.json&quot;, encode(r.database.normalization));
+  write_features_csv(out / &quot;features.csv&quot;, r.database);
+  write_json(out / &quot;manifest.json&quot;, encode(manifest));
+  write_json(out / &quot;report.json&quot;, r.report);
+  for (const auto &amp;a : r.database.sources)
+    save_motion(out / (a.id + &quot;.anima&quot;), a);
+  return r;
+}
+} // namespace
+int main(int argc, char **argv) {
+  try {
+    const std::filesystem::path output = argc &gt; 1 ? argv[1] : &quot;workflow-output&quot;;
+    std::filesystem::create_directories(output / &quot;editing&quot;);
+    std::filesystem::create_directories(output / &quot;retrieval&quot;);
+    auto e = editing(output / &quot;editing&quot;);
+    auto r = retrieval(output / &quot;retrieval&quot;);
+    std::cout &lt;&lt; &quot;Editing: &quot; &lt;&lt; e.report.at(&quot;before&quot;) &lt;&lt; &quot; -&gt; &quot; &lt;&lt; e.report.at(&quot;after&quot;)
+              &lt;&lt; &quot;\nRetrieval: &quot; &lt;&lt; r.database.raw.rows() &lt;&lt; &quot; rows, &quot; &lt;&lt; r.database.raw.cols()
+              &lt;&lt; &quot; dimensions; indexed/exact and replay agree\n&quot;;
+#ifdef ANIMA_RESEARCH_VIEWER
+    if (argc &gt; 2) {
+      std::string mode = argv[2];
+      Viewer v;
+      ViewerOptions options;
+      options.width = 1280;
+      options.height = 800;
+      if (mode == &quot;--edit-view&quot; || mode == &quot;--edit-capture&quot; || mode == &quot;--edit-sequence&quot;) {
+        auto a = v.add_motion(e.blended, &quot;Blended input&quot;),
+             b = v.add_motion(e.corrected, &quot;Contact correction&quot;);
+        v.set_schedule(a, e.schedule);
+        v.set_schedule(b, e.schedule);
+        v.set_follow(true);
+        if (mode == &quot;--edit-capture&quot; &amp;&amp; argc == 5) {
+          options.visible = false;
+          options.frame_limit = 1;
+          options.capture = argv[3];
+          v.set_time(std::stod(argv[4]));
+          v.set_playing(false);
+          options.show_controls = false;
+          options.show_labels = false;
+        }
+        if (mode == &quot;--edit-sequence&quot; &amp;&amp; argc == 4) {
+          options.visible = false;
+          options.frame_limit = int(e.corrected.frames());
+          options.fixed_step = e.corrected.interval;
+          options.sequence = argv[3];
+          options.show_controls = false;
+          options.show_labels = false;
+        }
+      } else if (mode == &quot;--matching-view&quot; || mode == &quot;--matching-sequence&quot;) {
+        auto n = v.add_motion(r.indexed.motion, &quot;Indexed motion matching&quot;);
+        v.set_follow(true);
+        if (mode == &quot;--matching-sequence&quot; &amp;&amp; argc == 4) {
+          v.add_motion(r.custom.motion, &quot;Custom velocity features&quot;);
+          options.visible = false;
+          options.frame_limit = int(r.indexed.motion.frames());
+          options.fixed_step = r.indexed.motion.interval;
+          options.sequence = argv[3];
+          options.show_controls = false;
+          options.show_labels = false;
+        } else {
+          for (const auto &amp;source : r.database.sources)
+            v.add_motion(source.motion, source.id);
+          v.on_frame = [&amp;](Viewer &amp;viewer, double) {
+            auto f = std::min(r.indexed.frames.size() - 1,
+                              std::size_t(viewer.time() / r.indexed.motion.interval));
+            viewer.set_search_results(n, r.indexed.queries[f], r.indexed.frames[f].candidates);
+          };
+        }
+      } else
+        throw std::invalid_argument(&quot;Unknown research viewer option&quot;);
+      v.launch(options);
+    }
+#endif
+  } catch (const std::exception &amp;e) {
+    std::cerr &lt;&lt; e.what() &lt;&lt; &#x27;\n&#x27;;
+    return 1;
+  }
+}
+</code></pre><footer><a href="about.html">About</a><a href="license.html">License and notices</a><a href="conventions-and-boundaries.html">Coordinate and motion conventions</a><span>Christos Mousas</span></footer></main><script defer src="search-index.js?v=b451407df79b"></script><script defer src="site.js?v=98e75b838582"></script></body></html>
